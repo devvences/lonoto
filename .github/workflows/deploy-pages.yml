@@ -4,14 +4,23 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      bump:
+        description: Version bump for the release tag
+        required: true
+        default: auto
+        type: choice
+        options:
+          - auto
+          - patch
+          - minor
+          - major
 
 # GitHub Pages only serves static files, so this build disables the movie
 # lookup proxy (it needs the Node server / AWS deployment) and keeps notes
 # fully local-first in the browser.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -56,6 +65,10 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -63,3 +76,78 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  tag:
+    needs: deploy
+    # Only move the release version for the main branch. A manual run from a
+    # different ref still deploys, but it does not create a release tag.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Create the next semantic version tag
+        env:
+          BUMP: ${{ inputs.bump || 'auto' }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if git describe --tags --exact-match HEAD >/dev/null 2>&1; then
+            echo "HEAD is already tagged; nothing to release."
+            exit 0
+          fi
+
+          latest="$(git tag --list 'v*' --sort=-v:refname \
+            | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n1 || true)"
+          if [[ -z "$latest" ]]; then
+            latest="v0.0.0"
+            range="HEAD"
+          elif git merge-base --is-ancestor "$latest" HEAD 2>/dev/null; then
+            range="${latest}..HEAD"
+          else
+            range="HEAD"
+          fi
+
+          version="${latest#v}"
+          IFS=. read -r major minor patch <<< "$version"
+
+          # "auto" follows Conventional Commits: breaking -> major,
+          # feat -> minor, everything else -> patch.
+          if [[ "$BUMP" == "auto" ]]; then
+            log="$(git log "$range" --format=%s)"
+            if grep -Eq '^[A-Za-z]+(\(.+\))?!:' <<< "$log" \
+              || grep -q 'BREAKING CHANGE' <<< "$log"; then
+              BUMP="major"
+            elif grep -Eq '^feat(\(.+\))?:' <<< "$log"; then
+              BUMP="minor"
+            else
+              BUMP="patch"
+            fi
+          fi
+
+          case "$BUMP" in
+            major) major=$((major + 1)); minor=0; patch=0 ;;
+            minor) minor=$((minor + 1)); patch=0 ;;
+            patch) patch=$((patch + 1)) ;;
+            *)
+              echo "Unknown bump type: $BUMP" >&2
+              exit 1
+              ;;
+          esac
+
+          next="v${major}.${minor}.${patch}"
+          if git rev-parse -q --verify "refs/tags/${next}" >/dev/null; then
+            echo "Tag ${next} already exists; nothing to release."
+            exit 0
+          fi
+
+          git tag -a "${next}" -m "Release ${next}"
+          git push origin "${next}"
+          echo "Released ${next} at $(git rev-parse --short HEAD)"
