@@ -111,6 +111,9 @@ export default function EditorPage() {
   const [title, setTitle] = useState('');
   const [hasBody, setHasBody] = useState(false);
   const [tags, setTags] = useState<string[]>([]);
+  // The text currently typed into the tag field but not yet turned into a
+  // chip. Tracked so it can be committed when the field loses focus.
+  const [tagDraft, setTagDraft] = useState('');
   const [pinned, setPinned] = useState(false);
   const [status, setStatus] = useState<SaveStatus>('saved');
   const [savedAt, setSavedAt] = useState<number | null>(null);
@@ -150,6 +153,7 @@ export default function EditorPage() {
     let active = true;
     if (!id) {
       setNote(null);
+      setTagDraft('');
       return;
     }
     setNote(undefined);
@@ -164,6 +168,7 @@ export default function EditorPage() {
       setTitle(found.title);
       setHasBody(Boolean(found.plain.trim()));
       setTags(found.tags);
+      setTagDraft('');
       setPinned(found.pinned);
       setStatus('saved');
       setSavedAt(found.updatedAt);
@@ -333,6 +338,13 @@ export default function EditorPage() {
         );
       }
     }
+  };
+
+  const commitTagDraft = () => {
+    const draft = tagDraft.trim();
+    if (!draft) return;
+    handleTagsChange([...tags, draft]);
+    setTagDraft('');
   };
 
   const handleDateAdd = useCallback(
@@ -649,6 +661,38 @@ export default function EditorPage() {
                 freeSolo
                 options={allTags}
                 value={tags}
+                inputValue={tagDraft}
+                onInputChange={(_, value) => setTagDraft(value)}
+                // Mobile keyboards often dismiss by blurring the field instead
+                // of sending Enter. Commit the typed tag then, otherwise the
+                // text is left in the box and never becomes a tag.
+                onBlur={commitTagDraft}
+                onKeyDown={(event) => {
+                  // Commit on Enter too, so tags can be added one after
+                  // another without leaving the field. This also covers
+                  // mobile keyboards whose Enter key MUI skips.
+                  if (
+                    (event.key !== 'Enter' && event.keyCode !== 13) ||
+                    event.nativeEvent.isComposing ||
+                    (event.target as HTMLElement).tagName !== 'INPUT'
+                  ) {
+                    return;
+                  }
+                  if (!tagDraft.trim()) return;
+                  // A suggestion picked with the keyboard is MUI's job.
+                  const activeId = (
+                    event.target as HTMLInputElement
+                  ).getAttribute('aria-activedescendant');
+                  const activeOption = activeId
+                    ? document.getElementById(activeId)
+                    : null;
+                  if (activeOption?.classList.contains('Mui-focusVisible')) {
+                    return;
+                  }
+                  event.defaultMuiPrevented = true;
+                  event.preventDefault();
+                  commitTagDraft();
+                }}
                 onChange={(_, value) =>
                   handleTagsChange(
                     value.filter(
@@ -690,6 +734,7 @@ export default function EditorPage() {
                       htmlInput: {
                         ...params.inputProps,
                         'aria-label': 'Tags',
+                        enterKeyHint: 'done',
                       },
                     }}
                   />
