@@ -128,11 +128,11 @@ export default function TagDock({
           display: 'flex',
           flexWrap: expanded ? 'wrap' : 'nowrap',
           alignItems: 'center',
-          columnGap: 1.25,
+          columnGap: { xs: 0.75, sm: 1.25 },
           rowGap: 0.75,
-          px: { xs: 1.5, sm: 2.5, md: 4 },
-          py: 1.1,
-          minHeight: 58,
+          px: { xs: 1.25, sm: 2.5, md: 4 },
+          py: { xs: 0.5, sm: 1.1 },
+          minHeight: { xs: 44, sm: 58 },
         }}
       >
         {canExpand ? (
@@ -175,7 +175,14 @@ export default function TagDock({
                 '& .MuiButton-endIcon': { ml: 0.25 },
               }}
             >
-              Tags ({stats.length})
+              Tags
+              <Box
+                component="span"
+                sx={{ display: { xs: 'none', sm: 'inline' } }}
+              >
+                {' '}
+                ({stats.length})
+              </Box>
             </Button>
           </Tooltip>
         ) : (
@@ -190,7 +197,14 @@ export default function TagDock({
               variant="caption"
               sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}
             >
-              Tags ({stats.length})
+              Tags
+              <Box
+                component="span"
+                sx={{ display: { xs: 'none', sm: 'inline' } }}
+              >
+                {' '}
+                ({stats.length})
+              </Box>
             </Typography>
           </Stack>
         )}
@@ -209,19 +223,21 @@ export default function TagDock({
             <Box
               ref={rowRef}
               id="tag-dock-list"
+              className="hide-scrollbar"
               sx={{
                 display: 'flex',
-                flexWrap: 'wrap',
+                flexWrap: { xs: 'nowrap', sm: 'wrap' },
                 alignItems: 'center',
-                alignContent: 'flex-start',
+                alignContent: { xs: 'center', sm: 'flex-start' },
                 gap: 0.75,
                 flex: 1,
                 minWidth: 0,
-                py: 0.4,
-                // Two compact chip rows. Anything beyond that is revealed
-                // with the "Tags" expand control.
-                maxHeight: 61,
-                overflow: 'hidden',
+                py: { xs: 0, sm: 0.4 },
+                // Phones get one compact scrollable row. From `sm` up the
+                // chips wrap into two rows so more tags stay visible.
+                maxHeight: { xs: 34, sm: 61 },
+                overflowX: { xs: 'auto', sm: 'hidden' },
+                overflowY: 'hidden',
               }}
             >
               {chips}
@@ -231,13 +247,16 @@ export default function TagDock({
               <Box
                 aria-hidden
                 sx={{
+                  // On phones the row scrolls sideways; hint that with a
+                  // right-edge fade instead of a tall bottom fade.
+                  display: { xs: 'block', sm: 'none' },
                   position: 'absolute',
-                  left: 0,
-                  right: 0,
+                  top: 0,
                   bottom: 0,
-                  height: 22,
+                  right: 0,
+                  width: 28,
                   pointerEvents: 'none',
-                  background: `linear-gradient(to bottom, ${alpha(
+                  background: `linear-gradient(to right, ${alpha(
                     theme.palette.background.default,
                     0,
                   )}, ${alpha(theme.palette.background.default, 0.92)})`,
@@ -316,6 +335,7 @@ export default function TagDock({
             <Box
               ref={rowRef}
               id="tag-dock-list"
+              className="tag-dock-expanded hide-scrollbar"
               sx={{
                 display: 'flex',
                 flexWrap: 'wrap',

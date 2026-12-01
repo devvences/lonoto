@@ -80,6 +80,14 @@
   }
 }
 
+/* Phones keep the dock to one compact row, so per-tag counts are hidden
+   there. The expanded list has room, so restore them. */
+@media (max-width: 599.95px) {
+  .tag-dock-expanded .tag-dock-count {
+    display: inline !important;
+  }
+}
+
 /* Drag handle: only a reorder affordance, so it stays out of the action row. */
 .note-card-drag-handle {
   opacity: 0;

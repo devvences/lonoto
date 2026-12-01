@@ -87,7 +87,23 @@ export default function TagChip({
         }
       }}
       icon={<TagIcon tag={tag} sx={{ fontSize: size === 'small' ? 15 : 17 }} />}
-      label={count === undefined ? tag : `${tag} (${count})`}
+      label={
+        count === undefined ? (
+          tag
+        ) : (
+          <>
+            {tag}
+            <Box
+              component="span"
+              className="tag-dock-count"
+              sx={{ display: { xs: 'none', sm: 'inline' } }}
+            >
+              {' '}
+              ({count})
+            </Box>
+          </>
+        )
+      }
       aria-pressed={onClick ? selected : undefined}
       sx={{
         border: '1px solid',
