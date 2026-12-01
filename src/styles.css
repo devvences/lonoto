@@ -61,6 +61,25 @@
   }
 }
 
+/* Tag dock pins: keep the favourite control visible but quiet until the chip
+   is hovered, focused or already pinned. */
+.tag-dock-chip .MuiChip-deleteIcon {
+  opacity: 0.45;
+  transition: opacity 120ms ease, color 120ms ease;
+}
+
+.tag-dock-chip:hover .MuiChip-deleteIcon,
+.tag-dock-chip:focus-within .MuiChip-deleteIcon,
+.tag-dock-chip.is-pinned .MuiChip-deleteIcon {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .tag-dock-chip .MuiChip-deleteIcon {
+    opacity: 1;
+  }
+}
+
 /* Drag handle: only a reorder affordance, so it stays out of the action row. */
 .note-card-drag-handle {
   opacity: 0;

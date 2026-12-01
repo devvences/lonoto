@@ -16,6 +16,7 @@ import KeyboardArrowUpRoundedIcon from '@mui/icons-material/KeyboardArrowUpRound
 import KeyboardArrowDownRoundedIcon from '@mui/icons-material/KeyboardArrowDownRounded';
 import type { TagMatchMode } from '../types';
 import type { TagStat } from '../lib/tags';
+import { usePinnedTags } from '../hooks/usePinnedTags';
 import TagChip from './TagChip';
 
 interface TagDockProps {
@@ -40,13 +41,24 @@ export default function TagDock({
   onModeChange,
 }: TagDockProps) {
   const theme = useTheme();
+  const { pinnedTags, togglePinnedTag } = usePinnedTags();
   const selectedSet = new Set(selected);
+  const pinnedSet = new Set(pinnedTags);
   const known = new Set(stats.map((stat) => stat.tag));
-  const display: TagStat[] = [
+  const allTags: TagStat[] = [
     ...stats,
     ...selected
       .filter((tag) => !known.has(tag))
       .map((tag) => ({ tag, count: 0 })),
+  ];
+  const byTag = new Map(allTags.map((stat) => [stat.tag, stat]));
+  // Favourites keep their pin order and sit at the front of the dock, so they
+  // stay visible in the two-row layout without expanding it.
+  const display: TagStat[] = [
+    ...pinnedTags
+      .map((tag) => byTag.get(tag))
+      .filter((stat): stat is TagStat => Boolean(stat)),
+    ...allTags.filter((stat) => !pinnedSet.has(stat.tag)),
   ];
 
   const [expanded, setExpanded] = useState(false);
@@ -56,13 +68,16 @@ export default function TagDock({
     .map((stat) => `${stat.tag}:${stat.count}`)
     .join('|');
 
-  // Only offer the "show all" control when the single row really hides tags.
+  // Only offer the "show all" control when the two rows really hide tags.
   useEffect(() => {
     const row = rowRef.current;
     if (!row || expanded) return;
 
     const measure = () =>
-      setOverflowing(row.scrollWidth > row.clientWidth + 1);
+      setOverflowing(
+        row.scrollHeight > row.clientHeight + 1 ||
+          row.scrollWidth > row.clientWidth + 1,
+      );
     measure();
 
     const observer = new ResizeObserver(measure);
@@ -85,6 +100,8 @@ export default function TagDock({
             count={stat.count}
             selected={selectedSet.has(stat.tag)}
             onClick={() => onToggle(stat.tag)}
+            pinned={pinnedSet.has(stat.tag)}
+            onTogglePin={() => togglePinnedTag(stat.tag)}
           />
         </Box>
       ))
@@ -192,15 +209,19 @@ export default function TagDock({
             <Box
               ref={rowRef}
               id="tag-dock-list"
-              className="hide-scrollbar"
               sx={{
                 display: 'flex',
+                flexWrap: 'wrap',
                 alignItems: 'center',
+                alignContent: 'flex-start',
                 gap: 0.75,
                 flex: 1,
                 minWidth: 0,
                 py: 0.4,
-                overflowX: 'auto',
+                // Two compact chip rows. Anything beyond that is revealed
+                // with the "Tags" expand control.
+                maxHeight: 61,
+                overflow: 'hidden',
               }}
             >
               {chips}
@@ -211,12 +232,12 @@ export default function TagDock({
                 aria-hidden
                 sx={{
                   position: 'absolute',
-                  top: 0,
+                  left: 0,
                   right: 0,
                   bottom: 0,
-                  width: 48,
+                  height: 22,
                   pointerEvents: 'none',
-                  background: `linear-gradient(to right, ${alpha(
+                  background: `linear-gradient(to bottom, ${alpha(
                     theme.palette.background.default,
                     0,
                   )}, ${alpha(theme.palette.background.default, 0.92)})`,
