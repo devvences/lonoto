@@ -14,6 +14,9 @@ bottom, and a rich-text editor built on Lexical.
 - **Images** — upload, paste, or drag and drop. Images are downscaled and
   compressed to WebP/JPEG data URLs, then embedded in the note so a note is
   fully self-contained.
+- **Quick capture** — paste text, a link, or an image anywhere on the board to
+  create a note. Links get the `link` tag, and the note is filled with the page
+  title and description when the site allows a cross-origin read.
 - **Editing** — changes autosave after a short pause. The editor header has an
   explicit **Save** button that saves immediately and returns to the board;
   `Ctrl/Cmd + S` saves in place and confirms it. The back button also saves any
@@ -146,7 +149,10 @@ shell. On the first online visit the app becomes available offline; later visits
 load from the cache even when the network is down.
 
 When a new deployment is detected, a snackbar offers **Reload**. The old version
-keeps working until you accept the update.
+keeps working until you accept the update. The app also checks for updates when
+it returns to the foreground. If an update ever gets stuck, **Settings → Reload
+app** drops the cached app shell and fetches the latest version; notes in
+IndexedDB are untouched.
 
 Movie lookup is the one feature that needs a connection. Once the movie info is
 added, the poster is embedded in the note and everything works offline again.

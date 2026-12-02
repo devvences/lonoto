@@ -51,6 +51,14 @@ import {
   matchesSearch,
   tokenize,
 } from '../lib/text';
+import {
+  anchorFromHtml,
+  buildImageNote,
+  buildLinkNote,
+  buildTextNote,
+  fetchLinkMetadata,
+} from '../lib/paste';
+import { domainOf, normalizeUrl } from '../lib/url';
 import Header from '../components/Header';
 import MasonryGrid from '../components/MasonryGrid';
 import TagDock from '../components/TagDock';
@@ -115,6 +123,130 @@ export default function BoardPage() {
     },
     [],
   );
+
+  // Quick capture: pasting on the board (rather than into a field) creates a
+  // note. Links get the `link` tag and are enriched with page metadata when the
+  // site allows a cross-origin read.
+  const handlePaste = useCallback(
+    (event: ClipboardEvent) => {
+      const element =
+        event.target instanceof HTMLElement ? event.target : null;
+      if (
+        element?.isContentEditable ||
+        element?.closest(
+          'input, textarea, select, [contenteditable="true"], [role="textbox"], [role="dialog"], .MuiDialog-root',
+        )
+      ) {
+        return;
+      }
+
+      const data = event.clipboardData;
+      if (!data) return;
+
+      const files: File[] = [];
+      for (const file of Array.from(data.files)) {
+        if (file.type.startsWith('image/')) files.push(file);
+      }
+      if (files.length === 0) {
+        for (const item of Array.from(data.items)) {
+          if (item.kind === 'file' && item.type.startsWith('image/')) {
+            const file = item.getAsFile();
+            if (file) files.push(file);
+          }
+        }
+      }
+
+      const html = data.getData('text/html');
+      const anchor = anchorFromHtml(html);
+      const plain = data.getData('text/plain').trim();
+      const uriList = data
+        .getData('text/uri-list')
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .find((line) => line && !line.startsWith('#'));
+
+      // A copied link often arrives as HTML with the visible label as the
+      // plain text, so the label is not a URL on its own. Treat it as a link
+      // when the plain text is missing or is exactly that label.
+      const anchorUrl =
+        anchor && (!plain || plain === anchor.title) ? anchor.url : null;
+      const text = plain || uriList || anchor?.url || '';
+      if (files.length === 0 && !text) return;
+
+      event.preventDefault();
+
+      void (async () => {
+        // Make sure the new note is visible even if the board was filtered or
+        // showing the Done view.
+        const reveal = () => {
+          setDoneView(false);
+          setQuery('');
+          if (selectedTags.length > 0) {
+            const next = new URLSearchParams(searchParams);
+            next.delete('tag');
+            next.delete('match');
+            setSearchParams(next, { replace: true });
+          }
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        try {
+          if (files.length > 0) {
+            const note = await buildImageNote(files);
+            await createNote(note);
+            reveal();
+            notify(
+              files.length === 1
+                ? 'Note created from the pasted image.'
+                : `Note created from ${files.length} pasted images.`,
+              'success',
+            );
+            return;
+          }
+
+          const url = anchorUrl ?? normalizeUrl(text);
+          if (url && /^(https?:|mailto:|tel:)/i.test(url)) {
+            const fallbackTitle = anchor?.title || domainOf(url);
+            const metadata = /^https?:/i.test(url)
+              ? await fetchLinkMetadata(url, fallbackTitle)
+              : {
+                  url,
+                  title: fallbackTitle,
+                  description: '',
+                  siteName: domainOf(url),
+                };
+            await createNote(buildLinkNote(metadata));
+            reveal();
+            notify('Note created from the pasted link.', 'success');
+            return;
+          }
+
+          await createNote(buildTextNote(text));
+          reveal();
+          notify('Note created from the pasted text.', 'success');
+        } catch (error) {
+          console.error('Could not create a note from the clipboard', error);
+          notify(
+            'Could not create a note from the pasted content.',
+            'error',
+          );
+        }
+      })();
+    },
+    [
+      notify,
+      searchParams,
+      selectedTags,
+      setQuery,
+      setSearchParams,
+      setDoneView,
+    ],
+  );
+
+  useEffect(() => {
+    document.addEventListener('paste', handlePaste);
+    return () => document.removeEventListener('paste', handlePaste);
+  }, [handlePaste]);
 
   const setTagFilters = useCallback(
     (tags: string[], mode: TagMatchMode) => {
@@ -807,6 +939,10 @@ export default function BoardPage() {
               </Stack>
               <Typography variant="caption" color="text.secondary" sx={{ pt: 1 }}>
                 Everything is saved in this browser and works offline.
+              </Typography>
+              <Typography variant="caption" color="text.secondary" sx={{ pt: 0.25 }}>
+                Tip: paste text, a link, or an image anywhere on the board to
+                create a note.
               </Typography>
             </Stack>
           )

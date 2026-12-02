@@ -45,6 +45,7 @@ import {
 } from '../lib/backup';
 import { formatBytes } from '../lib/time';
 import { isMovieLookupEnabled } from '../lib/movie';
+import { reloadFromNetwork } from '../lib/pwa';
 import { ensurePersistentStorage } from '../db/db';
 import { seedSamples } from '../db/seed';
 import { db } from '../db/db';
@@ -403,15 +404,33 @@ export default function SettingsDialog({
                   Notes and images are saved in IndexedDB. The app shell is cached
                   by a service worker, so it keeps working without a connection.
                 </Typography>
-                {!storage?.persisted ? (
+                <Stack direction="row" spacing={1} flexWrap="wrap" sx={{ mt: 0.5 }}>
+                  {!storage?.persisted ? (
+                    <Button
+                      size="small"
+                      onClick={() => void handlePersist()}
+                      sx={{ px: 0 }}
+                    >
+                      Ask the browser to keep this data
+                    </Button>
+                  ) : null}
                   <Button
                     size="small"
-                    onClick={() => void handlePersist()}
-                    sx={{ mt: 0.5, px: 0 }}
+                    onClick={() => {
+                      if (!navigator.onLine) {
+                        notify(
+                          'Connect to the internet before reloading the app.',
+                          'info',
+                        );
+                        return;
+                      }
+                      void reloadFromNetwork();
+                    }}
+                    sx={{ px: 0 }}
                   >
-                    Ask the browser to keep this data
+                    Reload app
                   </Button>
-                ) : null}
+                </Stack>
               </Box>
             </Box>
 
