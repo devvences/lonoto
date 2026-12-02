@@ -36,6 +36,7 @@ import { formatDateTime, formatRelative } from '../lib/time';
 import { isDoneTag, normalizeTags } from '../lib/tags';
 import { isMovieTag } from '../lib/movie';
 import NotePreview from './NotePreview';
+import LinkPreviewCard from './LinkPreviewCard';
 import TagChip from './TagChip';
 
 export interface NoteDragConfig {
@@ -89,6 +90,12 @@ export default function NoteCard({
   const accent = theme.palette.primary.main;
   const done = note.tags.some(isDoneTag);
   const movie = note.tags.some(isMovieTag);
+  const linkPreview =
+    note.tags.includes('link') &&
+    note.link &&
+    /^https?:/i.test(note.link.url)
+      ? note.link
+      : null;
   const doneLabel = done
     ? 'Restore to board'
     : movie
@@ -281,27 +288,38 @@ export default function NoteCard({
 
         </Box>
 
-        <Typography
-          component="h2"
-          sx={{
-            width: '100%',
-            mb: 1,
-            color: note.pinned ? 'primary.main' : 'text.primary',
-            fontWeight: 800,
-            fontSize: { xs: 18.5, sm: 20 },
-            lineHeight: 1.28,
-            letterSpacing: '-0.02em',
-            overflowWrap: 'anywhere',
-          }}
-        >
-          {note.title || 'Untitled note'}
-        </Typography>
+        {linkPreview ? (
+          <LinkPreviewCard
+            link={{
+              ...linkPreview,
+              title: note.title || linkPreview.title,
+            }}
+          />
+        ) : (
+          <>
+            <Typography
+              component="h2"
+              sx={{
+                width: '100%',
+                mb: 1,
+                color: note.pinned ? 'primary.main' : 'text.primary',
+                fontWeight: 800,
+                fontSize: { xs: 18.5, sm: 20 },
+                lineHeight: 1.28,
+                letterSpacing: '-0.02em',
+                overflowWrap: 'anywhere',
+              }}
+            >
+              {note.title || 'Untitled note'}
+            </Typography>
 
-        <NotePreview
-          body={note.body}
-          plain={note.plain}
-          onChange={handleContentChange}
-        />
+            <NotePreview
+              body={note.body}
+              plain={note.plain}
+              onChange={handleContentChange}
+            />
+          </>
+        )}
 
         <Stack
           direction="row"

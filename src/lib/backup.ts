@@ -1,4 +1,4 @@
-import type { Note } from '../types';
+import type { LinkPreview, Note } from '../types';
 import { ORDER_STEP, db } from '../db/db';
 import { uid } from './id';
 import { normalizeTags } from './tags';
@@ -38,6 +38,25 @@ function isSerializedEditorState(body: string): boolean {
   } catch {
     return false;
   }
+}
+
+function parseLinkPreview(raw: unknown): LinkPreview | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const item = raw as Record<string, unknown>;
+  const url = typeof item.url === 'string' ? item.url : '';
+  if (!/^https?:/i.test(url)) return undefined;
+  const text = (value: unknown, limit: number) =>
+    typeof value === 'string' ? value.slice(0, limit) : '';
+  return {
+    url,
+    title: text(item.title, 300),
+    description: text(item.description, 500),
+    siteName: text(item.siteName, 120),
+    image:
+      typeof item.image === 'string' && /^https?:/i.test(item.image)
+        ? item.image
+        : undefined,
+  };
 }
 
 export function parseBackup(text: string): Note[] {
@@ -101,6 +120,7 @@ export function parseBackup(text: string): Note[] {
           : Number.NaN,
       createdAt,
       updatedAt,
+      link: parseLinkPreview(item.link),
     });
   });
 

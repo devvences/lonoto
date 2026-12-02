@@ -206,18 +206,47 @@ export default function BoardPage() {
 
           const url = anchorUrl ?? normalizeUrl(text);
           if (url && /^(https?:|mailto:|tel:)/i.test(url)) {
-            const fallbackTitle = anchor?.title || domainOf(url);
-            const metadata = /^https?:/i.test(url)
-              ? await fetchLinkMetadata(url, fallbackTitle)
-              : {
-                  url,
-                  title: fallbackTitle,
-                  description: '',
-                  siteName: domainOf(url),
-                };
-            await createNote(buildLinkNote(metadata));
+            const fallbackTitle = anchor?.title || '';
+            const created = await createNote(
+              buildLinkNote({
+                url,
+                title: fallbackTitle,
+                description: '',
+                siteName: domainOf(url),
+              }),
+            );
             reveal();
             notify('Note created from the pasted link.', 'success');
+
+            // Fill in the preview in the background so a slow metadata service
+            // never delays the note appearing on the board.
+            if (/^https?:/i.test(url)) {
+              void (async () => {
+                const metadata = await fetchLinkMetadata(url, fallbackTitle);
+                if (
+                  !metadata.image &&
+                  !metadata.description &&
+                  metadata.title === fallbackTitle
+                ) {
+                  return;
+                }
+                const existing = await db.notes.get(created.id);
+                // Do not overwrite a note the user has already edited.
+                if (!existing || existing.updatedAt !== created.updatedAt) {
+                  return;
+                }
+                const enriched = buildLinkNote(metadata);
+                await db.notes.update(created.id, {
+                  title: enriched.title,
+                  body: enriched.body,
+                  plain: enriched.plain,
+                  link: enriched.link,
+                  updatedAt: Date.now(),
+                });
+              })().catch((error) => {
+                console.error('Could not enrich the pasted link', error);
+              });
+            }
             return;
           }
 

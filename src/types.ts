@@ -1,3 +1,13 @@
+/** Metadata used to render a rich preview for a note tagged `link`. */
+export interface LinkPreview {
+  url: string;
+  title: string;
+  description: string;
+  siteName: string;
+  /** Absolute image URL (usually `og:image`), when the page exposes one. */
+  image?: string;
+}
+
 export interface Note {
   id: string;
   title: string;
@@ -11,6 +21,8 @@ export interface Note {
   order: number;
   createdAt: number;
   updatedAt: number;
+  /** Rich preview data for notes tagged `link`. */
+  link?: LinkPreview;
 }
 
 export type TagMatchMode = 'all' | 'any';
