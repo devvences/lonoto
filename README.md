@@ -87,6 +87,9 @@ bottom, and a rich-text editor built on Lexical.
 - **Themes** — dark, light, or follow the system preference.
 - **Installable** — add to the home screen / desktop from the browser. Updates
   are offered in-app instead of reloading underneath you.
+- **Share to Workspace (Android)** — once installed, Workspace appears in the
+  Android share sheet. Share a link to create a `link` note with its preview,
+  or share text to create a text note.
 
 ## Stack
 
@@ -167,6 +170,20 @@ movie lookup entirely; see
 
 The service worker is only active in a production build (`npm run build` +
 `npm run preview` or a deployed site), not in `npm run dev`.
+
+## Sharing from other apps (Android)
+
+Install the app from Chrome (**⋮ → Install app**, or **Add to Home screen**).
+After the first launch, **Workspace** shows up in the Android share sheet for
+links and text. Sharing a link creates a `link` note and fills in its preview
+card; sharing text creates a text note. The share parameters are consumed and
+removed from the address bar, so reloading the app never creates the note twice.
+
+This uses the [Web Share Target API](https://developer.mozilla.org/docs/Web/Manifest/share_target),
+which Chrome on Android supports for installed PWAs. Safari on iOS does not, so
+there is no share-sheet entry there — copy the content and paste it on the board
+instead. Image files are not accepted through the share sheet; pasting them
+still works.
 
 ## Deploy to AWS (free tier)
 

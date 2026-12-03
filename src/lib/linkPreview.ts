@@ -85,9 +85,12 @@ export function needsLinkPreview(note: Note): boolean {
 /**
  * Fill in the rich preview for a note tagged `link` by reading the first URL
  * from its title, body or link nodes. Safe to call repeatedly: each note and
- * URL is fetched at most once per page session.
+ * URL is fetched at most once per page session, unless `force` is set.
  */
-export function ensureLinkPreview(noteId: string): Promise<void> {
+export function ensureLinkPreview(
+  noteId: string,
+  options: { force?: boolean } = {},
+): Promise<void> {
   const running = inflight.get(noteId);
   if (running) return running;
 
@@ -96,10 +99,11 @@ export function ensureLinkPreview(noteId: string): Promise<void> {
     if (!note || !note.tags.includes('link')) return;
 
     const url = extractLinkUrl(note);
-    if (!url || hasPreview(note.link, url)) return;
+    if (!url) return;
+    if (!options.force && hasPreview(note.link, url)) return;
 
     const key = `${noteId}:${url}`;
-    if (attempted.has(key)) return;
+    if (!options.force && attempted.has(key)) return;
     attempted.add(key);
 
     const metadata = await fetchLinkMetadata(url);

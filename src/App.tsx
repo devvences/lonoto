@@ -4,6 +4,7 @@ import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import BoardPage from './pages/BoardPage';
 import { reloadFromNetwork } from './lib/pwa';
+import { consumeShareTarget, importSharedContent } from './lib/shareTarget';
 
 const EditorPage = lazy(() => import('./pages/EditorPage'));
 const CalendarPage = lazy(() => import('./pages/CalendarPage'));
@@ -120,6 +121,65 @@ function PwaStatus() {
   );
 }
 
+/**
+ * Handles content sent by the Android share sheet. The PWA manifest declares a
+ * share target that reopens the app with `title`, `text` and `url` parameters.
+ */
+function ShareTargetStatus() {
+  const [toast, setToast] = useState<{
+    message: string;
+    severity: 'success' | 'error';
+  } | null>(null);
+
+  useEffect(() => {
+    const shared = consumeShareTarget();
+    if (!shared) return;
+    let active = true;
+    void importSharedContent(shared)
+      .then((note) => {
+        if (!active) return;
+        setToast({
+          message: note.tags.includes('link')
+            ? 'Note created from the shared link.'
+            : 'Note created from the shared content.',
+          severity: 'success',
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      })
+      .catch((error) => {
+        console.error('Could not create a note from shared content', error);
+        if (active) {
+          setToast({
+            message: 'Could not create a note from the shared content.',
+            severity: 'error',
+          });
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return (
+    <Snackbar
+      open={Boolean(toast)}
+      autoHideDuration={4500}
+      onClose={() => setToast(null)}
+      anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      sx={{ mb: 7 }}
+    >
+      <Alert
+        severity={toast?.severity ?? 'success'}
+        variant="filled"
+        onClose={() => setToast(null)}
+        sx={{ borderRadius: 2 }}
+      >
+        {toast?.message}
+      </Alert>
+    </Snackbar>
+  );
+}
+
 export default function App() {
   return (
     <>
@@ -145,6 +205,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </HashRouter>
+      <ShareTargetStatus />
       <PwaStatus />
     </>
   );

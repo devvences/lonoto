@@ -27,6 +27,17 @@ export default defineConfig(({ mode }) => {
           display: 'standalone',
           orientation: 'any',
           categories: ['productivity', 'utilities'],
+          // Android's share sheet can send text and links here once the app is
+          // installed. `action` is the app root so no server rewrite is needed.
+          share_target: {
+            action: base,
+            method: 'GET',
+            params: {
+              title: 'title',
+              text: 'text',
+              url: 'url',
+            },
+          },
           icons: [
             {
               src: `${base}icons/pwa-192x192.png`,
