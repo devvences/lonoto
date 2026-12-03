@@ -19,7 +19,8 @@ bottom, and a rich-text editor built on Lexical.
   the page image, domain, title and description. Metadata is read from the page
   when it allows a cross-origin read, otherwise from the
   [Microlink](https://microlink.io) metadata API; if both fail the card falls
-  back to the URL and domain.
+  back to the URL and domain. Tagging any note `link` in the editor does the
+  same, using the first URL in its title, body or links.
 - **Editing** — changes autosave after a short pause. The editor header has an
   explicit **Save** button that saves immediately and returns to the board;
   `Ctrl/Cmd + S` saves in place and confirms it. The back button also saves any

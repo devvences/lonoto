@@ -59,6 +59,7 @@ import {
   fetchLinkMetadata,
 } from '../lib/paste';
 import { domainOf, normalizeUrl } from '../lib/url';
+import { ensureLinkPreview, needsLinkPreview } from '../lib/linkPreview';
 import Header from '../components/Header';
 import MasonryGrid from '../components/MasonryGrid';
 import TagDock from '../components/TagDock';
@@ -123,6 +124,15 @@ export default function BoardPage() {
     },
     [],
   );
+
+  // Notes tagged `link` from the editor get their preview filled in here, so a
+  // manually created link note ends up looking like a pasted one. Retry when
+  // the connection comes back.
+  useEffect(() => {
+    if (!notes || !online) return;
+    const pending = notes.filter(needsLinkPreview).slice(0, 3);
+    for (const note of pending) void ensureLinkPreview(note.id);
+  }, [notes, online]);
 
   // Quick capture: pasting on the board (rather than into a field) creates a
   // note. Links get the `link` tag and are enriched with page metadata when the

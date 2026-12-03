@@ -35,6 +35,7 @@ import type { Note } from '../types';
 import { formatDateTime, formatRelative } from '../lib/time';
 import { isDoneTag, normalizeTags } from '../lib/tags';
 import { isMovieTag } from '../lib/movie';
+import { normalizeUrl } from '../lib/url';
 import NotePreview from './NotePreview';
 import LinkPreviewCard from './LinkPreviewCard';
 import TagChip from './TagChip';
@@ -96,6 +97,13 @@ export default function NoteCard({
     /^https?:/i.test(note.link.url)
       ? note.link
       : null;
+  // A manually created link note often uses the URL itself as the title; show
+  // the page title from the preview instead of repeating the URL.
+  const noteTitle = note.title.trim();
+  const linkCardTitle =
+    !noteTitle || normalizeUrl(noteTitle)
+      ? linkPreview?.title || noteTitle
+      : noteTitle;
   const doneLabel = done
     ? 'Restore to board'
     : movie
@@ -292,7 +300,7 @@ export default function NoteCard({
           <LinkPreviewCard
             link={{
               ...linkPreview,
-              title: note.title || linkPreview.title,
+              title: linkCardTitle,
             }}
           />
         ) : (
