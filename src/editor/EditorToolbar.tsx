@@ -19,6 +19,8 @@ import CodeRoundedIcon from '@mui/icons-material/CodeRounded';
 import FormatListBulletedRoundedIcon from '@mui/icons-material/FormatListBulletedRounded';
 import FormatListNumberedRoundedIcon from '@mui/icons-material/FormatListNumberedRounded';
 import ChecklistRoundedIcon from '@mui/icons-material/ChecklistRounded';
+import ArrowUpwardRoundedIcon from '@mui/icons-material/ArrowUpwardRounded';
+import ArrowDownwardRoundedIcon from '@mui/icons-material/ArrowDownwardRounded';
 import LinkRoundedIcon from '@mui/icons-material/LinkRounded';
 import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined';
 import DataObjectRoundedIcon from '@mui/icons-material/DataObjectRounded';
@@ -58,6 +60,7 @@ import { INSERT_IMAGE_COMMAND } from './plugins/ImagesPlugin';
 import { prepareImage } from '../lib/image';
 import LinkDialog from './LinkDialog';
 import { CODE_LANGUAGES } from './codeLanguages';
+import { $moveChecklistItem, $selectedChecklistItem } from '../lib/checklist';
 
 type BlockType = 'paragraph' | 'h1' | 'h2' | 'h3' | 'quote' | 'code';
 
@@ -221,6 +224,13 @@ export default function EditorToolbar({ onNotify }: EditorToolbarProps) {
           ? INSERT_ORDERED_LIST_COMMAND
           : INSERT_UNORDERED_LIST_COMMAND;
     editor.dispatchCommand(command, undefined);
+  };
+
+  const moveChecklistItem = (direction: -1 | 1) => {
+    editor.update(() => {
+      const item = $selectedChecklistItem();
+      if (item) $moveChecklistItem(item, direction);
+    });
   };
 
   const clearFormatting = () => {
@@ -431,6 +441,23 @@ export default function EditorToolbar({ onNotify }: EditorToolbarProps) {
       >
         <ChecklistRoundedIcon fontSize="small" />
       </ToolbarButton>
+
+      {state.listType === 'check' ? (
+        <>
+          <ToolbarButton
+            label="Move checklist item up (Alt+↑)"
+            onClick={() => moveChecklistItem(-1)}
+          >
+            <ArrowUpwardRoundedIcon fontSize="small" />
+          </ToolbarButton>
+          <ToolbarButton
+            label="Move checklist item down (Alt+↓)"
+            onClick={() => moveChecklistItem(1)}
+          >
+            <ArrowDownwardRoundedIcon fontSize="small" />
+          </ToolbarButton>
+        </>
+      ) : null}
 
       <Divider orientation="vertical" flexItem sx={{ mx: 0.35, my: 0.5 }} />
 

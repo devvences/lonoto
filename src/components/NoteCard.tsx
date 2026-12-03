@@ -325,6 +325,8 @@ export default function NoteCard({
               body={note.body}
               plain={note.plain}
               onChange={handleContentChange}
+              onMarkDone={() => onToggleDone(note)}
+              done={done}
             />
           </>
         )}

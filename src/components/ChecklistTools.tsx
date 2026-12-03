@@ -9,6 +9,7 @@ import {
 } from '@mui/material';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import RestartAltRoundedIcon from '@mui/icons-material/RestartAltRounded';
+import TaskAltRoundedIcon from '@mui/icons-material/TaskAltRounded';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import {
   $createListItemNode,
@@ -22,25 +23,14 @@ import {
   $isParagraphNode,
   type EditorState,
 } from 'lexical';
+import { $checklistProgress } from '../lib/checklist';
 
 interface ChecklistInfo {
   hasChecklist: boolean;
   checklistOnly: boolean;
   checkedCount: number;
-}
-
-function countChecked(list: ListNode): number {
-  let count = 0;
-  for (const item of list.getChildren()) {
-    if (!$isListItemNode(item)) continue;
-    if (item.getChecked()) count += 1;
-    for (const nested of item.getChildren()) {
-      if ($isListNode(nested) && nested.getListType() === 'check') {
-        count += countChecked(nested);
-      }
-    }
-  }
-  return count;
+  totalCount: number;
+  allChecked: boolean;
 }
 
 function readInfo(state: EditorState): ChecklistInfo {
@@ -48,12 +38,15 @@ function readInfo(state: EditorState): ChecklistInfo {
     const root = $getRoot();
     let hasChecklist = false;
     let checkedCount = 0;
+    let totalCount = 0;
     let onlyChecklist = true;
 
     for (const child of root.getChildren()) {
       if ($isListNode(child) && child.getListType() === 'check') {
         hasChecklist = true;
-        checkedCount += countChecked(child);
+        const progress = $checklistProgress(child);
+        checkedCount += progress.checked;
+        totalCount += progress.total;
       } else if ($isParagraphNode(child)) {
         // A trailing empty paragraph is just how Lexical pads the document.
         if (child.getTextContent().trim() !== '') onlyChecklist = false;
@@ -65,6 +58,8 @@ function readInfo(state: EditorState): ChecklistInfo {
     return {
       hasChecklist,
       checkedCount,
+      totalCount,
+      allChecked: totalCount > 0 && checkedCount === totalCount,
       checklistOnly: hasChecklist && onlyChecklist,
     };
   });
@@ -74,12 +69,16 @@ function sameInfo(a: ChecklistInfo, b: ChecklistInfo): boolean {
   return (
     a.hasChecklist === b.hasChecklist &&
     a.checklistOnly === b.checklistOnly &&
-    a.checkedCount === b.checkedCount
+    a.checkedCount === b.checkedCount &&
+    a.totalCount === b.totalCount &&
+    a.allChecked === b.allChecked
   );
 }
 
 interface ChecklistToolsProps {
   onChange: (body: string, plain: string) => void;
+  onMarkDone?: () => void;
+  done?: boolean;
 }
 
 /**
@@ -87,7 +86,11 @@ interface ChecklistToolsProps {
  * composer so edits go through the same Lexical state the preview shows.
  * The preview positions the row under the last checklist.
  */
-export default function ChecklistTools({ onChange }: ChecklistToolsProps) {
+export default function ChecklistTools({
+  onChange,
+  onMarkDone,
+  done = false,
+}: ChecklistToolsProps) {
   const [editor] = useLexicalComposerContext();
   const [info, setInfo] = useState<ChecklistInfo>(() =>
     readInfo(editor.getEditorState()),
@@ -236,6 +239,27 @@ export default function ChecklistTools({ onChange }: ChecklistToolsProps) {
             </span>
           </Tooltip>
         </>
+      ) : null}
+
+      {info.allChecked && !done && onMarkDone ? (
+        <Tooltip title="Every checklist item is checked">
+          <Button
+            size="small"
+            startIcon={<TaskAltRoundedIcon sx={{ fontSize: 16 }} />}
+            onClick={onMarkDone}
+            sx={{
+              flex: '0 0 auto',
+              minWidth: 0,
+              px: 0.75,
+              fontSize: 12,
+              whiteSpace: 'nowrap',
+              color: 'success.main',
+              '&:hover': { color: 'success.dark' },
+            }}
+          >
+            Mark as done
+          </Button>
+        </Tooltip>
       ) : null}
 
       {info.checkedCount > 0 ? (

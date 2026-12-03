@@ -68,7 +68,9 @@ import { lexicalTheme } from '../editor/lexical-theme';
 import EditorToolbar from '../editor/EditorToolbar';
 import CodeHighlightPlugin from '../editor/plugins/CodeHighlightPlugin';
 import ImagesPlugin from '../editor/plugins/ImagesPlugin';
+import ChecklistBehaviorPlugin from '../editor/plugins/ChecklistBehaviorPlugin';
 import { AUTO_LINK_MATCHERS } from '../editor/plugins/autoLinkMatchers';
+import { type ChecklistProgress } from '../lib/checklist';
 import TagChip from '../components/TagChip';
 import ConfirmDialog from '../components/ConfirmDialog';
 import MovieLookupDialog from '../components/MovieLookupDialog';
@@ -116,6 +118,10 @@ export default function EditorPage() {
   const [tagDraft, setTagDraft] = useState('');
   const [pinned, setPinned] = useState(false);
   const [status, setStatus] = useState<SaveStatus>('saved');
+  const [checklistProgress, setChecklistProgress] = useState<ChecklistProgress>({
+    total: 0,
+    checked: 0,
+  });
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [movieOpen, setMovieOpen] = useState(false);
@@ -826,6 +832,7 @@ export default function EditorPage() {
                   />
                   <HistoryPlugin />
                   <ListPlugin />
+                  <ChecklistBehaviorPlugin onProgress={setChecklistProgress} />
                   <CheckListPlugin />
                   <LinkPlugin validateUrl={isValidUrl} />
                   <AutoLinkPlugin matchers={AUTO_LINK_MATCHERS} />
@@ -837,6 +844,28 @@ export default function EditorPage() {
                   />
                 </Box>
               </LexicalComposer>
+
+              {!isDone &&
+              checklistProgress.total > 0 &&
+              checklistProgress.checked === checklistProgress.total ? (
+                <Alert
+                  severity="success"
+                  variant="outlined"
+                  sx={{ mt: 2, borderRadius: 2.5 }}
+                  action={
+                    <Button
+                      color="inherit"
+                      size="small"
+                      onClick={toggleDone}
+                      startIcon={<TaskAltRoundedIcon sx={{ fontSize: 18 }} />}
+                    >
+                      Mark as done
+                    </Button>
+                  }
+                >
+                  All checklist items are checked.
+                </Alert>
+              ) : null}
             </Paper>
 
             <Stack

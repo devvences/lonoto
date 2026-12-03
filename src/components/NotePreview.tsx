@@ -22,6 +22,7 @@ import { lexicalTheme } from '../editor/lexical-theme';
 import CodeHighlightPlugin from '../editor/plugins/CodeHighlightPlugin';
 import NoteLightbox, { type LightboxMedia } from './NoteLightbox';
 import ChecklistTools from './ChecklistTools';
+import { $toggleChecklistItem } from '../lib/checklist';
 
 function isValidBody(body: string): boolean {
   if (!body) return false;
@@ -94,7 +95,7 @@ function PreviewInteractions({ onChange }: PreviewInteractionsProps) {
       editor.update(
         () => {
           const node = $getNearestNodeFromDOMNode(target);
-          if ($isListItemNode(node)) node.toggleChecked();
+          if ($isListItemNode(node)) $toggleChecklistItem(node);
         },
         {
           discrete: true,
@@ -125,6 +126,8 @@ interface NotePreviewProps {
   body: string;
   plain: string;
   onChange?: (body: string, plain: string) => void;
+  onMarkDone?: () => void;
+  done?: boolean;
 }
 
 interface CodeOverlay {
@@ -141,7 +144,13 @@ interface ToolsBox {
   visible: boolean;
 }
 
-export default function NotePreview({ body, plain, onChange }: NotePreviewProps) {
+export default function NotePreview({
+  body,
+  plain,
+  onChange,
+  onMarkDone,
+  done = false,
+}: NotePreviewProps) {
   const theme = useTheme();
   const valid = useMemo(() => isValidBody(body), [body]);
   const [media, setMedia] = useState<LightboxMedia | null>(null);
@@ -371,7 +380,11 @@ export default function NotePreview({ body, plain, onChange }: NotePreviewProps)
                   pointerEvents: toolsBox?.visible ? 'auto' : 'none',
                 }}
               >
-                <ChecklistTools onChange={onChange} />
+                <ChecklistTools
+                  onChange={onChange}
+                  onMarkDone={onMarkDone}
+                  done={done}
+                />
               </Box>
             </>
           ) : null}

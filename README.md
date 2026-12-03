@@ -76,6 +76,10 @@ bottom, and a rich-text editor built on Lexical.
   top-right of a code block; the code view has a copy button. Drag the grip at
   the top-left of a card to reorder it; the order is saved, and moving a note
   above the pinned notes pins it automatically.
+- **Checklists** — tick items on the board or in the editor. Checked items always
+  drop below unchecked ones, the editor toolbar arrows (or `Alt + ↑`/`↓`) move
+  the current item up and down, and when every item is checked the app offers to
+  mark the note as done.
   Reordering is available while the full board is visible (no search or tag
   filter). Pinned notes stay on top and get an accent strip, a soft warm wash,
   and a deeper shadow; the rest are flat.
