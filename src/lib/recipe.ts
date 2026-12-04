@@ -1,0 +1,111 @@
+import { createHeadlessEditor } from '@lexical/headless';
+import { $createHeadingNode } from '@lexical/rich-text';
+import { $createListItemNode, $createListNode } from '@lexical/list';
+import {
+  $createParagraphNode,
+  $createTextNode,
+  $getRoot,
+} from 'lexical';
+import { NOTE_NODES } from '../editor/nodes';
+
+export const RECIPE_TAG = 'recipe';
+
+export function isRecipeTag(tag: string): boolean {
+  return tag.trim().toLowerCase() === RECIPE_TAG;
+}
+
+function hint(text: string) {
+  const paragraph = $createParagraphNode();
+  const node = $createTextNode(text);
+  node.setFormat('italic');
+  paragraph.append(node);
+  return paragraph;
+}
+
+/**
+ * Append the recipe sections to the current editor. Callers either work on an
+ * empty root or clear it first, so this never mixes with existing content.
+ */
+export function $appendRecipeTemplate(): void {
+  const root = $getRoot();
+  root.append(
+    $createHeadingNode('h2').append($createTextNode('Photo')),
+    hint('Paste or drop a photo of the dish here.'),
+    $createHeadingNode('h2').append($createTextNode('Ingredients')),
+  );
+
+  const ingredients = $createListNode('check');
+  const ingredient = $createListItemNode();
+  ingredient.setChecked(false);
+  ingredients.append(ingredient);
+  root.append(ingredients);
+
+  root.append($createHeadingNode('h2').append($createTextNode('Steps')));
+  const steps = $createListNode('number');
+  steps.append($createListItemNode());
+  root.append(steps);
+}
+
+interface SerializedNode {
+  type?: string;
+  text?: string;
+  children?: SerializedNode[];
+}
+
+function hasContent(node: SerializedNode): boolean {
+  if (node.type === 'image') return true;
+  if (typeof node.text === 'string' && node.text.trim() !== '') return true;
+  return Array.isArray(node.children) && node.children.some(hasContent);
+}
+
+/**
+ * True only for an empty document or one made of blank paragraphs. Lists,
+ * images, headings and anything else count as content so a template never
+ * replaces something the user already wrote.
+ */
+export function isBlankNoteBody(body: string): boolean {
+  if (!body.trim()) return true;
+  try {
+    const parsed = JSON.parse(body) as {
+      root?: { children?: SerializedNode[] };
+    };
+    const children = parsed.root?.children;
+    if (!Array.isArray(children) || children.length === 0) return true;
+    return children.every(
+      (node) => node.type === 'paragraph' && !hasContent(node),
+    );
+  } catch {
+    return false;
+  }
+}
+
+let template: { body: string; plain: string } | null = null;
+
+/** Serialized recipe template, built once and reused for every note. */
+export function buildRecipeTemplate(): { body: string; plain: string } {
+  if (template) return template;
+
+  const editor = createHeadlessEditor({
+    namespace: 'recipe-template',
+    nodes: NOTE_NODES,
+    onError: (error) => {
+      console.error('Could not build the recipe template', error);
+    },
+  });
+
+  editor.update(
+    () => {
+      const root = $getRoot();
+      root.clear();
+      $appendRecipeTemplate();
+    },
+    { discrete: true },
+  );
+
+  const state = editor.getEditorState();
+  template = {
+    body: JSON.stringify(state.toJSON()),
+    plain: state.read(() => $getRoot().getTextContent()).trim(),
+  };
+  return template;
+}

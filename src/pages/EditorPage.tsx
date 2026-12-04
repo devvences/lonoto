@@ -62,6 +62,11 @@ import {
   type MoviePayload,
 } from '../lib/movie';
 import { isContentlessNote, isDateTag } from '../lib/calendar';
+import {
+  $appendRecipeTemplate,
+  isBlankNoteBody,
+  isRecipeTag,
+} from '../lib/recipe';
 import { isValidUrl } from '../lib/url';
 import { NOTE_NODES } from '../editor/nodes';
 import { lexicalTheme } from '../editor/lexical-theme';
@@ -332,8 +337,30 @@ export default function EditorPage() {
     const next = normalizeTags(value);
     const hadMovie = tags.some(isMovieTag);
     const hasMovie = next.some(isMovieTag);
+    const hadRecipe = tags.some(isRecipeTag);
+    const hasRecipe = next.some(isRecipeTag);
     setTags(next);
     updateLocal({ tags: next });
+
+    if (!hadRecipe && hasRecipe) {
+      const editor = editorRef.current;
+      const current = noteRef.current;
+      if (editor && current && isBlankNoteBody(current.body)) {
+        editor.update(
+          () => {
+            $getRoot().clear();
+            $appendRecipeTemplate();
+          },
+          { discrete: true },
+        );
+        if (!title.trim()) handleTitleChange('New recipe');
+        notify(
+          'Recipe template added. Fill in the photo, ingredients and steps.',
+          'success',
+        );
+      }
+    }
+
     if (!hadMovie && hasMovie) {
       if (isMovieLookupEnabled()) {
         setMovieOpen(true);

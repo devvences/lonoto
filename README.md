@@ -56,6 +56,11 @@ bottom, and a rich-text editor built on Lexical.
   downloaded and embedded as data URLs, so the note stays self-contained and
   keeps working offline afterwards. Once watched, **Mark as seen** moves the
   note to Done without deleting it.
+- **Recipes** — add the `recipe` tag to a new, empty note and it is filled with
+  Photo, Ingredients, and Steps sections. Ingredients are a checklist and steps
+  are a numbered list, so the existing checklist tools work right away. The
+  template is only added when the note has no content yet, so a tag added to a
+  note you already wrote never overwrites it.
 - **Done / seen** — use the check button in each card's top-right corner (or the
   eye on a movie note) to mark it done. This button stays visible all the time.
   The note gets the `done` tag and disappears from the

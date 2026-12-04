@@ -48,6 +48,11 @@ import {
 } from '../lib/tags';
 import { isContentlessNote } from '../lib/calendar';
 import {
+  buildRecipeTemplate,
+  isBlankNoteBody,
+  isRecipeTag,
+} from '../lib/recipe';
+import {
   matchesSearch,
   tokenize,
 } from '../lib/text';
@@ -507,7 +512,30 @@ export default function BoardPage() {
       const next = normalizeTags(tags);
       try {
         const existing = await db.notes.get(id);
-        await db.notes.update(id, { tags: next });
+        const patch: Partial<Note> = { tags: next };
+        const hadRecipe = existing?.tags.some(isRecipeTag) ?? false;
+        const hasRecipe = next.some(isRecipeTag);
+        const addRecipeTemplate = Boolean(
+          existing && !hadRecipe && hasRecipe && isBlankNoteBody(existing.body),
+        );
+
+        if (addRecipeTemplate && existing) {
+          const template = buildRecipeTemplate();
+          patch.body = template.body;
+          patch.plain = template.plain;
+          patch.updatedAt = Date.now();
+          if (!existing.title.trim()) patch.title = 'New recipe';
+        }
+
+        await db.notes.update(id, patch);
+
+        if (addRecipeTemplate) {
+          notify(
+            'Recipe template added. Fill in the photo, ingredients and steps.',
+            'success',
+          );
+        }
+
         const hadMovie = existing?.tags.some(isMovieTag) ?? false;
         const hasMovie = next.some(isMovieTag);
         if (existing && !hadMovie && hasMovie) {

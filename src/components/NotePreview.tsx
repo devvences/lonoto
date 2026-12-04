@@ -122,6 +122,34 @@ function PreviewInteractions({ onChange }: PreviewInteractionsProps) {
   return null;
 }
 
+interface PreviewStateSyncProps {
+  body: string;
+  valid: boolean;
+}
+
+/**
+ * The read-only composer is initialized once. When a note is changed outside
+ * the preview (for example a tag adds a template), apply the new body so the
+ * card does not keep showing stale content.
+ */
+function PreviewStateSync({ body, valid }: PreviewStateSyncProps) {
+  const [editor] = useLexicalComposerContext();
+  const lastBody = useRef(body);
+
+  useEffect(() => {
+    if (!valid || body === lastBody.current) return;
+    lastBody.current = body;
+    if (JSON.stringify(editor.getEditorState().toJSON()) === body) return;
+    try {
+      editor.setEditorState(editor.parseEditorState(body));
+    } catch (error) {
+      console.error('Could not update the note preview', error);
+    }
+  }, [body, editor, valid]);
+
+  return null;
+}
+
 interface NotePreviewProps {
   body: string;
   plain: string;
@@ -353,6 +381,7 @@ export default function NotePreview({
     >
       <PreviewErrorBoundary fallback={fallback}>
         <LexicalComposer initialConfig={initialConfig}>
+          <PreviewStateSync body={body} valid={valid} />
           <RichTextPlugin
             contentEditable={
               <ContentEditable
