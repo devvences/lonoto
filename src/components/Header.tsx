@@ -1,6 +1,7 @@
 import {
   AppBar,
   alpha,
+  Badge,
   Box,
   Button,
   Divider,
@@ -19,6 +20,7 @@ import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import LightModeRoundedIcon from '@mui/icons-material/LightModeRounded';
 import DarkModeRoundedIcon from '@mui/icons-material/DarkModeRounded';
 import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
+import NotificationsNoneRoundedIcon from '@mui/icons-material/NotificationsNoneRounded';
 import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
 import Inventory2RoundedIcon from '@mui/icons-material/Inventory2Rounded';
 import MoreVertRoundedIcon from '@mui/icons-material/MoreVertRounded';
@@ -40,6 +42,8 @@ interface HeaderProps {
   doneView: boolean;
   onToggleDoneView: () => void;
   onOpenCalendar: () => void;
+  reminderCount: number;
+  onOpenReminders: () => void;
 }
 
 export default function Header({
@@ -55,6 +59,8 @@ export default function Header({
   doneView,
   onToggleDoneView,
   onOpenCalendar,
+  reminderCount,
+  onOpenReminders,
 }: HeaderProps) {
   const theme = useTheme();
   const { resolved, toggle } = useThemeMode();
@@ -191,6 +197,28 @@ export default function Header({
                 )}`,
               }}
             />
+          </Tooltip>
+
+          <Tooltip title="Coming up">
+            <IconButton aria-label="Coming up" onClick={onOpenReminders}>
+              <Badge
+                color="primary"
+                badgeContent={reminderCount}
+                max={9}
+                invisible={reminderCount === 0}
+                overlap="circular"
+                sx={{
+                  '& .MuiBadge-badge': {
+                    fontSize: 10,
+                    height: 16,
+                    minWidth: 16,
+                    px: 0.5,
+                  },
+                }}
+              >
+                <NotificationsNoneRoundedIcon />
+              </Badge>
+            </IconButton>
           </Tooltip>
 
           <Tooltip title="Calendar">

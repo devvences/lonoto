@@ -69,6 +69,13 @@ bottom, and a rich-text editor built on Lexical.
   Done notes keep their content, other tags, and pin state; `done` is a system
   tag and is not offered as a normal tag filter or suggestion. Any note that
   already has the `done` tag is treated the same way.
+- **Coming up** — the bell in the header lists notes with dates that are still
+  ahead, grouped into today, tomorrow, the next seven days, and later, and shows
+  a count for the next seven days. Open any entry to edit that note. Timed notes
+  can also send a browser notification 30 minutes before they start while the
+  app is open; turn this on with the switch above the list. Once a dated note's
+  date has fully passed it moves to Done on its own. Notes written about a date
+  that had already passed are left alone.
 - **Search** — searches titles, note text, and tags, ignoring case and accents.
 - **Board** — masonry layout that shows every note in full. The done/seen button
   stays visible in each card's top-right corner; hover a card for edit, copy

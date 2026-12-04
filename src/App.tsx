@@ -5,6 +5,10 @@ import { useRegisterSW } from 'virtual:pwa-register/react';
 import BoardPage from './pages/BoardPage';
 import { reloadFromNetwork } from './lib/pwa';
 import { consumeShareTarget, importSharedContent } from './lib/shareTarget';
+import {
+  autoCompleteDatedNotes,
+  notifyUpcomingReminders,
+} from './lib/reminders';
 
 const EditorPage = lazy(() => import('./pages/EditorPage'));
 const CalendarPage = lazy(() => import('./pages/CalendarPage'));
@@ -180,6 +184,79 @@ function ShareTargetStatus() {
   );
 }
 
+/**
+ * Watches dated notes while the app is open: notes whose date has fully passed
+ * move to Done, and timed notes get a browser reminder shortly before they
+ * start. The note currently open in the editor is skipped so its pending save
+ * cannot race with the sweep.
+ */
+function DatedNoteWatcher() {
+  const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    let busy = false;
+
+    const run = async () => {
+      if (busy) return;
+      busy = true;
+      try {
+        const excluded = new Set<string>();
+        const match = /^#\/n\/([^/?#]+)/.exec(window.location.hash);
+        if (match) excluded.add(decodeURIComponent(match[1]));
+
+        const completed = await autoCompleteDatedNotes({ excludeIds: excluded });
+        if (active && completed.length > 0) {
+          const first = completed[0];
+          setToast(
+            completed.length === 1
+              ? `“${first.title.trim() || 'Untitled note'}” was moved to Done.`
+              : `${completed.length} dated notes were moved to Done.`,
+          );
+        }
+        await notifyUpcomingReminders();
+      } catch (error) {
+        console.error('Could not check dated notes', error);
+      } finally {
+        busy = false;
+      }
+    };
+
+    void run();
+    const timer = window.setInterval(run, 60_000);
+    document.addEventListener('visibilitychange', run);
+    window.addEventListener('focus', run);
+    window.addEventListener('online', run);
+
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', run);
+      window.removeEventListener('focus', run);
+      window.removeEventListener('online', run);
+    };
+  }, []);
+
+  return (
+    <Snackbar
+      open={Boolean(toast)}
+      autoHideDuration={6000}
+      onClose={() => setToast(null)}
+      anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      sx={{ mb: 7 }}
+    >
+      <Alert
+        severity="info"
+        variant="filled"
+        onClose={() => setToast(null)}
+        sx={{ borderRadius: 2 }}
+      >
+        {toast}
+      </Alert>
+    </Snackbar>
+  );
+}
+
 export default function App() {
   return (
     <>
@@ -205,6 +282,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </HashRouter>
+      <DatedNoteWatcher />
       <ShareTargetStatus />
       <PwaStatus />
     </>

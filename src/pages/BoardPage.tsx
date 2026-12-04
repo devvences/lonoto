@@ -47,6 +47,7 @@ import {
   setDoneTag,
 } from '../lib/tags';
 import { isContentlessNote } from '../lib/calendar';
+import { collectUpcomingReminders } from '../lib/reminders';
 import {
   buildRecipeTemplate,
   isBlankNoteBody,
@@ -72,6 +73,7 @@ import NoteCard from '../components/NoteCard';
 import SettingsDialog from '../components/SettingsDialog';
 import MovieLookupDialog from '../components/MovieLookupDialog';
 import DateTagDialog from '../components/DateTagDialog';
+import RemindersDialog from '../components/RemindersDialog';
 import ConfirmDialog from '../components/ConfirmDialog';
 
 interface Toast {
@@ -99,6 +101,7 @@ export default function BoardPage() {
     searchParams.get('match') === 'any' ? 'any' : 'all';
   const [doneView, setDoneView] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [remindersOpen, setRemindersOpen] = useState(false);
   const [movieTarget, setMovieTarget] = useState<{
     id: string;
     title: string;
@@ -373,6 +376,17 @@ export default function BoardPage() {
   // is a system tag, so it never appears in the tag dock or tag suggestions.
   const visibleNotes = doneView ? doneNotes : activeNotes;
 
+  const upcomingReminders = useMemo(
+    () => collectUpcomingReminders(notes ?? []),
+    [notes],
+  );
+  // The header badge counts what is coming in the next week; the dialog shows
+  // everything, including later dates.
+  const weekReminderCount = useMemo(
+    () => upcomingReminders.filter((reminder) => reminder.dayOffset <= 7).length,
+    [upcomingReminders],
+  );
+
   const tagStats = useMemo(
     () =>
       collectTagStats(visibleNotes).filter((stat) => !isDoneTag(stat.tag)),
@@ -440,6 +454,9 @@ export default function BoardPage() {
       try {
         await db.notes.update(note.id, {
           tags: setDoneTag(note.tags, !done),
+          // Restoring a note whose date already passed keeps it on the board
+          // instead of letting the automatic sweep complete it again.
+          ...(done ? { updatedAt: Date.now() } : {}),
         });
         if (done) {
           notify('Restored to the board.', 'success');
@@ -819,6 +836,8 @@ export default function BoardPage() {
         doneView={doneView}
         onToggleDoneView={handleToggleDoneView}
         onOpenCalendar={() => navigate('/calendar')}
+        reminderCount={weekReminderCount}
+        onOpenReminders={() => setRemindersOpen(true)}
       />
 
       <Box
@@ -1104,6 +1123,21 @@ export default function BoardPage() {
         onClose={() => setDateTarget(null)}
         onAdd={handleDateAdd}
         existingTags={dateTarget?.tags ?? []}
+      />
+
+      <RemindersDialog
+        open={remindersOpen}
+        onClose={() => setRemindersOpen(false)}
+        notes={notes ?? []}
+        notify={notify}
+        onOpenNote={(id) => {
+          setRemindersOpen(false);
+          navigate(`/n/${id}`);
+        }}
+        onOpenCalendar={() => {
+          setRemindersOpen(false);
+          navigate('/calendar');
+        }}
       />
 
       <ConfirmDialog
