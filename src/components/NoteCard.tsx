@@ -33,6 +33,11 @@ import {
 } from 'react';
 import type { Note } from '../types';
 import { formatDateTime, formatRelative } from '../lib/time';
+import {
+  formatDateTagLabel,
+  parseDateTag,
+} from '../lib/calendar';
+import { collectUpcomingReminders } from '../lib/reminders';
 import { isDoneTag, normalizeTags } from '../lib/tags';
 import { isMovieTag } from '../lib/movie';
 import { normalizeUrl } from '../lib/url';
@@ -97,6 +102,12 @@ export default function NoteCard({
     /^https?:/i.test(note.link.url)
       ? note.link
       : null;
+  // The next date on this note, used to format its date chip and to highlight
+  // it when the note is happening today or tomorrow.
+  const nextDateReminder = useMemo(
+    () => collectUpcomingReminders([note])[0] ?? null,
+    [note],
+  );
   // A manually created link note often uses the URL itself as the title; show
   // the page title from the preview instead of repeating the URL.
   const noteTitle = note.title.trim();
@@ -338,24 +349,36 @@ export default function NoteCard({
           gap={0.6}
           sx={{ mt: 1.4 }}
         >
-          {note.tags.map((tag) => (
-            <TagChip
-              key={tag}
-              className="note-tag-chip"
-              tag={tag}
-              selected={isTagSelected(tag)}
-              onClick={(event) => {
-                event.stopPropagation();
-                onTagClick(tag);
-              }}
-              onDelete={(event) => {
-                event.stopPropagation();
-                handleTagsChange(
-                  note.tags.filter((item) => item !== tag),
-                );
-              }}
-            />
-          ))}
+          {note.tags.map((tag) => {
+            const dateInfo = parseDateTag(tag);
+            const isNextDate =
+              nextDateReminder?.info.tag === tag &&
+              nextDateReminder.dayOffset <= 1;
+            return (
+              <TagChip
+                key={tag}
+                className="note-tag-chip"
+                tag={tag}
+                label={
+                  dateInfo
+                    ? dateInfo.periodLabel ?? formatDateTagLabel(dateInfo)
+                    : undefined
+                }
+                emphasis={isNextDate}
+                selected={isTagSelected(tag)}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onTagClick(tag);
+                }}
+                onDelete={(event) => {
+                  event.stopPropagation();
+                  handleTagsChange(
+                    note.tags.filter((item) => item !== tag),
+                  );
+                }}
+              />
+            );
+          })}
 
           {addingTag ? (
             <Autocomplete

@@ -1,4 +1,4 @@
-import { Box, Chip, alpha } from '@mui/material';
+import { Box, Chip, alpha, useTheme } from '@mui/material';
 import PushPinOutlinedIcon from '@mui/icons-material/PushPinOutlined';
 import PushPinRoundedIcon from '@mui/icons-material/PushPinRounded';
 import type { KeyboardEvent, MouseEvent, SyntheticEvent } from 'react';
@@ -13,6 +13,10 @@ interface TagChipProps {
   title?: string;
   onClick?: (event: MouseEvent) => void;
   onDelete?: (event: SyntheticEvent) => void;
+  /** Display text when it should differ from the raw tag. */
+  label?: string;
+  /** Draw the chip in the primary colour, used for notes coming up soon. */
+  emphasis?: boolean;
   /** Show a pin control and mark the chip as a favourite. */
   pinned?: boolean;
   onTogglePin?: (event: SyntheticEvent) => void;
@@ -27,11 +31,15 @@ export default function TagChip({
   title,
   onClick,
   onDelete,
+  label,
+  emphasis = false,
   pinned = false,
   onTogglePin,
   size = 'small',
 }: TagChipProps) {
-  const color = tagColor(tag);
+  const theme = useTheme();
+  const color = emphasis ? theme.palette.primary.main : tagColor(tag);
+  const text = label ?? tag;
   const pinning = Boolean(onTogglePin);
   const classes = [
     className,
@@ -89,10 +97,10 @@ export default function TagChip({
       icon={<TagIcon tag={tag} sx={{ fontSize: size === 'small' ? 15 : 17 }} />}
       label={
         count === undefined ? (
-          tag
+          text
         ) : (
           <>
-            {tag}
+            {text}
             <Box
               component="span"
               className="tag-dock-count"
@@ -107,11 +115,21 @@ export default function TagChip({
       aria-pressed={onClick ? selected : undefined}
       sx={{
         border: '1px solid',
-        borderColor: selected ? color : alpha(color, 0.3),
-        bgcolor: selected ? color : alpha(color, 0.08),
+        borderColor: selected
+          ? color
+          : emphasis
+            ? alpha(color, 0.72)
+            : alpha(color, 0.3),
+        bgcolor: selected
+          ? color
+          : emphasis
+            ? alpha(color, 0.2)
+            : alpha(color, 0.08),
+        boxShadow: emphasis && !selected ? `0 0 0 2px ${alpha(color, 0.22)}` : 'none',
         color: selected ? '#221607' : 'text.primary',
-        fontWeight: selected ? 700 : 550,
-        transition: 'background-color 120ms ease, border-color 120ms ease',
+        fontWeight: selected || emphasis ? 700 : 550,
+        transition:
+          'background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease',
         '& .MuiChip-icon': {
           color: selected ? '#221607' : color,
         },

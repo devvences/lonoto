@@ -154,7 +154,8 @@ export default function RemindersDialog({
       </DialogTitle>
       <DialogContent sx={{ pb: 1 }}>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          Dated notes that are still ahead, soonest first. Open one to edit it.
+          Dated notes that are still ahead, soonest first. Notes for today and
+          tomorrow also appear above the board.
         </Typography>
 
         {notificationsSupported() ? (
@@ -197,8 +198,8 @@ export default function RemindersDialog({
                 Browser reminders
               </Typography>
               <Typography variant="caption" color="text.secondary">
-                A notification 30 minutes before a timed note, while the app is
-                open.
+                The evening before, the morning of, and 30 minutes before a
+                timed note, while the app is open.
               </Typography>
             </Box>
             <Tooltip

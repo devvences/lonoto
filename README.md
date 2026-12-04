@@ -71,11 +71,13 @@ bottom, and a rich-text editor built on Lexical.
   already has the `done` tag is treated the same way.
 - **Coming up** — the bell in the header lists notes with dates that are still
   ahead, grouped into today, tomorrow, the next seven days, and later, and shows
-  a count for the next seven days. Open any entry to edit that note. Timed notes
-  can also send a browser notification 30 minutes before they start while the
-  app is open; turn this on with the switch above the list. Once a dated note's
-  date has fully passed it moves to Done on its own. Notes written about a date
-  that had already passed are left alone.
+  a count for the next seven days. Notes happening today or tomorrow also appear
+  in a **Coming up** strip above the board, and their date chips are highlighted
+  on the cards. Open any entry to edit that note. With browser reminders on, a
+  notification arrives the evening before, the morning of, and 30 minutes
+  before a timed note, while the app is open. Once a dated note's date has fully
+  passed it moves to Done on its own. Notes written about a date that had
+  already passed are left alone.
 - **Search** — searches titles, note text, and tags, ignoring case and accents.
 - **Board** — masonry layout that shows every note in full. The done/seen button
   stays visible in each card's top-right corner; hover a card for edit, copy

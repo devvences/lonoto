@@ -70,6 +70,7 @@ import Header from '../components/Header';
 import MasonryGrid from '../components/MasonryGrid';
 import TagDock from '../components/TagDock';
 import NoteCard from '../components/NoteCard';
+import UpcomingStrip from '../components/UpcomingStrip';
 import SettingsDialog from '../components/SettingsDialog';
 import MovieLookupDialog from '../components/MovieLookupDialog';
 import DateTagDialog from '../components/DateTagDialog';
@@ -414,9 +415,11 @@ export default function BoardPage() {
     return result;
   }, [visibleNotes, query, selectedTags, matchMode]);
 
-  // Manual ordering only makes sense while the whole board is visible.
-  const reorderEnabled =
+  // The board is "whole" while no Done view, search or tag filter narrows it.
+  const boardUnfiltered =
     !doneView && !query.trim() && selectedTags.length === 0;
+  // Manual ordering only makes sense while the whole board is visible.
+  const reorderEnabled = boardUnfiltered;
 
   const handleNewNote = async () => {
     try {
@@ -882,6 +885,14 @@ export default function BoardPage() {
               Board
             </Button>
           </Box>
+        ) : null}
+
+        {boardUnfiltered ? (
+          <UpcomingStrip
+            reminders={upcomingReminders}
+            onOpenNote={(id) => navigate(`/n/${id}`)}
+            onOpenAll={() => setRemindersOpen(true)}
+          />
         ) : null}
 
         {loading ? (

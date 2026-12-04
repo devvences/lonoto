@@ -10,10 +10,15 @@ import { isBlankNote, excerpt } from './text';
 import { isDoneTag, setDoneTag } from './tags';
 
 const DAY_MS = 86_400_000;
-/** How far ahead of a timed note a browser notification is shown. */
-const NOTIFICATION_LEAD_MS = 30 * 60 * 1000;
 const NOTIFIED_STORAGE_KEY = 'lonoto:reminders:notified';
 const ENABLED_STORAGE_KEY = 'lonoto:reminders:notifications';
+/** Evening reminder for everything happening the next day. */
+const DAY_BEFORE_HOUR = 18;
+/** Morning-of reminder, when the event is far enough away to justify it. */
+const MORNING_HOUR = 8;
+const MORNING_MINUTE = 30;
+/** A timed note gets a final reminder this long before it starts. */
+const SOON_LEAD_MS = 30 * 60 * 1000;
 
 export interface DateReminder {
   note: Note;
@@ -183,6 +188,129 @@ export function formatReminderWhen(
   return `${day}, ${time}`;
 }
 
+export type ReminderNotificationKind = 'day-before' | 'morning' | 'soon';
+
+export interface ReminderNotification {
+  reminder: DateReminder;
+  kind: ReminderNotificationKind;
+  /** First instant this notification is relevant. */
+  dueAt: number;
+  /** After this instant it is stale and must not be shown. */
+  until: number;
+  key: string;
+  title: string;
+  body: string;
+}
+
+function atLocalTime(day: Date, hours: number, minutes = 0): number {
+  return new Date(
+    day.getFullYear(),
+    day.getMonth(),
+    day.getDate(),
+    hours,
+    minutes,
+    0,
+    0,
+  ).getTime();
+}
+
+/**
+ * Notifications that should be shown now: the evening before, the morning of,
+ * and (for timed notes) half an hour before the start. Each moment stays
+ * relevant for a while so opening the app later in the day still surfaces it,
+ * and `note.createdAt` keeps a newly created note from firing a notification
+ * for a moment that had already passed.
+ */
+export function collectReminderNotifications(
+  reminders: readonly DateReminder[],
+  now = Date.now(),
+): ReminderNotification[] {
+  const result: ReminderNotification[] = [];
+
+  for (const reminder of reminders) {
+    const start = new Date(reminder.start);
+    const eventDayStart = new Date(
+      start.getFullYear(),
+      start.getMonth(),
+      start.getDate(),
+    ).getTime();
+    const createdAt = reminder.note.createdAt;
+
+    const noteTitle = reminder.note.title.trim() || 'Untitled note';
+    const noteExcerpt = excerpt(reminder.note, 120);
+    const time = reminder.allDay ? 'All day' : formatTimeLabel(start);
+    const detail = [time, noteExcerpt].filter(Boolean).join(' · ');
+
+    const push = (
+      kind: ReminderNotificationKind,
+      dueAt: number,
+      until: number,
+    ) => {
+      const title =
+        kind === 'day-before'
+          ? `Tomorrow: ${noteTitle}`
+          : kind === 'morning'
+            ? `Today: ${noteTitle}`
+            : `${noteTitle} starts soon`;
+      result.push({
+        reminder,
+        kind,
+        dueAt,
+        until,
+        key: `${reminderKey(reminder)}|${kind}`,
+        title,
+        body: detail || `${noteTitle} is coming up.`,
+      });
+    };
+
+    // Evening before, from 18:00 until midnight.
+    const eveningAt = new Date(
+      start.getFullYear(),
+      start.getMonth(),
+      start.getDate() - 1,
+      DAY_BEFORE_HOUR,
+      0,
+      0,
+      0,
+    ).getTime();
+    if (
+      now >= eveningAt &&
+      now < eventDayStart &&
+      createdAt <= eveningAt
+    ) {
+      push('day-before', eveningAt, eventDayStart);
+    }
+
+    // Morning of the event. A timed note starting right after 08:30 is covered
+    // by the final "soon" reminder instead, so it is not announced twice.
+    const morningAt = atLocalTime(start, MORNING_HOUR, MORNING_MINUTE);
+    // The morning reminder stops when the final 30-minute reminder takes over.
+    const morningUntil = reminder.allDay
+      ? reminder.end
+      : reminder.start - SOON_LEAD_MS;
+    const morningIsUseful =
+      reminder.allDay || reminder.start - morningAt >= 2 * 60 * 60 * 1000;
+    if (
+      morningIsUseful &&
+      now >= morningAt &&
+      now < morningUntil &&
+      createdAt <= morningAt
+    ) {
+      push('morning', morningAt, morningUntil);
+    }
+
+    // Final heads-up before a timed event.
+    if (!reminder.allDay) {
+      const soonAt = reminder.start - SOON_LEAD_MS;
+      if (now >= soonAt && now < reminder.start && createdAt <= soonAt) {
+        push('soon', soonAt, reminder.start);
+      }
+    }
+  }
+
+  return result.sort((a, b) => a.dueAt - b.dueAt);
+}
+
 /**
  * True when every date tag on the note has passed. The `updatedAt` guard keeps
  * notes written about a past date (a diary entry, or a day picked in the
@@ -340,38 +468,32 @@ async function showNotification(
 }
 
 /**
- * Show a browser notification for timed notes starting in the next 30 minutes.
- * Only runs while the app is open, which is the only reliable option without a
- * push server. Each note/tag occurrence is announced once.
+ * Show browser notifications for the reminders that are due: the evening
+ * before, the morning of, and 30 minutes before a timed note. Only runs while
+ * the app is open, which is the only reliable option without a push server.
+ * Each note/tag/kind is announced once.
  */
 export async function notifyUpcomingReminders(
   now = Date.now(),
-): Promise<DateReminder[]> {
+): Promise<ReminderNotification[]> {
   if (!reminderNotificationsEnabled()) return [];
 
   const notes = await db.notes.toArray();
-  const candidates = collectUpcomingReminders(notes, now).filter(
-    (reminder) =>
-      !reminder.allDay &&
-      reminder.start >= now &&
-      reminder.start - now <= NOTIFICATION_LEAD_MS,
-  );
+  const reminders = collectUpcomingReminders(notes, now);
+  const candidates = collectReminderNotifications(reminders, now);
   if (candidates.length === 0) return [];
 
   const notified = readNotified();
-  const fresh = candidates.filter((reminder) => !notified[reminderKey(reminder)]);
+  const fresh = candidates.filter((item) => !notified[item.key]);
   if (fresh.length === 0) return [];
 
-  for (const reminder of fresh) {
-    const title = reminder.note.title.trim() || 'Untitled note';
-    const detail = formatReminderWhen(reminder, now);
-    const noteExcerpt = excerpt(reminder.note, 120);
+  for (const item of fresh) {
     await showNotification(
-      title,
-      noteExcerpt ? `${detail} · ${noteExcerpt}` : `Dated note · ${detail}`,
-      reminder.note.id,
+      item.title,
+      item.body,
+      item.reminder.note.id,
     );
-    notified[reminderKey(reminder)] = now;
+    notified[item.key] = now;
   }
   writeNotified(notified);
 
