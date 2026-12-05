@@ -166,9 +166,11 @@ export async function importBackup(
 ): Promise<ImportResult> {
   const result: ImportResult = { added: 0, updated: 0, skipped: 0 };
 
-  await db.transaction('rw', db.notes, async () => {
+  await db.transaction('rw', db.notes, db.usage, async () => {
     if (mode === 'replace') {
       await db.notes.clear();
+      // A replacement backup restores content, not interaction history.
+      await db.usage.clear();
     }
 
     for (const note of notes) {

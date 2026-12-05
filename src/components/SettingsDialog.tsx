@@ -14,6 +14,7 @@ import {
   Radio,
   RadioGroup,
   Stack,
+  Switch,
   ToggleButton,
   ToggleButtonGroup,
   Tooltip,
@@ -37,6 +38,11 @@ import { useEffect, useRef, useState } from 'react';
 import type { Note } from '../types';
 import { useThemeMode, type ThemePreference } from '../theme-mode';
 import { useInstallPrompt, useOnlineStatus } from '../hooks/useEnvironment';
+import { useLearningEnabled } from '../hooks/useLearning';
+import {
+  forgetLearning,
+  setLearningEnabled,
+} from '../lib/learning';
 import {
   downloadBackup,
   importBackup,
@@ -72,6 +78,7 @@ export default function SettingsDialog({
 }: SettingsDialogProps) {
   const theme = useTheme();
   const { preference, setPreference } = useThemeMode();
+  const learning = useLearningEnabled();
   const online = useOnlineStatus();
   const { canInstall, install } = useInstallPrompt();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -181,9 +188,30 @@ export default function SettingsDialog({
   const handleClear = async () => {
     setBusy(true);
     try {
-      await db.notes.clear();
+      await db.transaction('rw', db.notes, db.usage, async () => {
+        await db.notes.clear();
+        await db.usage.clear();
+      });
       notify('All notes were deleted from this browser.', 'success');
       await refreshStorage();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleForgetLearning = async () => {
+    setBusy(true);
+    try {
+      await forgetLearning();
+      notify('Local learning data cleared. Notes were not touched.', 'success');
+      await refreshStorage();
+    } catch (error) {
+      notify(
+        error instanceof Error
+          ? error.message
+          : 'Could not clear the local learning data.',
+        'error',
+      );
     } finally {
       setBusy(false);
     }
@@ -243,6 +271,65 @@ export default function SettingsDialog({
                   Light
                 </ToggleButton>
               </ToggleButtonGroup>
+            </Box>
+
+            <Divider />
+
+            <Box>
+              <Typography variant="overline" color="text.secondary">
+                Suggestions
+              </Typography>
+              <FormControlLabel
+                sx={{ mt: 0.5, alignItems: 'flex-start', ml: 0 }}
+                control={
+                  <Switch
+                    checked={learning}
+                    onChange={(event) =>
+                      setLearningEnabled(event.target.checked)
+                    }
+                    size="small"
+                    sx={{ mt: -0.4 }}
+                  />
+                }
+                label={
+                  <Box>
+                    <Typography variant="body2">
+                      Learn from my notes on this device
+                    </Typography>
+                    <Typography
+                      variant="caption"
+                      color="text.secondary"
+                      sx={{ display: 'block' }}
+                    >
+                      Suggests tags, title completions, reusable outlines and
+                      useful notes. A small TF-IDF model runs in this browser;
+                      no note leaves the device.
+                    </Typography>
+                  </Box>
+                }
+              />
+              <Stack
+                direction="row"
+                spacing={1}
+                flexWrap="wrap"
+                alignItems="center"
+                sx={{ mt: 0.5 }}
+              >
+                <Button
+                  size="small"
+                  startIcon={<AutoAwesomeOutlinedIcon />}
+                  onClick={() => void handleForgetLearning()}
+                  disabled={busy}
+                  sx={{ px: 0 }}
+                >
+                  Forget learning
+                </Button>
+                <Typography variant="caption" color="text.secondary">
+                  {learning
+                    ? 'Suggestions appear above the board and beside the editor.'
+                    : 'Suggestions are off. Your notes are unchanged.'}
+                </Typography>
+              </Stack>
             </Box>
 
             <Divider />

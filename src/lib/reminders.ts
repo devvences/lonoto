@@ -12,6 +12,7 @@ import { isDoneTag, setDoneTag } from './tags';
 const DAY_MS = 86_400_000;
 const NOTIFIED_STORAGE_KEY = 'lonoto:reminders:notified';
 const ENABLED_STORAGE_KEY = 'lonoto:reminders:notifications';
+const PROMPTED_STORAGE_KEY = 'lonoto:reminders:prompted';
 /** Evening reminder for everything happening the next day. */
 const DAY_BEFORE_HOUR = 18;
 /** Morning-of reminder, when the event is far enough away to justify it. */
@@ -429,6 +430,45 @@ export function setReminderNotificationsEnabled(enabled: boolean): void {
   } catch {
     // ignore
   }
+}
+
+/** True once the first-run prompt has been answered or reminders enabled. */
+export function reminderPromptSeen(): boolean {
+  try {
+    return localStorage.getItem(PROMPTED_STORAGE_KEY) === '1';
+  } catch {
+    return true;
+  }
+}
+
+export function markReminderPromptSeen(): void {
+  try {
+    localStorage.setItem(PROMPTED_STORAGE_KEY, '1');
+  } catch {
+    // ignore
+  }
+}
+
+/**
+ * Ask for notification permission when needed and switch reminders on if the
+ * browser agrees. Returns the resulting permission so callers can explain what
+ * happened.
+ */
+export async function enableReminderNotifications(): Promise<ReminderPermission> {
+  if (!notificationsSupported()) return 'unsupported';
+  let result = Notification.permission;
+  if (result === 'default') {
+    try {
+      result = await Notification.requestPermission();
+    } catch {
+      // Keep the default permission; the caller can ask again later.
+    }
+  }
+  if (result === 'granted') {
+    setReminderNotificationsEnabled(true);
+    markReminderPromptSeen();
+  }
+  return result;
 }
 
 async function showNotification(

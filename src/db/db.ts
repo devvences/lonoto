@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { Note } from '../types';
+import type { Note, NoteUsage } from '../types';
 import { uid } from '../lib/id';
 import { isContentlessNote } from '../lib/calendar';
 
@@ -8,6 +8,7 @@ export const ORDER_STEP = 1000;
 
 class WorkspaceDatabase extends Dexie {
   notes!: EntityTable<Note, 'id'>;
+  usage!: EntityTable<NoteUsage, 'noteId'>;
 
   constructor() {
     super('my-workspace');
@@ -33,6 +34,13 @@ class WorkspaceDatabase extends Dexie {
           ),
         );
       });
+    // v3 stores the tiny on-device learning record used by the suggestion
+    // model. Notes remain exactly as before; clearing this table only resets
+    // recommendations.
+    this.version(3).stores({
+      notes: 'id, updatedAt, createdAt, pinned, order, *tags',
+      usage: 'noteId, lastOpenedAt, lastEditedAt, dismissedUntil, updatedAt',
+    });
   }
 }
 
@@ -98,7 +106,10 @@ export async function saveBoardOrder(entries: BoardOrderEntry[]): Promise<void> 
 }
 
 export async function deleteNote(id: string): Promise<void> {
-  await db.notes.delete(id);
+  await db.transaction('rw', db.notes, db.usage, async () => {
+    await db.notes.delete(id);
+    await db.usage.delete(id);
+  });
 }
 
 export async function cleanupBlankNotes(
@@ -109,7 +120,11 @@ export async function cleanupBlankNotes(
     .filter((note) => isContentlessNote(note) && note.updatedAt < cutoff)
     .toArray();
   if (blanks.length > 0) {
-    await db.notes.bulkDelete(blanks.map((note) => note.id));
+    const ids = blanks.map((note) => note.id);
+    await db.transaction('rw', db.notes, db.usage, async () => {
+      await db.notes.bulkDelete(ids);
+      await db.usage.bulkDelete(ids);
+    });
   }
   return blanks.length;
 }

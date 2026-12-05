@@ -78,6 +78,20 @@ bottom, and a rich-text editor built on Lexical.
   before a timed note, while the app is open. Once a dated note's date has fully
   passed it moves to Done on its own. Notes written about a date that had
   already passed are left alone.
+- **On-device suggestions** — a tiny local model learns from the notes you
+  write and the notes you open or edit most. It turns every note into a TF-IDF
+  vector, blends in tag affinities and a recency-weighted “recent interests”
+  vector, and runs entirely in the browser. Two places use it:
+  - **Smart fill in the editor** suggests tags, completes a title you have used
+    before, and offers a reusable outline (headings plus checklist/numbered
+    items) from a related note. Nothing is inserted until you click.
+  - **For you on the board** shows a small strip of useful notes next to
+    *Coming up*. Open a suggestion, pin it to prioritize it, or dismiss it for a
+    while. The strip stays quiet until there are a couple of local signals to
+    learn from.
+  The model data is stored in IndexedDB and can be switched off or forgotten in
+  Settings without touching your notes. No note text or learning data leaves the
+  browser; there is no external AI service.
 - **Search** — searches titles, note text, and tags, ignoring case and accents.
 - **Board** — masonry layout that shows every note in full. The done/seen button
   stays visible in each card's top-right corner; hover a card for edit, copy
@@ -116,6 +130,7 @@ bottom, and a rich-text editor built on Lexical.
 | UI | React 19 + TypeScript, Material UI v7 |
 | Editor | Lexical 0.38 with lists, check lists, links, code, images |
 | Storage | Dexie 4 over IndexedDB |
+| Suggestions | On-device TF-IDF + interaction model (no external service) |
 | Build | Vite 6 |
 | Offline | `vite-plugin-pwa` / Workbox |
 | Routing | React Router `HashRouter` (no server rewrites required) |

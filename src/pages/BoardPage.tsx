@@ -31,6 +31,7 @@ import {
 } from '../db/db';
 import { seedSamples } from '../db/seed';
 import { useOnlineStatus } from '../hooks/useEnvironment';
+import { useLearningEnabled } from '../hooks/useLearning';
 import { copyText } from '../lib/clipboard';
 import {
   buildMovieBody,
@@ -58,6 +59,16 @@ import {
   tokenize,
 } from '../lib/text';
 import {
+  buildModelProfile,
+  rankBoardSuggestions,
+} from '../lib/noteModel';
+import {
+  recordNoteEdit,
+  recordSuggestionDismiss,
+  recordSuggestionImpressions,
+  recordSuggestionPrioritized,
+} from '../lib/learning';
+import {
   anchorFromHtml,
   buildImageNote,
   buildLinkNote,
@@ -71,6 +82,7 @@ import MasonryGrid from '../components/MasonryGrid';
 import TagDock from '../components/TagDock';
 import NoteCard from '../components/NoteCard';
 import UpcomingStrip from '../components/UpcomingStrip';
+import SuggestionStrip from '../components/SuggestionStrip';
 import SettingsDialog from '../components/SettingsDialog';
 import MovieLookupDialog from '../components/MovieLookupDialog';
 import DateTagDialog from '../components/DateTagDialog';
@@ -89,7 +101,9 @@ export default function BoardPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const theme = useTheme();
   const online = useOnlineStatus();
+  const learning = useLearningEnabled();
   const notes = useLiveQuery(() => db.notes.toArray(), []);
+  const usageRows = useLiveQuery(() => db.usage.toArray(), []);
 
   const [query, setQuery] = useState('');
   // The tag filter lives in the URL so a filtered board can be bookmarked or
@@ -388,6 +402,33 @@ export default function BoardPage() {
     [upcomingReminders],
   );
 
+  // The on-device model trains from the note text plus the tiny interaction
+  // records in IndexedDB. Suggestions stay hidden until there is something to
+  // learn from, so a fresh workspace keeps the board calm.
+  const modelProfile = useMemo(
+    () => buildModelProfile(activeNotes, usageRows ?? []),
+    [activeNotes, usageRows],
+  );
+  const upcomingNoteIds = useMemo(
+    () => new Set(upcomingReminders.map((reminder) => reminder.note.id)),
+    [upcomingReminders],
+  );
+  const boardSuggestions = useMemo(
+    () =>
+      learning
+        ? rankBoardSuggestions(modelProfile, {
+            limit: 5,
+            excludeIds: upcomingNoteIds,
+          })
+        : [],
+    [learning, modelProfile, upcomingNoteIds],
+  );
+
+  useEffect(() => {
+    if (!learning || boardSuggestions.length === 0) return;
+    recordSuggestionImpressions(boardSuggestions.map((item) => item.note.id));
+  }, [learning, boardSuggestions]);
+
   const tagStats = useMemo(
     () =>
       collectTagStats(visibleNotes).filter((stat) => !isDoneTag(stat.tag)),
@@ -519,6 +560,7 @@ export default function BoardPage() {
     async (id: string, body: string, plain: string) => {
       try {
         await db.notes.update(id, { body, plain });
+        recordNoteEdit(id);
       } catch (error) {
         console.error('Could not save the checklist change', error);
         notify('Could not save that change.', 'error');
@@ -530,6 +572,7 @@ export default function BoardPage() {
   const handleTagsChange = useCallback(
     async (id: string, tags: string[]) => {
       const next = normalizeTags(tags);
+      recordNoteEdit(id);
       try {
         const existing = await db.notes.get(id);
         const patch: Partial<Note> = { tags: next };
@@ -612,11 +655,40 @@ export default function BoardPage() {
   const handleTogglePin = async (note: Note) => {
     try {
       await setPinned(note.id, !note.pinned);
+      if (!note.pinned) recordSuggestionPrioritized(note.id);
     } catch (error) {
       console.error('Could not pin note', error);
       notify('Could not update the pin.', 'error');
     }
   };
+
+  const handleOpenSuggestedNote = useCallback(
+    (note: Note) => {
+      navigate(`/n/${note.id}`, { state: { from: boardUrl } });
+    },
+    [boardUrl, navigate],
+  );
+
+  const handlePrioritizeSuggestion = useCallback(
+    async (note: Note) => {
+      try {
+        await setPinned(note.id, true);
+        recordSuggestionPrioritized(note.id);
+        notify(
+          `“${note.title.trim() || 'Untitled note'}” is pinned to the top.`,
+          'success',
+        );
+      } catch (error) {
+        console.error('Could not prioritize the suggested note', error);
+        notify('Could not prioritize that note.', 'error');
+      }
+    },
+    [notify],
+  );
+
+  const handleDismissSuggestion = useCallback((note: Note) => {
+    recordSuggestionDismiss(note.id);
+  }, []);
 
   /**
    * Move `sourceId` next to `targetId`, then persist the whole board order.
@@ -888,11 +960,21 @@ export default function BoardPage() {
         ) : null}
 
         {boardUnfiltered ? (
-          <UpcomingStrip
-            reminders={upcomingReminders}
-            onOpenNote={(id) => navigate(`/n/${id}`)}
-            onOpenAll={() => setRemindersOpen(true)}
-          />
+          <>
+            <UpcomingStrip
+              reminders={upcomingReminders}
+              onOpenNote={(id) => navigate(`/n/${id}`)}
+              onOpenAll={() => setRemindersOpen(true)}
+            />
+            {boardSuggestions.length > 0 ? (
+              <SuggestionStrip
+                suggestions={boardSuggestions}
+                onOpen={handleOpenSuggestedNote}
+                onPrioritize={(note) => void handlePrioritizeSuggestion(note)}
+                onDismiss={handleDismissSuggestion}
+              />
+            ) : null}
+          </>
         ) : null}
 
         {loading ? (

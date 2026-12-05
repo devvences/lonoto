@@ -28,7 +28,14 @@ import RestoreRoundedIcon from '@mui/icons-material/RestoreRounded';
 import CloudDoneOutlinedIcon from '@mui/icons-material/CloudDoneOutlined';
 import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
 import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { $getRoot, type EditorState, type LexicalEditor } from 'lexical';
@@ -47,7 +54,13 @@ import { MarkdownShortcutPlugin } from '@lexical/react/LexicalMarkdownShortcutPl
 import { TabIndentationPlugin } from '@lexical/react/LexicalTabIndentationPlugin';
 import { TRANSFORMERS } from '@lexical/markdown';
 import type { Note, SaveStatus } from '../types';
-import { db, ensurePersistentStorage, topOrderForGroup } from '../db/db';
+import {
+  db,
+  deleteNote,
+  ensurePersistentStorage,
+  topOrderForGroup,
+} from '../db/db';
+import { useLearningEnabled } from '../hooks/useLearning';
 import { formatDate } from '../lib/time';
 import {
   collectTagStats,
@@ -68,6 +81,16 @@ import {
   isRecipeTag,
 } from '../lib/recipe';
 import { isValidUrl } from '../lib/url';
+import { $appendOutline, type OutlineItem } from '../lib/outline';
+import {
+  buildModelProfile,
+  suggestForDraft,
+  type RelatedNoteSuggestion,
+} from '../lib/noteModel';
+import {
+  recordNoteEdit,
+  recordNoteOpen,
+} from '../lib/learning';
 import { NOTE_NODES } from '../editor/nodes';
 import { lexicalTheme } from '../editor/lexical-theme';
 import EditorToolbar from '../editor/EditorToolbar';
@@ -80,6 +103,7 @@ import TagChip from '../components/TagChip';
 import ConfirmDialog from '../components/ConfirmDialog';
 import MovieLookupDialog from '../components/MovieLookupDialog';
 import DateTagDialog from '../components/DateTagDialog';
+import NoteSuggestionsPanel from '../components/NoteSuggestionsPanel';
 
 function EditorRefPlugin({
   onReady,
@@ -104,6 +128,7 @@ export default function EditorPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const theme = useTheme();
+  const learning = useLearningEnabled();
 
   // The calendar opens notes with { from: '/calendar' } so Back/Save returns
   // there instead of dumping the user on the board.
@@ -117,6 +142,7 @@ export default function EditorPage() {
   const [note, setNote] = useState<Note | null | undefined>(undefined);
   const [title, setTitle] = useState('');
   const [hasBody, setHasBody] = useState(false);
+  const [draftPlain, setDraftPlain] = useState('');
   const [tags, setTags] = useState<string[]>([]);
   // The text currently typed into the tag field but not yet turned into a
   // chip. Tracked so it can be committed when the field loses focus.
@@ -152,6 +178,7 @@ export default function EditorPage() {
   );
 
   const allNotes = useLiveQuery(() => db.notes.toArray(), []);
+  const usageRows = useLiveQuery(() => db.usage.toArray(), []);
   const allTags = useMemo(
     () =>
       collectTagStats(allNotes ?? [])
@@ -160,11 +187,31 @@ export default function EditorPage() {
     [allNotes],
   );
 
+  const modelProfile = useMemo(
+    () => buildModelProfile(allNotes ?? [], usageRows ?? []),
+    [allNotes, usageRows],
+  );
+  const deferredPlain = useDeferredValue(draftPlain);
+  const draftSuggestions = useMemo(() => {
+    if (!learning || !note) return null;
+    return suggestForDraft(
+      modelProfile,
+      {
+        id: note.id,
+        title,
+        plain: deferredPlain,
+        tags,
+      },
+      { limit: 3 },
+    );
+  }, [learning, modelProfile, note, title, deferredPlain, tags]);
+
   useEffect(() => {
     let active = true;
     if (!id) {
       setNote(null);
       setTagDraft('');
+      setDraftPlain('');
       return;
     }
     setNote(undefined);
@@ -172,17 +219,20 @@ export default function EditorPage() {
       if (!active) return;
       if (!found) {
         setNote(null);
+        setDraftPlain('');
         return;
       }
       noteRef.current = found;
       setNote(found);
       setTitle(found.title);
       setHasBody(Boolean(found.plain.trim()));
+      setDraftPlain(found.plain);
       setTags(found.tags);
       setTagDraft('');
       setPinned(found.pinned);
       setStatus('saved');
       setSavedAt(found.updatedAt);
+      recordNoteOpen(found.id);
     });
     return () => {
       active = false;
@@ -233,7 +283,7 @@ export default function EditorPage() {
       deletedRef.current = true;
       noteRef.current = null;
       pendingRef.current = {};
-      await db.notes.delete(current.id);
+      await deleteNote(current.id);
       navigate(returnTo);
       return;
     }
@@ -248,6 +298,7 @@ export default function EditorPage() {
       if (!current) return;
       noteRef.current = { ...current, ...patch };
       pendingRef.current = { ...pendingRef.current, ...patch };
+      recordNoteEdit(current.id);
       setStatus('saving');
       window.clearTimeout(timerRef.current);
       timerRef.current = window.setTimeout(() => {
@@ -266,7 +317,7 @@ export default function EditorPage() {
       if (isContentlessNote(current)) {
         deletedRef.current = true;
         noteRef.current = null;
-        void db.notes.delete(current.id);
+        void deleteNote(current.id);
         return;
       }
       const pending = pendingRef.current;
@@ -281,7 +332,7 @@ export default function EditorPage() {
       const current = noteRef.current;
       if (!current) return;
       if (isContentlessNote(current)) {
-        void db.notes.delete(current.id);
+        void deleteNote(current.id);
         return;
       }
       const pending = pendingRef.current;
@@ -319,6 +370,7 @@ export default function EditorPage() {
       const plain = editorState.read(() => $getRoot().getTextContent()).trim();
       const nextHasBody = plain.length > 0;
       setHasBody((previous) => (previous === nextHasBody ? previous : nextHasBody));
+      setDraftPlain(plain);
       updateLocal({ body, plain });
     },
     [updateLocal],
@@ -372,6 +424,33 @@ export default function EditorPage() {
       }
     }
   };
+
+  const handleAddSuggestedTags = (values: string[]) => {
+    if (values.length === 0) return;
+    handleTagsChange([...tags, ...values]);
+  };
+
+  const handleUseOutline = useCallback(
+    (items: OutlineItem[], source: RelatedNoteSuggestion) => {
+      const editor = editorRef.current;
+      const current = noteRef.current;
+      if (!editor || !current) return;
+      editor.update(
+        () => {
+          // Only clear the starter empty paragraph; never replace text the
+          // user has already written.
+          if (isBlankNoteBody(current.body)) $getRoot().clear();
+          $appendOutline(items);
+        },
+        { discrete: true },
+      );
+      notify(
+        `Outline added from “${source.note.title.trim() || 'your note'}”.`,
+        'success',
+      );
+    },
+    [notify],
+  );
 
   const commitTagDraft = () => {
     const draft = tagDraft.trim();
@@ -449,7 +528,7 @@ export default function EditorPage() {
       deletedRef.current = true;
       noteRef.current = null;
       pendingRef.current = {};
-      await db.notes.delete(current.id);
+      await deleteNote(current.id);
       navigate(returnTo);
       return;
     }
@@ -463,7 +542,7 @@ export default function EditorPage() {
     window.clearTimeout(timerRef.current);
     pendingRef.current = {};
     noteRef.current = null;
-    await db.notes.delete(note.id);
+    await deleteNote(note.id);
     navigate(returnTo, { replace: true });
   };
 
@@ -814,6 +893,16 @@ export default function EditorPage() {
                 </Box>
               </Button>
             </Stack>
+
+            {learning && !isDone && draftSuggestions ? (
+              <NoteSuggestionsPanel
+                suggestions={draftSuggestions}
+                onAddTag={(tag) => handleTagsChange([...tags, tag])}
+                onUseTitle={(value) => handleTitleChange(value)}
+                onUseTags={handleAddSuggestedTags}
+                onUseOutline={handleUseOutline}
+              />
+            ) : null}
 
             <Paper
               elevation={0}

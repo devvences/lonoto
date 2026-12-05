@@ -1,11 +1,5 @@
+import { useEffect, useMemo, useState } from 'react';
 import {
-  useEffect,
-  useMemo,
-  useState,
-  type ChangeEvent,
-} from 'react';
-import {
-  Alert,
   alpha,
   Box,
   Button,
@@ -16,15 +10,11 @@ import {
   DialogTitle,
   IconButton,
   Stack,
-  Switch,
-  Tooltip,
   Typography,
   useTheme,
 } from '@mui/material';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
-import NotificationsActiveRoundedIcon from '@mui/icons-material/NotificationsActiveRounded';
-import NotificationsOffRoundedIcon from '@mui/icons-material/NotificationsOffRounded';
 import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
 import TaskAltOutlinedIcon from '@mui/icons-material/TaskAltOutlined';
 import type { Note } from '../types';
@@ -32,12 +22,7 @@ import { excerpt } from '../lib/text';
 import {
   collectUpcomingReminders,
   formatReminderWhen,
-  notificationsSupported,
-  reminderNotificationsEnabled,
-  reminderPermission,
-  setReminderNotificationsEnabled,
   type DateReminder,
-  type ReminderPermission,
 } from '../lib/reminders';
 
 interface RemindersDialogProps {
@@ -89,16 +74,10 @@ export default function RemindersDialog({
 }: RemindersDialogProps) {
   const theme = useTheme();
   const [now, setNow] = useState(() => Date.now());
-  const [permission, setPermission] = useState<ReminderPermission>(
-    reminderPermission,
-  );
-  const [enabled, setEnabled] = useState(reminderNotificationsEnabled);
 
   useEffect(() => {
     if (!open) return;
     setNow(Date.now());
-    setPermission(reminderPermission());
-    setEnabled(reminderNotificationsEnabled());
     const timer = window.setInterval(() => setNow(Date.now()), 60_000);
     return () => window.clearInterval(timer);
   }, [open]);
