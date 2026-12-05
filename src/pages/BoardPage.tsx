@@ -401,6 +401,12 @@ export default function BoardPage() {
     () => upcomingReminders.filter((reminder) => reminder.dayOffset <= 7).length,
     [upcomingReminders],
   );
+  // "Coming up" outranks "For you": when both are present they share one row,
+  // with the date cards taking the wider column.
+  const hasSoonReminders = useMemo(
+    () => upcomingReminders.some((reminder) => reminder.dayOffset <= 1),
+    [upcomingReminders],
+  );
 
   // The on-device model trains from the note text plus the tiny interaction
   // records in IndexedDB. Suggestions stay hidden until there is something to
@@ -417,11 +423,12 @@ export default function BoardPage() {
     () =>
       learning
         ? rankBoardSuggestions(modelProfile, {
-            limit: 5,
+            // Give the date cards more visual room when they share the row.
+            limit: hasSoonReminders ? 3 : 5,
             excludeIds: upcomingNoteIds,
           })
         : [],
-    [learning, modelProfile, upcomingNoteIds],
+    [learning, modelProfile, upcomingNoteIds, hasSoonReminders],
   );
 
   useEffect(() => {
@@ -959,13 +966,32 @@ export default function BoardPage() {
           </Box>
         ) : null}
 
-        {boardUnfiltered ? (
-          <>
-            <UpcomingStrip
-              reminders={upcomingReminders}
-              onOpenNote={(id) => navigate(`/n/${id}`)}
-              onOpenAll={() => setRemindersOpen(true)}
-            />
+        {boardUnfiltered && (hasSoonReminders || boardSuggestions.length > 0) ? (
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns:
+                hasSoonReminders && boardSuggestions.length > 0
+                  ? {
+                      xs: 'minmax(0, 1fr)',
+                      md: 'minmax(0, 1.7fr) minmax(0, 1fr)',
+                    }
+                  : 'minmax(0, 1fr)',
+              gap: 2,
+              mb: 2,
+              alignItems: 'stretch',
+              // Both strips bring their own bottom margin; inside this shared
+              // row the grid gap handles the spacing instead.
+              '& > section': { mb: 0, height: '100%' },
+            }}
+          >
+            {hasSoonReminders ? (
+              <UpcomingStrip
+                reminders={upcomingReminders}
+                onOpenNote={(id) => navigate(`/n/${id}`)}
+                onOpenAll={() => setRemindersOpen(true)}
+              />
+            ) : null}
             {boardSuggestions.length > 0 ? (
               <SuggestionStrip
                 suggestions={boardSuggestions}
@@ -974,7 +1000,7 @@ export default function BoardPage() {
                 onDismiss={handleDismissSuggestion}
               />
             ) : null}
-          </>
+          </Box>
         ) : null}
 
         {loading ? (
