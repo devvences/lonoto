@@ -81,14 +81,21 @@ bottom, and a rich-text editor built on Lexical.
 - **On-device suggestions** — a tiny local model learns from the notes you
   write and the notes you open or edit most. It turns every note into a TF-IDF
   vector, blends in tag affinities and a recency-weighted “recent interests”
-  vector, and runs entirely in the browser. Two places use it:
+  vector, and runs entirely in the browser. It also learns *when* you tend to
+  need each kind of note from bounded weekday/hour buckets: recipes on a quiet
+  afternoon, movies on Friday evening, work notes on weekday mornings. Notes
+  are resurfaced when they have gone unused longer than their own rhythm, or
+  when their shelf is active but that particular note has been sitting for
+  weeks. Two places use it:
   - **Smart fill in the editor** suggests tags, completes a title you have used
     before, and offers a reusable outline (headings plus checklist/numbered
-    items) from a related note. Nothing is inserted until you click.
+    items) from a related note. Tags and related notes also follow the current
+    weekday/time pattern. Nothing is inserted until you click.
   - **For you on the board** shows a small strip of useful notes next to
-    *Coming up*. Open a suggestion, pin it to prioritize it, or dismiss it for a
-    while. The strip stays quiet until there are a couple of local signals to
-    learn from.
+    *Coming up*, with a short “why now” reason such as “You often open movie
+    notes on Friday evenings” or “Due again · not used in 5 weeks”. Open a
+    suggestion, pin it to prioritize it, or dismiss it for a while. The strip
+    stays quiet until there are a couple of local signals to learn from.
   The model data is stored in IndexedDB and can be switched off or forgotten in
   Settings without touching your notes. No note text or learning data leaves the
   browser; there is no external AI service.
@@ -130,7 +137,7 @@ bottom, and a rich-text editor built on Lexical.
 | UI | React 19 + TypeScript, Material UI v7 |
 | Editor | Lexical 0.38 with lists, check lists, links, code, images |
 | Storage | Dexie 4 over IndexedDB |
-| Suggestions | On-device TF-IDF + interaction model (no external service) |
+| Suggestions | On-device TF-IDF + interaction + weekday/hour rhythms (no external service) |
 | Build | Vite 6 |
 | Offline | `vite-plugin-pwa` / Workbox |
 | Routing | React Router `HashRouter` (no server rewrites required) |

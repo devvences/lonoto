@@ -104,6 +104,20 @@ export default function BoardPage() {
   const learning = useLearningEnabled();
   const notes = useLiveQuery(() => db.notes.toArray(), []);
   const usageRows = useLiveQuery(() => db.usage.toArray(), []);
+  // Weekday/hour suggestions should follow the clock even when the PWA stays
+  // open all day, so refresh the model's "now" on a slow timer and when the
+  // tab becomes visible again.
+  const [modelNow, setModelNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const refresh = () => setModelNow(Date.now());
+    const timer = window.setInterval(refresh, 15 * 60 * 1000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, []);
 
   const [query, setQuery] = useState('');
   // The tag filter lives in the URL so a filtered board can be bookmarked or
@@ -412,8 +426,8 @@ export default function BoardPage() {
   // records in IndexedDB. Suggestions stay hidden until there is something to
   // learn from, so a fresh workspace keeps the board calm.
   const modelProfile = useMemo(
-    () => buildModelProfile(activeNotes, usageRows ?? []),
-    [activeNotes, usageRows],
+    () => buildModelProfile(activeNotes, usageRows ?? [], modelNow),
+    [activeNotes, usageRows, modelNow],
   );
   const upcomingNoteIds = useMemo(
     () => new Set(upcomingReminders.map((reminder) => reminder.note.id)),

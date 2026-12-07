@@ -4,10 +4,11 @@ import type { NoteUsage } from '../types';
 /**
  * Tiny learning layer for the on-device suggestions.
  *
- * Everything here stays in IndexedDB and is intentionally boring: counts and
- * timestamps only. The model in `noteModel.ts` turns these signals into tag
- * affinities, recency weights and a "recently used" content vector. There is no
- * network access and no cloud model.
+ * Everything here stays in IndexedDB and is intentionally boring: counts,
+ * timestamps and fixed-size weekday/hour buckets. The model in `noteModel.ts`
+ * turns these signals into tag affinities, time-of-week rhythms, staleness and
+ * a "recently used" content vector. There is no network access and no cloud
+ * model.
  */
 
 const ENABLED_STORAGE_KEY = 'lonoto:learning:enabled';
@@ -36,6 +37,13 @@ export function setLearningEnabled(enabled: boolean): void {
   window.dispatchEvent(new Event(LEARNING_CHANGED_EVENT));
 }
 
+const HOURS_PER_DAY = 24;
+const DAYS_PER_WEEK = 7;
+
+function zeroBuckets(size: number): number[] {
+  return Array.from({ length: size }, () => 0);
+}
+
 function blankUsage(noteId: string, now = Date.now()): NoteUsage {
   return {
     noteId,
@@ -48,8 +56,50 @@ function blankUsage(noteId: string, now = Date.now()): NoteUsage {
     lastImpressionAt: 0,
     dismissedUntil: 0,
     prioritizedAt: 0,
+    hourCounts: zeroBuckets(HOURS_PER_DAY),
+    weekdayCounts: zeroBuckets(DAYS_PER_WEEK),
+    firstUsedAt: 0,
+    lastUsedAt: 0,
     updatedAt: now,
   };
+}
+
+/** Patch rows written before the temporal buckets existed. */
+function normalizeUsage(usage: NoteUsage): NoteUsage {
+  const hours = usage.hourCounts;
+  const weekdays = usage.weekdayCounts;
+  return {
+    ...usage,
+    hourCounts:
+      Array.isArray(hours) && hours.length === HOURS_PER_DAY
+        ? hours
+        : zeroBuckets(HOURS_PER_DAY),
+    weekdayCounts:
+      Array.isArray(weekdays) && weekdays.length === DAYS_PER_WEEK
+        ? weekdays
+        : zeroBuckets(DAYS_PER_WEEK),
+    firstUsedAt:
+      usage.firstUsedAt ??
+      Math.max(usage.lastOpenedAt, usage.lastEditedAt, usage.prioritizedAt),
+    lastUsedAt:
+      usage.lastUsedAt ??
+      Math.max(usage.lastOpenedAt, usage.lastEditedAt, usage.prioritizedAt),
+  };
+}
+
+/**
+ * Record *when* the user needed a note. The buckets are bounded (24 + 7
+ * numbers), so learning a weekly rhythm costs a few bytes per note instead of
+ * an ever-growing event log.
+ */
+function markUsageTime(usage: NoteUsage, now: number): void {
+  const date = new Date(now);
+  const hour = date.getHours();
+  const weekday = date.getDay();
+  usage.hourCounts![hour] = (usage.hourCounts![hour] ?? 0) + 1;
+  usage.weekdayCounts![weekday] = (usage.weekdayCounts![weekday] ?? 0) + 1;
+  if (!usage.firstUsedAt) usage.firstUsedAt = now;
+  usage.lastUsedAt = now;
 }
 
 const editThrottle = new Map<string, number>();
@@ -68,18 +118,22 @@ async function applySignal(
   if (!learningEnabled()) return;
   const now = Date.now();
   const existing = await db.usage.get(noteId);
-  const usage = existing ?? blankUsage(noteId, now);
+  const usage = existing ? normalizeUsage(existing) : blankUsage(noteId, now);
 
   switch (signal) {
     case 'open':
       usage.opens += 1;
       usage.lastOpenedAt = now;
+      markUsageTime(usage, now);
       break;
     case 'edit':
       usage.edits += 1;
       usage.lastEditedAt = now;
+      markUsageTime(usage, now);
       break;
     case 'impression':
+      // Impressions happen because the model showed the card, not because the
+      // user needed the note, so they deliberately do not shape the rhythm.
       usage.impressions += 1;
       usage.lastImpressionAt = now;
       break;
@@ -89,6 +143,7 @@ async function applySignal(
       break;
     case 'prioritize':
       usage.prioritizedAt = now;
+      markUsageTime(usage, now);
       break;
   }
 

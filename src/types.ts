@@ -47,6 +47,18 @@ export interface NoteUsage {
   dismissedUntil: number;
   /** Set when the user pinned it from a suggestion card. */
   prioritizedAt: number;
+  /**
+   * How often this note was opened/edited at each local hour (0-23). The
+   * model aggregates these into weekday/hour rhythms per tag, so it can learn
+   * things like "movies on Friday evening" without storing a full event log.
+   */
+  hourCounts?: number[];
+  /** How often this note was opened/edited on each weekday (0 = Sunday). */
+  weekdayCounts?: number[];
+  /** First time this note produced a meaningful usage signal. */
+  firstUsedAt?: number;
+  /** Last time this note produced a meaningful usage signal. */
+  lastUsedAt?: number;
   updatedAt: number;
 }
 
