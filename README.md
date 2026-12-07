@@ -63,8 +63,10 @@ bottom, and a rich-text editor built on Lexical.
   note you already wrote never overwrites it. Recipes are reusable, so their
   card action is **Mark as cooked** instead of done. Cooking records the date on
   the card and in the editor, then moves the recipe to the end of the board
-  without hiding it. When a recipe has not been cooked for a while it comes back
-  in the board suggestions with a reason such as “Not cooked in 5 weeks”.
+  without hiding it. Use the `x` on the cooked chip to remove the date, or
+  remove the `recipe` tag and it is cleared automatically. When a recipe has not
+  been cooked for a while it comes back in the board suggestions with a reason
+  such as “Not cooked in 5 weeks”.
 - **Done / seen** — use the check button in each card's top-right corner (or the
   eye on a movie note) to mark it done. This button stays visible all the time.
   The note gets the `done` tag and disappears from the

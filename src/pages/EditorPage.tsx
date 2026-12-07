@@ -5,6 +5,7 @@ import {
   Autocomplete,
   Box,
   Button,
+  Chip,
   CircularProgress,
   Container,
   IconButton,
@@ -310,6 +311,19 @@ export default function EditorPage() {
     [flush],
   );
 
+  const clearCooked = useCallback(
+    (announce = true) => {
+      const current = noteRef.current;
+      if (!current) return;
+      delete current.cookedAt;
+      // Keep an explicit patch entry so `flush` writes the removal.
+      pendingRef.current = { ...pendingRef.current, cookedAt: undefined };
+      updateLocal({});
+      if (announce) notify('Cooked date removed.', 'success');
+    },
+    [notify, updateLocal],
+  );
+
   useEffect(() => {
     return () => {
       window.clearTimeout(timerRef.current);
@@ -395,6 +409,9 @@ export default function EditorPage() {
     const hasRecipe = next.some(isRecipeTag);
     setTags(next);
     updateLocal({ tags: next });
+
+    // The cooked date only makes sense while the note is a recipe.
+    if (hadRecipe && !hasRecipe) clearCooked(false);
 
     if (!hadRecipe && hasRecipe) {
       const editor = editorRef.current;
@@ -1024,15 +1041,41 @@ export default function EditorPage() {
               spacing={0.75}
               sx={{ mt: 2, px: 0.5, color: 'text.secondary' }}
             >
-              <Typography variant="caption">
-                Created {formatDate(note.createdAt)} ·{' '}
-                {!title.trim() && !hasBody && tags.length === 0
-                  ? 'Empty note'
-                  : `${tags.length} ${tags.length === 1 ? 'tag' : 'tags'}`}
-                {isRecipe && note.cookedAt
-                  ? ` · Cooked ${formatDate(note.cookedAt)}`
-                  : ''}
-              </Typography>
+              <Stack
+                direction="row"
+                spacing={1}
+                alignItems="center"
+                useFlexGap
+                flexWrap="wrap"
+              >
+                <Typography variant="caption">
+                  Created {formatDate(note.createdAt)} ·{' '}
+                  {!title.trim() && !hasBody && tags.length === 0
+                    ? 'Empty note'
+                    : `${tags.length} ${tags.length === 1 ? 'tag' : 'tags'}`}
+                </Typography>
+                {isRecipe && note.cookedAt ? (
+                  <Tooltip title="Remove the cooked date">
+                    <Chip
+                      size="small"
+                      icon={<RestaurantRoundedIcon sx={{ fontSize: 14 }} />}
+                      label={`Cooked ${formatDate(note.cookedAt)}`}
+                      onDelete={() => clearCooked()}
+                      sx={{
+                        color: 'warning.main',
+                        bgcolor: alpha(theme.palette.warning.main, 0.1),
+                        fontWeight: 600,
+                        '& .MuiChip-icon': { color: 'warning.main' },
+                        '& .MuiChip-deleteIcon': {
+                          color: 'warning.main',
+                          opacity: 0.7,
+                          '&:hover': { color: 'warning.main', opacity: 1 },
+                        },
+                      }}
+                    />
+                  </Tooltip>
+                ) : null}
+              </Stack>
               <Typography variant="caption">
                 Autosaved in this browser · Back up from Settings
               </Typography>

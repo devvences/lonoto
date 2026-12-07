@@ -95,6 +95,14 @@ export async function setPinned(id: string, pinned: boolean): Promise<void> {
   await db.notes.update(id, { pinned, order, updatedAt: Date.now() });
 }
 
+/** Forget a recipe's last cooked date without changing its board position. */
+export async function clearCookedAt(id: string): Promise<void> {
+  const note = await db.notes.get(id);
+  if (!note) return;
+  delete note.cookedAt;
+  await db.notes.put(note);
+}
+
 export interface BoardOrderEntry {
   id: string;
   order: number;

@@ -23,6 +23,7 @@ import type { Note, TagMatchMode } from '../types';
 import {
   bottomOrderForGroup,
   cleanupBlankNotes,
+  clearCookedAt,
   createNote,
   db,
   deleteNote,
@@ -562,6 +563,20 @@ export default function BoardPage() {
     [notify],
   );
 
+  const handleClearCooked = useCallback(
+    async (note: Note) => {
+      try {
+        await clearCookedAt(note.id);
+        recordNoteEdit(note.id);
+        notify('Cooked date removed.', 'success');
+      } catch (error) {
+        console.error('Could not clear the cooked date', error);
+        notify('Could not update that recipe.', 'error');
+      }
+    },
+    [notify],
+  );
+
   const handleDateAdd = useCallback(
     (tag: string) => {
       const target = dateTarget;
@@ -633,6 +648,11 @@ export default function BoardPage() {
         }
 
         await db.notes.update(id, patch);
+        // The cooked date belongs to the recipe workflow; drop it when the
+        // recipe tag is removed so it cannot reappear later.
+        if (existing && hadRecipe && !hasRecipe) {
+          await clearCookedAt(id);
+        }
 
         if (addRecipeTemplate) {
           notify(
@@ -1197,6 +1217,7 @@ export default function BoardPage() {
                 onDelete={setDeleteTarget}
                 onTogglePin={(item) => void handleTogglePin(item)}
                 onToggleDone={(item) => void handleToggleDone(item)}
+                onClearCooked={(item) => void handleClearCooked(item)}
                 onAddDate={(item) =>
                   setDateTarget({
                     id: item.id,

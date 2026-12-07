@@ -64,6 +64,7 @@ interface NoteCardProps {
   onDelete: (note: Note) => void;
   onTogglePin: (note: Note) => void;
   onToggleDone: (note: Note) => void;
+  onClearCooked?: (note: Note) => void;
   onAddDate: (note: Note) => void;
   onContentChange: (id: string, body: string, plain: string) => void;
   onTagsChange: (id: string, tags: string[]) => void;
@@ -87,6 +88,7 @@ export default function NoteCard({
   onDelete,
   onTogglePin,
   onToggleDone,
+  onClearCooked,
   onAddDate,
   onContentChange,
   onTagsChange,
@@ -390,18 +392,39 @@ export default function NoteCard({
           })}
 
           {cookedAt ? (
-            <Chip
-              className="note-cooked-chip"
-              size="small"
-              icon={<RestaurantRoundedIcon sx={{ fontSize: 14 }} />}
-              label={`Cooked ${formatRelative(cookedAt)}`}
-              sx={{
-                color: 'warning.main',
-                bgcolor: alpha(theme.palette.warning.main, 0.1),
-                fontWeight: 600,
-                '& .MuiChip-icon': { color: 'warning.main' },
-              }}
-            />
+            <Tooltip
+              title={
+                onClearCooked
+                  ? 'Remove the cooked date'
+                  : `Cooked ${formatRelative(cookedAt)}`
+              }
+            >
+              <Chip
+                className="note-cooked-chip"
+                size="small"
+                icon={<RestaurantRoundedIcon sx={{ fontSize: 14 }} />}
+                label={`Cooked ${formatRelative(cookedAt)}`}
+                onDelete={
+                  onClearCooked
+                    ? (event) => {
+                        event.stopPropagation();
+                        onClearCooked(note);
+                      }
+                    : undefined
+                }
+                sx={{
+                  color: 'warning.main',
+                  bgcolor: alpha(theme.palette.warning.main, 0.1),
+                  fontWeight: 600,
+                  '& .MuiChip-icon': { color: 'warning.main' },
+                  '& .MuiChip-deleteIcon': {
+                    color: 'warning.main',
+                    opacity: 0.7,
+                    '&:hover': { color: 'warning.main', opacity: 1 },
+                  },
+                }}
+              />
+            </Tooltip>
           ) : null}
 
           {addingTag ? (
