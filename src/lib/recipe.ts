@@ -20,6 +20,22 @@ export function isRecipeNote(note: Note): boolean {
   return note.tags.some(isRecipeTag);
 }
 
+/**
+ * True while the temporary "cooked" mark is still current. The mark lasts for
+ * the local day it was set; the stored timestamp stays behind afterwards so
+ * suggestions can still tell how long it has been since this recipe was cooked.
+ */
+export function isCookedToday(note: Note, now = Date.now()): boolean {
+  if (!note.cookedAt || !isRecipeNote(note)) return false;
+  const cooked = new Date(note.cookedAt);
+  const today = new Date(now);
+  return (
+    cooked.getFullYear() === today.getFullYear() &&
+    cooked.getMonth() === today.getMonth() &&
+    cooked.getDate() === today.getDate()
+  );
+}
+
 function hint(text: string) {
   const paragraph = $createParagraphNode();
   const node = $createTextNode(text);

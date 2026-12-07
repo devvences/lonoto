@@ -61,12 +61,12 @@ bottom, and a rich-text editor built on Lexical.
   are a numbered list, so the existing checklist tools work right away. The
   template is only added when the note has no content yet, so a tag added to a
   note you already wrote never overwrites it. Recipes are reusable, so their
-  card action is **Mark as cooked** instead of done. Cooking records the date on
-  the card and in the editor, then moves the recipe to the end of the board
-  without hiding it. Use the `x` on the cooked chip to remove the date, or
-  remove the `recipe` tag and it is cleared automatically. When a recipe has not
-  been cooked for a while it comes back in the board suggestions with a reason
-  such as “Not cooked in 5 weeks”.
+  card action is **Mark as cooked** instead of done. Cooking marks the recipe
+  for the rest of the local day: it moves to the end of the board while marked,
+  then the mark clears automatically after the day and the note returns to its
+  normal place. The last cooked date is still remembered locally so suggestions
+  can say “Not cooked in 5 weeks”. Use the `x` on the cooked chip to clear the
+  history early, or remove the `recipe` tag and it is cleared automatically.
 - **Done / seen** — use the check button in each card's top-right corner (or the
   eye on a movie note) to mark it done. This button stays visible all the time.
   The note gets the `done` tag and disappears from the

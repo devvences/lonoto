@@ -72,13 +72,6 @@ export async function topOrderForGroup(pinned: boolean): Promise<number> {
   return Math.min(...group.map((note) => note.order ?? 0)) - ORDER_STEP;
 }
 
-/** Position that puts a note at the end of its pinned/unpinned group. */
-export async function bottomOrderForGroup(pinned: boolean): Promise<number> {
-  const group = await db.notes.filter((note) => note.pinned === pinned).toArray();
-  if (group.length === 0) return 0;
-  return Math.max(...group.map((note) => note.order ?? 0)) + ORDER_STEP;
-}
-
 export async function createNote(partial: Partial<Note> = {}): Promise<Note> {
   const order = await topOrderForGroup(false);
   const note: Note = { ...emptyNote(), order, ...partial };

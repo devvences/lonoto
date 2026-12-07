@@ -41,7 +41,7 @@ import {
 import { collectUpcomingReminders } from '../lib/reminders';
 import { isDoneTag, normalizeTags } from '../lib/tags';
 import { isMovieTag } from '../lib/movie';
-import { isRecipeTag } from '../lib/recipe';
+import { isCookedToday, isRecipeTag } from '../lib/recipe';
 import { normalizeUrl } from '../lib/url';
 import NotePreview from './NotePreview';
 import LinkPreviewCard from './LinkPreviewCard';
@@ -70,6 +70,8 @@ interface NoteCardProps {
   onTagsChange: (id: string, tags: string[]) => void;
   allTags: string[];
   drag?: NoteDragConfig;
+  /** Shared clock so temporary marks expire with the board's other context. */
+  now?: number;
 }
 
 const actionButtonSx = {
@@ -94,6 +96,7 @@ export default function NoteCard({
   onTagsChange,
   allTags,
   drag,
+  now = Date.now(),
 }: NoteCardProps) {
   const theme = useTheme();
   const dark = theme.palette.mode === 'dark';
@@ -102,6 +105,7 @@ export default function NoteCard({
   const movie = note.tags.some(isMovieTag);
   const recipe = note.tags.some(isRecipeTag);
   const cookedAt = recipe ? (note.cookedAt ?? 0) : 0;
+  const cookedToday = isCookedToday(note, now);
   const linkPreview =
     note.tags.includes('link') &&
     note.link &&
@@ -122,9 +126,9 @@ export default function NoteCard({
       ? linkPreview?.title || noteTitle
       : noteTitle;
   const doneLabel = recipe
-    ? cookedAt
+    ? cookedToday
       ? `Mark as cooked again · last cooked ${formatRelative(cookedAt)}`
-      : 'Mark as cooked · moves it to the end of the board'
+      : 'Mark as cooked · moves it to the end for today'
     : done
       ? 'Restore to board'
       : movie
@@ -391,11 +395,11 @@ export default function NoteCard({
             );
           })}
 
-          {cookedAt ? (
+          {cookedToday ? (
             <Tooltip
               title={
                 onClearCooked
-                  ? 'Remove the cooked date'
+                  ? 'Remove the cooked mark'
                   : `Cooked ${formatRelative(cookedAt)}`
               }
             >
@@ -657,7 +661,7 @@ export default function NoteCard({
                 sx={{
                   ...actionButtonSx,
                   color: recipe
-                    ? cookedAt
+                    ? cookedToday
                       ? 'warning.main'
                       : 'text.secondary'
                     : done
@@ -665,7 +669,7 @@ export default function NoteCard({
                       : 'text.secondary',
                   '&:hover': {
                     color: recipe
-                      ? cookedAt
+                      ? cookedToday
                         ? 'warning.main'
                         : 'primary.main'
                       : done

@@ -21,7 +21,6 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { Note, TagMatchMode } from '../types';
 import {
-  bottomOrderForGroup,
   cleanupBlankNotes,
   clearCookedAt,
   createNote,
@@ -54,6 +53,7 @@ import { collectUpcomingReminders } from '../lib/reminders';
 import {
   buildRecipeTemplate,
   isBlankNoteBody,
+  isCookedToday,
   isRecipeTag,
 } from '../lib/recipe';
 import {
@@ -471,12 +471,17 @@ export default function BoardPage() {
 
     result.sort((a, b) => {
       if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+      // "Cooked today" is only a temporary sort: the manual order is not
+      // changed, so the recipe returns to its place after the day ends.
+      const aCooked = isCookedToday(a, modelNow);
+      const bCooked = isCookedToday(b, modelNow);
+      if (aCooked !== bCooked) return aCooked ? 1 : -1;
       if (a.order !== b.order) return a.order - b.order;
       return b.updatedAt - a.updatedAt;
     });
 
     return result;
-  }, [visibleNotes, query, selectedTags, matchMode]);
+  }, [visibleNotes, query, selectedTags, matchMode, modelNow]);
 
   // The board is "whole" while no Done view, search or tag filter narrows it.
   const boardUnfiltered =
@@ -521,15 +526,16 @@ export default function BoardPage() {
       if (note.tags.some(isRecipeTag)) {
         try {
           const now = Date.now();
-          const order = await bottomOrderForGroup(note.pinned);
           await db.notes.update(note.id, {
             tags: setDoneTag(note.tags, false),
             cookedAt: now,
-            order,
             updatedAt: now,
           });
           recordNoteEdit(note.id);
-          notify('Marked as cooked. It moved to the end of the board.', 'success');
+          notify(
+            'Marked as cooked for today. It moved to the end of the board.',
+            'success',
+          );
         } catch (error) {
           console.error('Could not mark the recipe as cooked', error);
           notify('Could not update that recipe.', 'error');
@@ -1228,6 +1234,7 @@ export default function BoardPage() {
                 onContentChange={handleContentChange}
                 onTagsChange={(id, tags) => void handleTagsChange(id, tags)}
                 allTags={allTags}
+                now={modelNow}
                 drag={{
                   enabled: reorderEnabled,
                   dragging: draggingId === note.id,

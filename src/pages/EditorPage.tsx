@@ -57,7 +57,6 @@ import { TabIndentationPlugin } from '@lexical/react/LexicalTabIndentationPlugin
 import { TRANSFORMERS } from '@lexical/markdown';
 import type { Note, SaveStatus } from '../types';
 import {
-  bottomOrderForGroup,
   db,
   deleteNote,
   ensurePersistentStorage,
@@ -81,6 +80,7 @@ import { isContentlessNote, isDateTag } from '../lib/calendar';
 import {
   $appendRecipeTemplate,
   isBlankNoteBody,
+  isCookedToday,
   isRecipeTag,
 } from '../lib/recipe';
 import { isValidUrl } from '../lib/url';
@@ -157,6 +157,7 @@ export default function EditorPage() {
     checked: 0,
   });
   const [savedAt, setSavedAt] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [movieOpen, setMovieOpen] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);
@@ -179,6 +180,18 @@ export default function EditorPage() {
     },
     [],
   );
+
+  // The cooked mark is temporary, so refresh the editor's clock even when the
+  // user leaves the page open across a day boundary.
+  useEffect(() => {
+    const refresh = () => setNow(Date.now());
+    const timer = window.setInterval(refresh, 15 * 60 * 1000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, []);
 
   const allNotes = useLiveQuery(() => db.notes.toArray(), []);
   const usageRows = useLiveQuery(() => db.usage.toArray(), []);
@@ -526,14 +539,16 @@ export default function EditorPage() {
     });
   };
 
-  const toggleDone = async () => {
+  const toggleDone = () => {
     // Recipes are reusable. Recording "cooked" keeps the note on the board and
-    // only sends it to the end, where it can come back in suggestions later.
+    // sorts it to the end for the rest of the day.
     if (tags.some(isRecipeTag)) {
-      const order = await bottomOrderForGroup(pinned);
       if (tags.some(isDoneTag)) handleTagsChange(setDoneTag(tags, false));
-      updateLocal({ cookedAt: Date.now(), order, updatedAt: Date.now() });
-      notify('Marked as cooked. It moved to the end of the board.', 'success');
+      updateLocal({ cookedAt: Date.now(), updatedAt: Date.now() });
+      notify(
+        'Marked as cooked for today. It moved to the end of the board.',
+        'success',
+      );
       return;
     }
 
@@ -599,8 +614,9 @@ export default function EditorPage() {
 
   const isDone = tags.some(isDoneTag);
   const isRecipe = tags.some(isRecipeTag);
+  const cookedToday = Boolean(note && isCookedToday(note, now));
   const doneActionLabel = isRecipe
-    ? note?.cookedAt
+    ? cookedToday
       ? 'Mark as cooked again'
       : 'Mark as cooked'
     : isDone
@@ -722,7 +738,7 @@ export default function EditorPage() {
               onClick={toggleDone}
               sx={{
                 color: isRecipe
-                  ? note?.cookedAt
+                  ? cookedToday
                     ? 'warning.main'
                     : 'text.secondary'
                   : isDone
@@ -1054,8 +1070,8 @@ export default function EditorPage() {
                     ? 'Empty note'
                     : `${tags.length} ${tags.length === 1 ? 'tag' : 'tags'}`}
                 </Typography>
-                {isRecipe && note.cookedAt ? (
-                  <Tooltip title="Remove the cooked date">
+                {isRecipe && cookedToday && note.cookedAt ? (
+                  <Tooltip title="Remove the cooked mark">
                     <Chip
                       size="small"
                       icon={<RestaurantRoundedIcon sx={{ fontSize: 14 }} />}
