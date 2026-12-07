@@ -23,6 +23,12 @@ export interface Note {
   updatedAt: number;
   /** Rich preview data for notes tagged `link`. */
   link?: LinkPreview;
+  /**
+   * Last time this recipe was marked as cooked. Recipes stay on the board
+   * (they are reusable), so this only moves them to the end and feeds the
+   * "not cooked in a while" suggestions.
+   */
+  cookedAt?: number;
 }
 
 /**

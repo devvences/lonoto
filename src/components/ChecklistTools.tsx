@@ -79,6 +79,7 @@ interface ChecklistToolsProps {
   onChange: (body: string, plain: string) => void;
   onMarkDone?: () => void;
   done?: boolean;
+  doneLabel?: string;
 }
 
 /**
@@ -90,6 +91,7 @@ export default function ChecklistTools({
   onChange,
   onMarkDone,
   done = false,
+  doneLabel = 'Mark as done',
 }: ChecklistToolsProps) {
   const [editor] = useLexicalComposerContext();
   const [info, setInfo] = useState<ChecklistInfo>(() =>
@@ -257,7 +259,7 @@ export default function ChecklistTools({
               '&:hover': { color: 'success.dark' },
             }}
           >
-            Mark as done
+            {doneLabel}
           </Button>
         </Tooltip>
       ) : null}

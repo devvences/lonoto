@@ -60,7 +60,11 @@ bottom, and a rich-text editor built on Lexical.
   Photo, Ingredients, and Steps sections. Ingredients are a checklist and steps
   are a numbered list, so the existing checklist tools work right away. The
   template is only added when the note has no content yet, so a tag added to a
-  note you already wrote never overwrites it.
+  note you already wrote never overwrites it. Recipes are reusable, so their
+  card action is **Mark as cooked** instead of done. Cooking records the date on
+  the card and in the editor, then moves the recipe to the end of the board
+  without hiding it. When a recipe has not been cooked for a while it comes back
+  in the board suggestions with a reason such as “Not cooked in 5 weeks”.
 - **Done / seen** — use the check button in each card's top-right corner (or the
   eye on a movie note) to mark it done. This button stays visible all the time.
   The note gets the `done` tag and disappears from the
@@ -68,7 +72,8 @@ bottom, and a rich-text editor built on Lexical.
   view, where every done note can be read, edited, or restored to the board.
   Done notes keep their content, other tags, and pin state; `done` is a system
   tag and is not offered as a normal tag filter or suggestion. Any note that
-  already has the `done` tag is treated the same way.
+  already has the `done` tag is treated the same way, except recipes, which
+  always use the cooked action and stay on the board.
 - **Coming up** — the bell in the header lists notes with dates that are still
   ahead, grouped into today, tomorrow, the next seven days, and later, and shows
   a count for the next seven days. Notes happening today or tomorrow also appear
@@ -86,7 +91,9 @@ bottom, and a rich-text editor built on Lexical.
   afternoon, movies on Friday evening, work notes on weekday mornings. Notes
   are resurfaced when they have gone unused longer than their own rhythm, or
   when their shelf is active but that particular note has been sitting for
-  weeks. Two places use it:
+  weeks. Recipes use their last cooked date instead, so a dish you have not made
+  recently can come back even while the recipe note itself stays on the board.
+  Two places use it:
   - **Smart fill in the editor** suggests tags, completes a title you have used
     before, and offers a reusable outline (headings plus checklist/numbered
     items) from a related note. Tags and related notes also follow the current
@@ -116,7 +123,7 @@ bottom, and a rich-text editor built on Lexical.
 - **Checklists** — tick items on the board or in the editor. Checked items always
   drop below unchecked ones, the editor toolbar arrows (or `Alt + ↑`/`↓`) move
   the current item up and down, and when every item is checked the app offers to
-  mark the note as done.
+  mark the note as done (or as cooked for a recipe).
   Reordering is available while the full board is visible (no search or tag
   filter). Pinned notes stay on top and get an accent strip, a soft warm wash,
   and a deeper shadow; the rest are flat.

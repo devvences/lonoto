@@ -25,6 +25,7 @@ import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import TaskAltRoundedIcon from '@mui/icons-material/TaskAltRounded';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import RestoreRoundedIcon from '@mui/icons-material/RestoreRounded';
+import RestaurantRoundedIcon from '@mui/icons-material/RestaurantRounded';
 import CloudDoneOutlinedIcon from '@mui/icons-material/CloudDoneOutlined';
 import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
 import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
@@ -55,6 +56,7 @@ import { TabIndentationPlugin } from '@lexical/react/LexicalTabIndentationPlugin
 import { TRANSFORMERS } from '@lexical/markdown';
 import type { Note, SaveStatus } from '../types';
 import {
+  bottomOrderForGroup,
   db,
   deleteNote,
   ensurePersistentStorage,
@@ -507,7 +509,17 @@ export default function EditorPage() {
     });
   };
 
-  const toggleDone = () => {
+  const toggleDone = async () => {
+    // Recipes are reusable. Recording "cooked" keeps the note on the board and
+    // only sends it to the end, where it can come back in suggestions later.
+    if (tags.some(isRecipeTag)) {
+      const order = await bottomOrderForGroup(pinned);
+      if (tags.some(isDoneTag)) handleTagsChange(setDoneTag(tags, false));
+      updateLocal({ cookedAt: Date.now(), order, updatedAt: Date.now() });
+      notify('Marked as cooked. It moved to the end of the board.', 'success');
+      return;
+    }
+
     const wasDone = tags.some(isDoneTag);
     const movie = tags.some(isMovieTag);
     handleTagsChange(setDoneTag(tags, !wasDone));
@@ -569,11 +581,16 @@ export default function EditorPage() {
         : 'Saved locally';
 
   const isDone = tags.some(isDoneTag);
-  const doneActionLabel = isDone
-    ? 'Restore to board'
-    : tags.some(isMovieTag)
-      ? 'Mark as seen'
-      : 'Mark as done';
+  const isRecipe = tags.some(isRecipeTag);
+  const doneActionLabel = isRecipe
+    ? note?.cookedAt
+      ? 'Mark as cooked again'
+      : 'Mark as cooked'
+    : isDone
+      ? 'Restore to board'
+      : tags.some(isMovieTag)
+        ? 'Mark as seen'
+        : 'Mark as done';
 
   return (
     <Box sx={{ minHeight: '100dvh' }}>
@@ -684,11 +701,21 @@ export default function EditorPage() {
           <Tooltip title={doneActionLabel}>
             <IconButton
               aria-label={doneActionLabel}
-              aria-pressed={isDone}
+              aria-pressed={isRecipe ? undefined : isDone}
               onClick={toggleDone}
-              sx={{ color: isDone ? 'success.main' : 'text.secondary' }}
+              sx={{
+                color: isRecipe
+                  ? note?.cookedAt
+                    ? 'warning.main'
+                    : 'text.secondary'
+                  : isDone
+                    ? 'success.main'
+                    : 'text.secondary',
+              }}
             >
-              {isDone ? (
+              {isRecipe ? (
+                <RestaurantRoundedIcon />
+              ) : isDone ? (
                 <RestoreRoundedIcon />
               ) : tags.some(isMovieTag) ? (
                 <VisibilityOutlinedIcon />
@@ -973,9 +1000,15 @@ export default function EditorPage() {
                       color="inherit"
                       size="small"
                       onClick={toggleDone}
-                      startIcon={<TaskAltRoundedIcon sx={{ fontSize: 18 }} />}
+                      startIcon={
+                        isRecipe ? (
+                          <RestaurantRoundedIcon sx={{ fontSize: 18 }} />
+                        ) : (
+                          <TaskAltRoundedIcon sx={{ fontSize: 18 }} />
+                        )
+                      }
                     >
-                      Mark as done
+                      {isRecipe ? 'Mark as cooked' : 'Mark as done'}
                     </Button>
                   }
                 >
@@ -996,6 +1029,9 @@ export default function EditorPage() {
                 {!title.trim() && !hasBody && tags.length === 0
                   ? 'Empty note'
                   : `${tags.length} ${tags.length === 1 ? 'tag' : 'tags'}`}
+                {isRecipe && note.cookedAt
+                  ? ` · Cooked ${formatDate(note.cookedAt)}`
+                  : ''}
               </Typography>
               <Typography variant="caption">
                 Autosaved in this browser · Back up from Settings

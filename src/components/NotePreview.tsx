@@ -156,6 +156,7 @@ interface NotePreviewProps {
   onChange?: (body: string, plain: string) => void;
   onMarkDone?: () => void;
   done?: boolean;
+  doneLabel?: string;
 }
 
 interface CodeOverlay {
@@ -178,6 +179,7 @@ export default function NotePreview({
   onChange,
   onMarkDone,
   done = false,
+  doneLabel,
 }: NotePreviewProps) {
   const theme = useTheme();
   const valid = useMemo(() => isValidBody(body), [body]);
@@ -413,6 +415,7 @@ export default function NotePreview({
                   onChange={onChange}
                   onMarkDone={onMarkDone}
                   done={done}
+                  doneLabel={doneLabel}
                 />
               </Box>
             </>

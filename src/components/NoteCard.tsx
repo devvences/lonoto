@@ -23,6 +23,7 @@ import ScheduleRoundedIcon from '@mui/icons-material/ScheduleRounded';
 import TaskAltRoundedIcon from '@mui/icons-material/TaskAltRounded';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import RestoreRoundedIcon from '@mui/icons-material/RestoreRounded';
+import RestaurantRoundedIcon from '@mui/icons-material/RestaurantRounded';
 import {
   useCallback,
   useEffect,
@@ -40,6 +41,7 @@ import {
 import { collectUpcomingReminders } from '../lib/reminders';
 import { isDoneTag, normalizeTags } from '../lib/tags';
 import { isMovieTag } from '../lib/movie';
+import { isRecipeTag } from '../lib/recipe';
 import { normalizeUrl } from '../lib/url';
 import NotePreview from './NotePreview';
 import LinkPreviewCard from './LinkPreviewCard';
@@ -96,6 +98,8 @@ export default function NoteCard({
   const accent = theme.palette.primary.main;
   const done = note.tags.some(isDoneTag);
   const movie = note.tags.some(isMovieTag);
+  const recipe = note.tags.some(isRecipeTag);
+  const cookedAt = recipe ? (note.cookedAt ?? 0) : 0;
   const linkPreview =
     note.tags.includes('link') &&
     note.link &&
@@ -115,11 +119,15 @@ export default function NoteCard({
     !noteTitle || normalizeUrl(noteTitle)
       ? linkPreview?.title || noteTitle
       : noteTitle;
-  const doneLabel = done
-    ? 'Restore to board'
-    : movie
-      ? 'Mark as seen'
-      : 'Mark as done';
+  const doneLabel = recipe
+    ? cookedAt
+      ? `Mark as cooked again · last cooked ${formatRelative(cookedAt)}`
+      : 'Mark as cooked · moves it to the end of the board'
+    : done
+      ? 'Restore to board'
+      : movie
+        ? 'Mark as seen'
+        : 'Mark as done';
 
   const addChipSx = {
     border: '1px dashed',
@@ -337,7 +345,8 @@ export default function NoteCard({
               plain={note.plain}
               onChange={handleContentChange}
               onMarkDone={() => onToggleDone(note)}
-              done={done}
+              done={done && !recipe}
+              doneLabel={recipe ? 'Mark as cooked' : undefined}
             />
           </>
         )}
@@ -379,6 +388,21 @@ export default function NoteCard({
               />
             );
           })}
+
+          {cookedAt ? (
+            <Chip
+              className="note-cooked-chip"
+              size="small"
+              icon={<RestaurantRoundedIcon sx={{ fontSize: 14 }} />}
+              label={`Cooked ${formatRelative(cookedAt)}`}
+              sx={{
+                color: 'warning.main',
+                bgcolor: alpha(theme.palette.warning.main, 0.1),
+                fontWeight: 600,
+                '& .MuiChip-icon': { color: 'warning.main' },
+              }}
+            />
+          ) : null}
 
           {addingTag ? (
             <Autocomplete
@@ -604,21 +628,37 @@ export default function NoteCard({
             <Tooltip title={doneLabel}>
               <IconButton
                 aria-label={doneLabel}
-                aria-pressed={done}
+                aria-pressed={recipe ? undefined : done}
                 onClick={() => onToggleDone(note)}
-                className={`is-done-toggle${done ? ' is-done' : ''}`}
+                className={`is-done-toggle${done && !recipe ? ' is-done' : ''}`}
                 sx={{
                   ...actionButtonSx,
-                  color: done ? 'success.main' : 'text.secondary',
+                  color: recipe
+                    ? cookedAt
+                      ? 'warning.main'
+                      : 'text.secondary'
+                    : done
+                      ? 'success.main'
+                      : 'text.secondary',
                   '&:hover': {
-                    color: done ? 'success.main' : 'primary.main',
-                    bgcolor: done
-                      ? alpha(theme.palette.success.main, 0.12)
-                      : alpha(theme.palette.primary.main, 0.12),
+                    color: recipe
+                      ? cookedAt
+                        ? 'warning.main'
+                        : 'primary.main'
+                      : done
+                        ? 'success.main'
+                        : 'primary.main',
+                    bgcolor: recipe
+                      ? alpha(theme.palette.warning.main, 0.12)
+                      : done
+                        ? alpha(theme.palette.success.main, 0.12)
+                        : alpha(theme.palette.primary.main, 0.12),
                   },
                 }}
               >
-                {done ? (
+                {recipe ? (
+                  <RestaurantRoundedIcon />
+                ) : done ? (
                   <RestoreRoundedIcon />
                 ) : movie ? (
                   <VisibilityOutlinedIcon />

@@ -7,11 +7,17 @@ import {
   $getRoot,
 } from 'lexical';
 import { NOTE_NODES } from '../editor/nodes';
+import type { Note } from '../types';
 
 export const RECIPE_TAG = 'recipe';
 
 export function isRecipeTag(tag: string): boolean {
   return tag.trim().toLowerCase() === RECIPE_TAG;
+}
+
+/** Recipes are reusable, so they use "cooked" instead of the done flow. */
+export function isRecipeNote(note: Note): boolean {
+  return note.tags.some(isRecipeTag);
 }
 
 function hint(text: string) {

@@ -21,6 +21,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { Note, TagMatchMode } from '../types';
 import {
+  bottomOrderForGroup,
   cleanupBlankNotes,
   createNote,
   db,
@@ -514,6 +515,27 @@ export default function BoardPage() {
 
   const handleToggleDone = useCallback(
     async (note: Note) => {
+      // Recipes are reusable: "cooked" records a date and moves the note to the
+      // end of the board instead of hiding it in Done.
+      if (note.tags.some(isRecipeTag)) {
+        try {
+          const now = Date.now();
+          const order = await bottomOrderForGroup(note.pinned);
+          await db.notes.update(note.id, {
+            tags: setDoneTag(note.tags, false),
+            cookedAt: now,
+            order,
+            updatedAt: now,
+          });
+          recordNoteEdit(note.id);
+          notify('Marked as cooked. It moved to the end of the board.', 'success');
+        } catch (error) {
+          console.error('Could not mark the recipe as cooked', error);
+          notify('Could not update that recipe.', 'error');
+        }
+        return;
+      }
+
       const done = note.tags.some(isDoneTag);
       try {
         await db.notes.update(note.id, {

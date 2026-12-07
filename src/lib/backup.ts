@@ -121,6 +121,11 @@ export function parseBackup(text: string): Note[] {
       createdAt,
       updatedAt,
       link: parseLinkPreview(item.link),
+      ...(typeof item.cookedAt === 'number' &&
+      Number.isFinite(item.cookedAt) &&
+      item.cookedAt > 0
+        ? { cookedAt: item.cookedAt }
+        : {}),
     });
   });
 

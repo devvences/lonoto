@@ -1,6 +1,7 @@
 import type { Note, NoteUsage } from '../types';
 import { isContentlessNote, isDateTag } from './calendar';
 import { extractOutline, type OutlineItem } from './outline';
+import { isRecipeNote } from './recipe';
 import { isDoneTag } from './tags';
 import { normalizeText } from './text';
 
@@ -315,6 +316,38 @@ interface ResurfaceMatch {
 }
 
 /**
+ * Recipes are reusable, so their clock is the last time they were cooked, not
+ * the last time the note was opened. New recipes get a longer grace period so
+ * they are not suggested before the user has had a chance to try them.
+ */
+function recipeResurfaceMatch(
+  profile: ModelProfile,
+  note: Note,
+): ResurfaceMatch | null {
+  if (!isRecipeNote(note)) return null;
+
+  const lastCooked = note.cookedAt ?? 0;
+  const reference = lastCooked || Math.max(note.createdAt, note.updatedAt);
+  const gapDays = Math.max(0, profile.now - reference) / DAY_MS;
+  const minimumDays = lastCooked ? 7 : 30;
+  if (gapDays < minimumDays) return null;
+
+  const overdue = clamp01(
+    (gapDays - minimumDays) / (lastCooked ? 35 : 75),
+  );
+  const strength = lastCooked
+    ? 0.24 + overdue * 0.62
+    : 0.12 + overdue * 0.4;
+
+  return {
+    strength,
+    reason: lastCooked
+      ? `Not cooked in ${formatGap(gapDays)}`
+      : `Not cooked yet · saved ${formatGap(gapDays)} ago`,
+  };
+}
+
+/**
  * How "due" is this note?
  *
  * - compares the time since last use with the note's own cadence,
@@ -326,6 +359,12 @@ function resurfaceMatch(
   profile: ModelProfile,
   note: Note,
 ): ResurfaceMatch | null {
+  // Cooking is the meaningful "use" for a recipe, so always describe its gap
+  // in cooking terms instead of falling back to generic note staleness.
+  const recipe = recipeResurfaceMatch(profile, note);
+  if (recipe) return recipe;
+  if (isRecipeNote(note)) return null;
+
   const usage = profile.usage.get(note.id);
   const lastUsed = usageLastUsed(usage);
   const lastTouched = Math.max(lastUsed, note.updatedAt);
@@ -829,7 +868,20 @@ export function rankBoardSuggestions(
   } = {},
 ): BoardSuggestion[] {
   const { limit = 5, excludeIds, minSignals = 2 } = options;
-  if (profile.signalCount < minSignals) return [];
+  // Cooking a recipe is an explicit signal even though it does not open the
+  // note, so a workspace used mostly for recipes can still get suggestions.
+  const cookedRecipeCount = profile.notes.filter(
+    (note) => note.cookedAt && isRecipeNote(note),
+  ).length;
+  const dueRecipeCount = profile.notes.filter(
+    (note) => isRecipeNote(note) && recipeResurfaceMatch(profile, note),
+  ).length;
+  if (
+    profile.signalCount + cookedRecipeCount < minSignals &&
+    dueRecipeCount === 0
+  ) {
+    return [];
+  }
 
   const results: BoardSuggestion[] = [];
   for (const note of profile.notes) {
@@ -848,6 +900,11 @@ export function rankBoardSuggestions(
     // and how overdue this particular note is relative to its own cadence.
     const temporal = noteTemporalMatch(profile, note);
     const resurface = resurfaceMatch(profile, note);
+    // A recipe only belongs in board suggestions when its cooking clock says it
+    // is due. New or recently cooked recipes should not compete on generic
+    // tag affinity alone.
+    if (isRecipeNote(note) && !resurface) continue;
+    const recipeDue = isRecipeNote(note) ? resurface : null;
 
     let score =
       strength * 1.9 +
@@ -855,7 +912,8 @@ export function rankBoardSuggestions(
       affinity * 1.5 +
       freshness * 0.35 +
       (temporal?.strength ?? 0) * 3.1 +
-      (resurface?.strength ?? 0) * 2.5;
+      (resurface?.strength ?? 0) * 2.5 +
+      (recipeDue?.strength ?? 0) * 1.2;
 
     // A note used moments ago is already in mind. Ramp back to full strength
     // over four days so resurfaced notes can win the slot instead.
@@ -875,7 +933,9 @@ export function rankBoardSuggestions(
       )[0];
 
     let reason: string;
-    if (temporal && temporal.strength >= 0.2) {
+    if (recipeDue && recipeDue.strength >= 0.18) {
+      reason = recipeDue.reason;
+    } else if (temporal && temporal.strength >= 0.2) {
       reason = temporal.reason;
     } else if (resurface && resurface.strength >= 0.12) {
       reason = resurface.reason;
