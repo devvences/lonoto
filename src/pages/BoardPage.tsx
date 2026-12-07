@@ -81,8 +81,7 @@ import Header from '../components/Header';
 import MasonryGrid from '../components/MasonryGrid';
 import TagDock from '../components/TagDock';
 import NoteCard from '../components/NoteCard';
-import UpcomingStrip from '../components/UpcomingStrip';
-import SuggestionStrip from '../components/SuggestionStrip';
+import BoardHighlights from '../components/BoardHighlights';
 import SettingsDialog from '../components/SettingsDialog';
 import MovieLookupDialog from '../components/MovieLookupDialog';
 import DateTagDialog from '../components/DateTagDialog';
@@ -415,8 +414,8 @@ export default function BoardPage() {
     () => upcomingReminders.filter((reminder) => reminder.dayOffset <= 7).length,
     [upcomingReminders],
   );
-  // "Coming up" outranks "For you": when both are present they share one row,
-  // with the date cards taking the wider column.
+  // "Coming up" leads the compact highlight row; suggestions follow it and
+  // stay secondary.
   const hasSoonReminders = useMemo(
     () => upcomingReminders.some((reminder) => reminder.dayOffset <= 1),
     [upcomingReminders],
@@ -437,7 +436,7 @@ export default function BoardPage() {
     () =>
       learning
         ? rankBoardSuggestions(modelProfile, {
-            // Give the date cards more visual room when they share the row.
+            // Keep the compact row focused when date cards are also present.
             limit: hasSoonReminders ? 3 : 5,
             excludeIds: upcomingNoteIds,
           })
@@ -981,40 +980,15 @@ export default function BoardPage() {
         ) : null}
 
         {boardUnfiltered && (hasSoonReminders || boardSuggestions.length > 0) ? (
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns:
-                hasSoonReminders && boardSuggestions.length > 0
-                  ? {
-                      xs: 'minmax(0, 1fr)',
-                      md: 'minmax(0, 1.7fr) minmax(0, 1fr)',
-                    }
-                  : 'minmax(0, 1fr)',
-              gap: 2,
-              mb: 2,
-              alignItems: 'stretch',
-              // Both strips bring their own bottom margin; inside this shared
-              // row the grid gap handles the spacing instead.
-              '& > section': { mb: 0, height: '100%' },
-            }}
-          >
-            {hasSoonReminders ? (
-              <UpcomingStrip
-                reminders={upcomingReminders}
-                onOpenNote={(id) => navigate(`/n/${id}`)}
-                onOpenAll={() => setRemindersOpen(true)}
-              />
-            ) : null}
-            {boardSuggestions.length > 0 ? (
-              <SuggestionStrip
-                suggestions={boardSuggestions}
-                onOpen={handleOpenSuggestedNote}
-                onPrioritize={(note) => void handlePrioritizeSuggestion(note)}
-                onDismiss={handleDismissSuggestion}
-              />
-            ) : null}
-          </Box>
+          <BoardHighlights
+            reminders={upcomingReminders}
+            suggestions={boardSuggestions}
+            onOpenNote={(id) => navigate(`/n/${id}`)}
+            onOpenAllReminders={() => setRemindersOpen(true)}
+            onOpenSuggestion={handleOpenSuggestedNote}
+            onPrioritize={(note) => void handlePrioritizeSuggestion(note)}
+            onDismiss={handleDismissSuggestion}
+          />
         ) : null}
 
         {loading ? (
