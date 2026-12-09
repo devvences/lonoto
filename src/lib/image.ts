@@ -4,6 +4,59 @@ export interface CompressedImage {
   bytes: number;
 }
 
+interface SerializedNode {
+  type?: string;
+  src?: string;
+  children?: SerializedNode[];
+  [key: string]: unknown;
+}
+
+/**
+ * Replace the image source inside a serialized Lexical body. `occurrence`
+ * selects between identical images (for example the same pasted photo used
+ * twice) in document order. Returns null when the body is not valid JSON or
+ * the image could not be found.
+ */
+export function replaceImageSource(
+  body: string,
+  previousSrc: string,
+  nextSrc: string,
+  occurrence = 0,
+): string | null {
+  let parsed: SerializedNode;
+  try {
+    parsed = JSON.parse(body) as SerializedNode;
+  } catch {
+    return null;
+  }
+
+  let seen = 0;
+  let replaced = false;
+
+  const visit = (value: unknown) => {
+    if (replaced || !value || typeof value !== 'object') return;
+    if (Array.isArray(value)) {
+      for (const item of value) visit(item);
+      return;
+    }
+    const node = value as SerializedNode;
+    if (node.type === 'image' && node.src === previousSrc) {
+      if (seen === occurrence) {
+        node.src = nextSrc;
+        replaced = true;
+        return;
+      }
+      seen += 1;
+    }
+    // The serialized state is wrapped as { root: { children: [...] } }, so
+    // walk every nested object rather than only `children`.
+    for (const child of Object.values(node)) visit(child);
+  };
+
+  visit(parsed);
+  return replaced ? JSON.stringify(parsed) : null;
+}
+
 const MAX_INPUT_BYTES = 25 * 1024 * 1024;
 const MAX_DIMENSION = 1600;
 const QUALITY = 0.82;

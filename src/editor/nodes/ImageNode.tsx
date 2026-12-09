@@ -2,9 +2,12 @@ import { $applyNodeReplacement, DecoratorNode, type DOMExportOutput, type Editor
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { useLexicalNodeSelection } from '@lexical/react/useLexicalNodeSelection';
 import { $getNodeByKey } from 'lexical';
-import { Box, IconButton, Tooltip } from '@mui/material';
+import { Box, IconButton, Stack, Tooltip } from '@mui/material';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
+import EditRoundedIcon from '@mui/icons-material/EditRounded';
+import { useState } from 'react';
 import type { JSX } from 'react';
+import ImageAnnotatorDialog from '../../components/ImageAnnotatorDialog';
 
 export type SerializedImageNode = Spread<
   {
@@ -25,12 +28,20 @@ function ImageComponent({
 }): JSX.Element {
   const [editor] = useLexicalComposerContext();
   const [selected, setSelected] = useLexicalNodeSelection(nodeKey);
+  const [annotating, setAnnotating] = useState(false);
   const editable = editor.isEditable();
 
   const remove = () => {
     editor.update(() => {
       const node = $getNodeByKey(nodeKey);
       if (node) node.remove();
+    });
+  };
+
+  const saveAnnotation = (nextSrc: string) => {
+    editor.update(() => {
+      const node = $getNodeByKey(nodeKey);
+      if ($isImageNode(node)) node.setSrc(nextSrc);
     });
   };
 
@@ -54,28 +65,56 @@ function ImageComponent({
         loading="lazy"
       />
       {editable && selected ? (
-        <Tooltip title="Remove image">
-          <IconButton
-            size="small"
-            aria-label="Remove image"
-            onClick={(event) => {
-              event.preventDefault();
-              event.stopPropagation();
-              remove();
-            }}
-            sx={{
-              position: 'absolute',
-              top: 8,
-              right: 8,
-              bgcolor: 'rgba(10,16,28,0.82)',
-              color: '#fff',
-              '&:hover': { bgcolor: 'rgba(10,16,28,0.95)' },
-            }}
-          >
-            <DeleteOutlineRoundedIcon fontSize="small" />
-          </IconButton>
-        </Tooltip>
+        <Stack
+          direction="row"
+          spacing={0.5}
+          sx={{ position: 'absolute', top: 8, right: 8 }}
+        >
+          <Tooltip title="Annotate image">
+            <IconButton
+              size="small"
+              aria-label="Annotate image"
+              onClick={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                setAnnotating(true);
+              }}
+              sx={{
+                bgcolor: 'rgba(10,16,28,0.82)',
+                color: '#fff',
+                '&:hover': { bgcolor: 'rgba(10,16,28,0.95)' },
+              }}
+            >
+              <EditRoundedIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
+          <Tooltip title="Remove image">
+            <IconButton
+              size="small"
+              aria-label="Remove image"
+              onClick={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                remove();
+              }}
+              sx={{
+                bgcolor: 'rgba(10,16,28,0.82)',
+                color: '#fff',
+                '&:hover': { bgcolor: 'rgba(10,16,28,0.95)' },
+              }}
+            >
+              <DeleteOutlineRoundedIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
+        </Stack>
       ) : null}
+      <ImageAnnotatorDialog
+        open={annotating}
+        src={src}
+        alt={alt}
+        onClose={() => setAnnotating(false)}
+        onSave={saveAnnotation}
+      />
     </Box>
   );
 }
@@ -143,6 +182,12 @@ export class ImageNode extends DecoratorNode<JSX.Element> {
 
   getSrc(): string {
     return this.__src;
+  }
+
+  setSrc(src: string): this {
+    const writable = this.getWritable();
+    writable.__src = src;
+    return writable;
   }
 
   getAlt(): string {

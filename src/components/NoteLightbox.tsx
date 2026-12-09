@@ -10,18 +10,25 @@ import {
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded';
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
+import EditRoundedIcon from '@mui/icons-material/EditRounded';
 import { copyText } from '../lib/clipboard';
 
 export type LightboxMedia =
-  | { type: 'image'; src: string; alt: string }
+  | { type: 'image'; src: string; alt: string; occurrence?: number }
   | { type: 'code'; html: string; text: string; language?: string };
 
 interface NoteLightboxProps {
   media: LightboxMedia | null;
   onClose: () => void;
+  /** Opens the annotator for the displayed image. */
+  onAnnotate?: (media: { src: string; alt: string; occurrence: number }) => void;
 }
 
-export default function NoteLightbox({ media, onClose }: NoteLightboxProps) {
+export default function NoteLightbox({
+  media,
+  onClose,
+  onAnnotate,
+}: NoteLightboxProps) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -77,21 +84,45 @@ export default function NoteLightbox({ media, onClose }: NoteLightboxProps) {
     >
       {media?.type === 'image' ? (
         <>
-          <IconButton
-            aria-label="Close image preview"
-            onClick={onClose}
-            sx={{
-              position: 'fixed',
-              top: 16,
-              right: 16,
-              zIndex: 1,
-              color: '#fff',
-              bgcolor: 'rgba(8, 12, 20, 0.62)',
-              '&:hover': { bgcolor: 'rgba(8, 12, 20, 0.85)' },
-            }}
+          <Stack
+            direction="row"
+            spacing={1}
+            sx={{ position: 'fixed', top: 16, right: 16, zIndex: 1 }}
           >
-            <CloseRoundedIcon />
-          </IconButton>
+            {onAnnotate ? (
+              <Tooltip title="Annotate image">
+                <IconButton
+                  aria-label="Annotate image"
+                  onClick={() => {
+                    if (media.type !== 'image') return;
+                    onAnnotate({
+                      src: media.src,
+                      alt: media.alt,
+                      occurrence: media.occurrence ?? 0,
+                    });
+                  }}
+                  sx={{
+                    color: '#fff',
+                    bgcolor: 'rgba(8, 12, 20, 0.62)',
+                    '&:hover': { bgcolor: 'rgba(8, 12, 20, 0.85)' },
+                  }}
+                >
+                  <EditRoundedIcon />
+                </IconButton>
+              </Tooltip>
+            ) : null}
+            <IconButton
+              aria-label="Close image preview"
+              onClick={onClose}
+              sx={{
+                color: '#fff',
+                bgcolor: 'rgba(8, 12, 20, 0.62)',
+                '&:hover': { bgcolor: 'rgba(8, 12, 20, 0.85)' },
+              }}
+            >
+              <CloseRoundedIcon />
+            </IconButton>
+          </Stack>
           <Box
             component="img"
             src={media.src}

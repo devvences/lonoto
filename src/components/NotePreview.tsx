@@ -21,8 +21,10 @@ import { NOTE_NODES } from '../editor/nodes';
 import { lexicalTheme } from '../editor/lexical-theme';
 import CodeHighlightPlugin from '../editor/plugins/CodeHighlightPlugin';
 import NoteLightbox, { type LightboxMedia } from './NoteLightbox';
+import ImageAnnotatorDialog from './ImageAnnotatorDialog';
 import ChecklistTools from './ChecklistTools';
 import { $toggleChecklistItem } from '../lib/checklist';
+import { replaceImageSource } from '../lib/image';
 
 function isValidBody(body: string): boolean {
   if (!body) return false;
@@ -184,6 +186,11 @@ export default function NotePreview({
   const theme = useTheme();
   const valid = useMemo(() => isValidBody(body), [body]);
   const [media, setMedia] = useState<LightboxMedia | null>(null);
+  const [annotating, setAnnotating] = useState<{
+    src: string;
+    alt: string;
+    occurrence: number;
+  } | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [codeOverlays, setCodeOverlays] = useState<CodeOverlay[]>([]);
   const codeKeys = useRef(new WeakMap<HTMLElement, number>());
@@ -333,7 +340,14 @@ export default function NotePreview({
     if (imageWrap) {
       const image = imageWrap.querySelector('img.editor-image');
       if (image instanceof HTMLImageElement) {
-        setMedia({ type: 'image', src: image.src, alt: image.alt });
+        const root = containerRef.current;
+        const siblings = root
+          ? Array.from(root.querySelectorAll<HTMLImageElement>('img.editor-image'))
+          : [];
+        const occurrence = siblings
+          .slice(0, Math.max(0, siblings.indexOf(image)))
+          .filter((item) => item.src === image.src).length;
+        setMedia({ type: 'image', src: image.src, alt: image.alt, occurrence });
       }
     }
   };
@@ -454,7 +468,33 @@ export default function NotePreview({
           </IconButton>
         </Tooltip>
       ))}
-      <NoteLightbox media={media} onClose={() => setMedia(null)} />
+      <NoteLightbox
+        media={media}
+        onClose={() => setMedia(null)}
+        onAnnotate={(image) => {
+          setMedia(null);
+          setAnnotating(image);
+        }}
+      />
+      <ImageAnnotatorDialog
+        open={Boolean(annotating)}
+        src={annotating?.src ?? null}
+        alt={annotating?.alt}
+        onClose={() => setAnnotating(null)}
+        onSave={(nextSrc) => {
+          const target = annotating;
+          if (!target) return;
+          setAnnotating(null);
+          if (!onChange) return;
+          const nextBody = replaceImageSource(
+            body,
+            target.src,
+            nextSrc,
+            target.occurrence,
+          );
+          if (nextBody) onChange(nextBody, plain);
+        }}
+      />
     </Box>
   );
 }
