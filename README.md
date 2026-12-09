@@ -15,7 +15,8 @@ bottom, and a rich-text editor built on Lexical.
   compressed to WebP/JPEG data URLs, then embedded in the note so a note is
   fully self-contained.
 - **Quick capture** — paste text, a link, or an image anywhere on the board to
-  create a note. Links get the `link` tag and become a rich preview card with
+  create a note. The new card is briefly highlighted and scrolled into view so
+  it is easy to find. Links get the `link` tag and become a rich preview card with
   the page image, domain, title and description. Metadata is read from the page
   when it allows a cross-origin read, otherwise from the
   [Microlink](https://microlink.io) metadata API; if both fail the card falls

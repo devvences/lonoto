@@ -72,6 +72,8 @@ interface NoteCardProps {
   drag?: NoteDragConfig;
   /** Shared clock so temporary marks expire with the board's other context. */
   now?: number;
+  /** Recent paste-created note: pulse its outline so it is easy to spot. */
+  highlighted?: boolean;
 }
 
 const actionButtonSx = {
@@ -97,6 +99,7 @@ export default function NoteCard({
   allTags,
   drag,
   now = Date.now(),
+  highlighted = false,
 }: NoteCardProps) {
   const theme = useTheme();
   const dark = theme.palette.mode === 'dark';
@@ -182,7 +185,9 @@ export default function NoteCard({
   return (
     <Card
       component="article"
-      className={`note-card${drag?.dragging ? ' is-dragging' : ''}`}
+      className={`note-card${drag?.dragging ? ' is-dragging' : ''}${
+        highlighted ? ' is-just-created' : ''
+      }`}
       data-note-id={note.id}
       aria-label={note.title || 'Untitled note'}
       sx={{

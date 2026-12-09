@@ -16,6 +16,31 @@
 
 .note-card {
   width: 100%;
+  /* Leave room for the sticky header when a new note is scrolled into view. */
+  scroll-margin-top: 96px;
+}
+
+/* A freshly pasted note pulses so it stands out from the existing board. */
+.note-card.is-just-created {
+  animation: note-created-pulse 2.6s ease-out;
+}
+
+@keyframes note-created-pulse {
+  0% {
+    outline: 2px solid rgba(255, 180, 87, 0.95);
+    outline-offset: 0;
+    box-shadow: 0 0 0 0 rgba(255, 180, 87, 0.5);
+  }
+  40% {
+    outline: 2px solid rgba(255, 180, 87, 0.95);
+    outline-offset: 4px;
+    box-shadow: 0 0 0 10px rgba(255, 180, 87, 0);
+  }
+  100% {
+    outline: 2px solid rgba(255, 180, 87, 0);
+    outline-offset: 4px;
+    box-shadow: 0 0 0 12px rgba(255, 180, 87, 0);
+  }
 }
 
 /* Card actions stay hidden until the card is hovered or contains focus. */
