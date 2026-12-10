@@ -65,6 +65,16 @@ export interface NoteUsage {
   firstUsedAt?: number;
   /** Last time this note produced a meaningful usage signal. */
   lastUsedAt?: number;
+  /** Times the saved URL of a `link` note was opened from the board. */
+  linkClicks?: number;
+  /** Last time that saved URL was clicked. */
+  lastLinkClickAt?: number;
+  /**
+   * Weekday/hour buckets for saved-link clicks, kept apart from editor use so
+   * a link's own click habit is not diluted by opening the note to edit it.
+   */
+  linkHourCounts?: number[];
+  linkWeekdayCounts?: number[];
   updatedAt: number;
 }
 

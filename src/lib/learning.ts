@@ -60,6 +60,10 @@ function blankUsage(noteId: string, now = Date.now()): NoteUsage {
     weekdayCounts: zeroBuckets(DAYS_PER_WEEK),
     firstUsedAt: 0,
     lastUsedAt: 0,
+    linkClicks: 0,
+    lastLinkClickAt: 0,
+    linkHourCounts: zeroBuckets(HOURS_PER_DAY),
+    linkWeekdayCounts: zeroBuckets(DAYS_PER_WEEK),
     updatedAt: now,
   };
 }
@@ -80,10 +84,32 @@ function normalizeUsage(usage: NoteUsage): NoteUsage {
         : zeroBuckets(DAYS_PER_WEEK),
     firstUsedAt:
       usage.firstUsedAt ??
-      Math.max(usage.lastOpenedAt, usage.lastEditedAt, usage.prioritizedAt),
+      Math.max(
+        usage.lastOpenedAt,
+        usage.lastEditedAt,
+        usage.lastLinkClickAt ?? 0,
+        usage.prioritizedAt,
+      ),
     lastUsedAt:
       usage.lastUsedAt ??
-      Math.max(usage.lastOpenedAt, usage.lastEditedAt, usage.prioritizedAt),
+      Math.max(
+        usage.lastOpenedAt,
+        usage.lastEditedAt,
+        usage.lastLinkClickAt ?? 0,
+        usage.prioritizedAt,
+      ),
+    linkClicks: usage.linkClicks ?? 0,
+    lastLinkClickAt: usage.lastLinkClickAt ?? 0,
+    linkHourCounts:
+      Array.isArray(usage.linkHourCounts) &&
+      usage.linkHourCounts.length === HOURS_PER_DAY
+        ? usage.linkHourCounts
+        : zeroBuckets(HOURS_PER_DAY),
+    linkWeekdayCounts:
+      Array.isArray(usage.linkWeekdayCounts) &&
+      usage.linkWeekdayCounts.length === DAYS_PER_WEEK
+        ? usage.linkWeekdayCounts
+        : zeroBuckets(DAYS_PER_WEEK),
   };
 }
 
@@ -107,6 +133,7 @@ const editThrottle = new Map<string, number>();
 export type LearningSignal =
   | 'open'
   | 'edit'
+  | 'link'
   | 'impression'
   | 'dismiss'
   | 'prioritize';
@@ -129,6 +156,25 @@ async function applySignal(
     case 'edit':
       usage.edits += 1;
       usage.lastEditedAt = now;
+      markUsageTime(usage, now);
+      break;
+    case 'link':
+      // Clicking the saved URL is the real "use" of a link note. Keep a
+      // dedicated count and weekday/hour buckets so this link's click habit is
+      // not diluted by opening the note to edit it.
+      usage.linkClicks = (usage.linkClicks ?? 0) + 1;
+      usage.lastLinkClickAt = now;
+      {
+        const clickDate = new Date(now);
+        const clickHours =
+          usage.linkHourCounts ?? zeroBuckets(HOURS_PER_DAY);
+        const clickWeekdays =
+          usage.linkWeekdayCounts ?? zeroBuckets(DAYS_PER_WEEK);
+        clickHours[clickDate.getHours()] += 1;
+        clickWeekdays[clickDate.getDay()] += 1;
+        usage.linkHourCounts = clickHours;
+        usage.linkWeekdayCounts = clickWeekdays;
+      }
       markUsageTime(usage, now);
       break;
     case 'impression':
@@ -169,6 +215,11 @@ export function recordNoteEdit(noteId: string): void {
   if (now - last < EDIT_THROTTLE_MS) return;
   editThrottle.set(noteId, now);
   record(noteId, 'edit');
+}
+
+/** A `link` note's saved URL was opened. Learns the weekday/hour habit. */
+export function recordLinkClick(noteId: string): void {
+  record(noteId, 'link');
 }
 
 export function recordSuggestionDismiss(noteId: string): void {

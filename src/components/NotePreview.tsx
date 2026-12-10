@@ -156,6 +156,7 @@ interface NotePreviewProps {
   body: string;
   plain: string;
   onChange?: (body: string, plain: string) => void;
+  onLinkOpen?: () => void;
   onMarkDone?: () => void;
   done?: boolean;
   doneLabel?: string;
@@ -179,6 +180,7 @@ export default function NotePreview({
   body,
   plain,
   onChange,
+  onLinkOpen,
   onMarkDone,
   done = false,
   doneLabel,
@@ -335,6 +337,20 @@ export default function NotePreview({
   const handlePreviewClick = (event: ReactMouseEvent<HTMLDivElement>) => {
     const target = event.target;
     if (!(target instanceof HTMLElement)) return;
+
+    // Opening a link inside the note is real usage of this note. Open it in a
+    // new tab (keeping the board alive) so the on-device learning write can
+    // finish instead of being lost to the navigation.
+    const anchor = target.closest<HTMLAnchorElement>('a[href]');
+    if (anchor) {
+      const href = anchor.getAttribute('href') ?? '';
+      if (/^(https?:|mailto:|tel:)/i.test(href)) {
+        event.preventDefault();
+        onLinkOpen?.();
+        window.open(anchor.href, '_blank', 'noopener,noreferrer');
+      }
+      return;
+    }
 
     const imageWrap = target.closest('.editor-image-wrap');
     if (imageWrap) {

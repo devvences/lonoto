@@ -19,7 +19,9 @@ bottom, and a rich-text editor built on Lexical.
 - **Quick capture** — paste text, a link, or an image anywhere on the board to
   create a note. The new card is briefly highlighted and scrolled into view so
   it is easy to find. Links get the `link` tag and become a rich preview card with
-  the page image, domain, title and description. Metadata is read from the page
+  the page image, domain, title and description. Opening the preview opens the
+  URL and locally records when you use it, so frequently used links can be
+  suggested at their usual day and time. Metadata is read from the page
   when it allows a cross-origin read, otherwise from the
   [Microlink](https://microlink.io) metadata API; if both fail the card falls
   back to the URL and domain. Tagging any note `link` in the editor does the
@@ -93,8 +95,11 @@ bottom, and a rich-text editor built on Lexical.
   vector, blends in tag affinities and a recency-weighted “recent interests”
   vector, and runs entirely in the browser. It also learns *when* you tend to
   need each kind of note from bounded weekday/hour buckets: recipes on a quiet
-  afternoon, movies on Friday evening, work notes on weekday mornings. Notes
-  are resurfaced when they have gone unused longer than their own rhythm, or
+  afternoon, movies on Friday evening, work notes on weekday mornings. Saved
+  links are learned separately: every time you open one from its preview card,
+  its weekday/hour click rhythm is recorded, and a link that you reliably use
+  at the current time is boosted with a “You usually click this · …” reason.
+  Notes are resurfaced when they have gone unused longer than their own rhythm, or
   when their shelf is active but that particular note has been sitting for
   weeks. Recipes use their last cooked date instead, so a dish you have not made
   recently can come back even while the recipe note itself stays on the board.

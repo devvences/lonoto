@@ -42,6 +42,7 @@ import { collectUpcomingReminders } from '../lib/reminders';
 import { isDoneTag, normalizeTags } from '../lib/tags';
 import { isMovieTag } from '../lib/movie';
 import { isCookedToday, isRecipeTag } from '../lib/recipe';
+import { recordLinkClick } from '../lib/learning';
 import { normalizeUrl } from '../lib/url';
 import NotePreview from './NotePreview';
 import LinkPreviewCard from './LinkPreviewCard';
@@ -332,6 +333,7 @@ export default function NoteCard({
               ...linkPreview,
               title: linkCardTitle,
             }}
+            onOpen={() => recordLinkClick(note.id)}
           />
         ) : (
           <>
@@ -355,6 +357,7 @@ export default function NoteCard({
               body={note.body}
               plain={note.plain}
               onChange={handleContentChange}
+              onLinkOpen={() => recordLinkClick(note.id)}
               onMarkDone={() => onToggleDone(note)}
               done={done && !recipe}
               doneLabel={recipe ? 'Mark as cooked' : undefined}

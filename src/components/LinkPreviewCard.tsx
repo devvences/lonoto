@@ -5,6 +5,8 @@ import { domainOf } from '../lib/url';
 
 interface LinkPreviewCardProps {
   link: LinkPreview;
+  /** Called when the saved URL is opened, for on-device usage learning. */
+  onOpen?: () => void;
 }
 
 function safeHref(url: string): string | undefined {
@@ -22,7 +24,7 @@ function safeHref(url: string): string | undefined {
  * Rich preview for a note tagged `link`: banner image, domain, title and
  * description, in the style of a social link card.
  */
-export default function LinkPreviewCard({ link }: LinkPreviewCardProps) {
+export default function LinkPreviewCard({ link, onOpen }: LinkPreviewCardProps) {
   const theme = useTheme();
   const [imageFailed, setImageFailed] = useState(false);
   const href = safeHref(link.url);
@@ -32,6 +34,7 @@ export default function LinkPreviewCard({ link }: LinkPreviewCardProps) {
 
   const handleClick = (event: MouseEvent<HTMLElement>) => {
     event.stopPropagation();
+    onOpen?.();
   };
 
   const content = (

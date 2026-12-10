@@ -174,14 +174,23 @@ function usageStrength(usage: NoteUsage | undefined, now: number): number {
   if (!usage) return 0;
   const opens = Math.log1p(usage.opens);
   const edits = Math.log1p(usage.edits);
+  const linkClicks = Math.log1p(usage.linkClicks ?? 0);
   const impressions = Math.log1p(usage.impressions);
   const priority = usage.prioritizedAt > 0 ? 1.4 : 0;
-  const lastSeen = Math.max(usage.lastOpenedAt, usage.lastEditedAt);
+  const lastSeen = Math.max(
+    usage.lastOpenedAt,
+    usage.lastEditedAt,
+    usage.lastLinkClickAt ?? 0,
+  );
   const recency = lastSeen
     ? Math.exp(-Math.max(0, now - lastSeen) / (30 * DAY_MS))
     : 0.35;
   return (
-    (1.7 * opens + 2.1 * edits + 0.25 * impressions + priority) *
+    (1.7 * opens +
+      2.1 * edits +
+      1.9 * linkClicks +
+      0.25 * impressions +
+      priority) *
     (0.55 + 0.45 * recency)
   );
 }
@@ -240,6 +249,7 @@ function usageLastUsed(usage: NoteUsage | undefined): number {
     usage.lastUsedAt ?? 0,
     usage.lastOpenedAt,
     usage.lastEditedAt,
+    usage.lastLinkClickAt ?? 0,
     usage.prioritizedAt,
   );
 }
@@ -310,6 +320,64 @@ function noteTemporalMatch(
   return best;
 }
 
+/**
+ * A link note's own click rhythm. Saved links are consumed by opening the URL,
+ * so repeated clicks on the same weekday/hour are a sharper signal than the
+ * mixed rhythm of every note carrying the `link` tag. Only links that have
+ * actually been clicked several times can produce a match.
+ */
+function linkTemporalMatch(
+  profile: ModelProfile,
+  note: Note,
+): TimeMatch | null {
+  if (!note.tags.includes('link')) return null;
+  const usage = profile.usage.get(note.id);
+  if (!usage) return null;
+  const clicks = usage.linkClicks ?? 0;
+  if (clicks < 3) return null;
+
+  const hours = usage.linkHourCounts;
+  const weekdays = usage.linkWeekdayCounts;
+  if (
+    !Array.isArray(hours) ||
+    hours.length !== 24 ||
+    !Array.isArray(weekdays) ||
+    weekdays.length !== 7
+  ) {
+    return null;
+  }
+
+  const total = sumCounts(weekdays);
+  if (total < 3) return null;
+
+  const expectedDay = total / 7;
+  const expectedHour = (total * 3) / 24;
+  const dayLift = (weekdays[profile.weekday] ?? 0) / expectedDay;
+  const hourLift = hourWindow(hours, profile.hour) / expectedHour;
+
+  const dayStrength = clamp01((dayLift - 1.2) / 1.8);
+  const hourStrength = clamp01((hourLift - 1.2) / 2.3);
+  if (dayStrength < 0.12 && hourStrength < 0.2) return null;
+
+  // Three clicks is a hint; around seven makes the habit credible.
+  const confidence = clamp01((clicks - 2) / 5);
+  const strength = (dayStrength * 0.58 + hourStrength * 0.42) * confidence;
+  if (strength < 0.06) return null;
+
+  const day = WEEKDAYS[profile.weekday];
+  const time = partWord(profile.hour);
+  let reason: string;
+  if (dayStrength >= 0.28) {
+    reason =
+      hourStrength >= 0.35
+        ? `You usually click this · ${day} ${time}`
+        : `You usually click this · ${day}s`;
+  } else {
+    reason = `You usually click this · ${time}`;
+  }
+  return { strength, reason };
+}
+
 interface ResurfaceMatch {
   strength: number;
   reason: string;
@@ -374,6 +442,7 @@ function resurfaceMatch(
   const uses =
     (usage?.opens ?? 0) +
     (usage?.edits ?? 0) +
+    (usage?.linkClicks ?? 0) +
     (usage?.prioritizedAt ? 1 : 0);
 
   // Own rhythm: a note opened twice a week is more overdue after 10 days than
@@ -514,7 +583,11 @@ export function buildModelProfile(
   const recentVector: Counts = new Map();
   const tagRhythms = new Map<string, TagRhythm>();
   for (const [noteId, row] of usage) {
-    signalCount += row.opens + row.edits + (row.prioritizedAt > 0 ? 1 : 0);
+    signalCount +=
+      row.opens +
+      row.edits +
+      (row.linkClicks ?? 0) +
+      (row.prioritizedAt > 0 ? 1 : 0);
     const note = byId.get(noteId);
     if (!note) continue;
 
@@ -575,14 +648,20 @@ export function buildModelProfile(
       }
     }
 
-    const lastSeen = Math.max(row.lastOpenedAt, row.lastEditedAt);
+    const lastSeen = Math.max(
+      row.lastOpenedAt,
+      row.lastEditedAt,
+      row.lastLinkClickAt ?? 0,
+    );
     if (lastSeen === 0) continue;
     const ageDays = Math.max(0, now - lastSeen) / DAY_MS;
     if (ageDays > 21) continue;
 
     const vector = vectors.get(noteId);
     if (!vector) continue;
-    const weight = Math.exp(-ageDays / 9) * (0.6 + Math.log1p(row.opens + row.edits));
+    const weight =
+      Math.exp(-ageDays / 9) *
+      (0.6 + Math.log1p(row.opens + row.edits + (row.linkClicks ?? 0)));
     for (const [term, value] of vector) {
       recentVector.set(term, (recentVector.get(term) ?? 0) + value * weight);
     }
@@ -899,6 +978,8 @@ export function rankBoardSuggestions(
     // Two new "why now" signals: the usual time-of-week for this kind of note,
     // and how overdue this particular note is relative to its own cadence.
     const temporal = noteTemporalMatch(profile, note);
+    // A saved link clicked around this weekday/hour is likely needed again.
+    const linkTemporal = linkTemporalMatch(profile, note);
     const resurface = resurfaceMatch(profile, note);
     // A recipe only belongs in board suggestions when its cooking clock says it
     // is due. New or recently cooked recipes should not compete on generic
@@ -912,6 +993,7 @@ export function rankBoardSuggestions(
       affinity * 1.5 +
       freshness * 0.35 +
       (temporal?.strength ?? 0) * 3.1 +
+      (linkTemporal?.strength ?? 0) * 4.4 +
       (resurface?.strength ?? 0) * 2.5 +
       (recipeDue?.strength ?? 0) * 1.2;
 
@@ -935,10 +1017,14 @@ export function rankBoardSuggestions(
     let reason: string;
     if (recipeDue && recipeDue.strength >= 0.18) {
       reason = recipeDue.reason;
+    } else if (linkTemporal && linkTemporal.strength >= 0.1) {
+      reason = linkTemporal.reason;
     } else if (temporal && temporal.strength >= 0.2) {
       reason = temporal.reason;
     } else if (resurface && resurface.strength >= 0.12) {
       reason = resurface.reason;
+    } else if ((usage?.linkClicks ?? 0) >= 3) {
+      reason = 'You click this often';
     } else if ((usage?.opens ?? 0) >= 3) {
       reason = 'You open this often';
     } else if (recentSimilarity > 0.2) {
