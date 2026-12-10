@@ -33,6 +33,7 @@ import {
 import { seedSamples } from '../db/seed';
 import { useOnlineStatus } from '../hooks/useEnvironment';
 import { useLearningEnabled } from '../hooks/useLearning';
+import { useSearchHighlights } from '../hooks/useSearchHighlights';
 import { copyText } from '../lib/clipboard';
 import {
   buildMovieBody,
@@ -493,11 +494,12 @@ export default function BoardPage() {
     [tagStats],
   );
 
+  const searchTokens = useMemo(() => tokenize(query), [query]);
+
   const filteredNotes = useMemo(() => {
-    const tokens = tokenize(query);
     const result = visibleNotes.filter(
       (note) =>
-        matchesSearch(note, tokens) &&
+        matchesSearch(note, searchTokens) &&
         filterByTags(note, selectedTags, matchMode),
     );
 
@@ -513,7 +515,9 @@ export default function BoardPage() {
     });
 
     return result;
-  }, [visibleNotes, query, selectedTags, matchMode, modelNow]);
+  }, [visibleNotes, searchTokens, selectedTags, matchMode, modelNow]);
+
+  useSearchHighlights(searchTokens);
 
   // Once the live query delivers the new card, bring it into view. The card is
   // often mounted a few frames after the paste handler sets the id, so watch

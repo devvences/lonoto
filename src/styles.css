@@ -20,6 +20,13 @@
   scroll-margin-top: 96px;
 }
 
+/* Search matches painted over the rendered note text. The CSS Custom Highlight
+   API avoids mutating Lexical's read-only preview DOM. */
+::highlight(note-search-match) {
+  background-color: #ffd54f;
+  color: #1a1a1a;
+}
+
 /* A freshly pasted note pulses so it stands out from the existing board. */
 .note-card.is-just-created {
   animation: note-created-pulse 2.6s ease-out;

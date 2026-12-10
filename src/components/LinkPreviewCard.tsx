@@ -136,12 +136,17 @@ export default function LinkPreviewCard({ link, onOpen }: LinkPreviewCardProps) 
   } as const;
 
   if (!href) {
-    return <Box sx={surfaceSx}>{content}</Box>;
+    return (
+      <Box className="note-link-preview" sx={surfaceSx}>
+        {content}
+      </Box>
+    );
   }
 
   return (
     <Box
       component="a"
+      className="note-link-preview"
       href={href}
       target="_blank"
       rel="noopener noreferrer"

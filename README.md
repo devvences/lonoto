@@ -121,6 +121,8 @@ bottom, and a rich-text editor built on Lexical.
   Settings without touching your notes. No note text or learning data leaves the
   browser; there is no external AI service.
 - **Search** — searches titles, note text, and tags, ignoring case and accents.
+  Matches are highlighted in place across the card title, note body, link
+  preview and tags as you type, without changing the note content.
 - **Board** — masonry layout that shows every note in full. The done/seen button
   stays visible in each card's top-right corner; hover a card for edit, copy
   content, delete, and pin. Checklists can be ticked right on the board. A note that contains only a checklist gets an inline add-item row, and

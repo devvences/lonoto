@@ -339,6 +339,7 @@ export default function NoteCard({
           <>
             <Typography
               component="h2"
+              className="note-card-title"
               sx={{
                 width: '100%',
                 mb: 1,

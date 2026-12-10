@@ -388,6 +388,7 @@ export default function NotePreview({
     <Typography
       variant="body2"
       color="text.secondary"
+      className="note-preview-fallback"
       sx={{ whiteSpace: 'pre-wrap' }}
     >
       {fallbackText
