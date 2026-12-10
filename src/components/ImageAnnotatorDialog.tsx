@@ -247,27 +247,37 @@ export default function ImageAnnotatorDialog({
     redraw();
   }, [redraw, revision]);
 
-  useEffect(() => {
-    if (textDraft) {
-      textInputRef.current?.focus();
-      textInputRef.current?.select();
-    }
-  }, [textDraft]);
+  const textDraftOpen = textDraft !== null;
 
-  // Ctrl/⌘ + scroll zooms while a plain scroll pans the image.
   useEffect(() => {
-    if (!open) return;
-    const viewport = viewportRef.current;
-    if (!viewport) return;
-    const handleWheel = (event: WheelEvent) => {
-      if (!event.ctrlKey && !event.metaKey) return;
-      event.preventDefault();
-      const factor = event.deltaY < 0 ? 1.15 : 0.87;
-      setZoom((value) => Math.min(8, Math.max(0.05, value * factor)));
-    };
-    viewport.addEventListener('wheel', handleWheel, { passive: false });
-    return () => viewport.removeEventListener('wheel', handleWheel);
-  }, [open]);
+    if (!textDraftOpen) return;
+    // Focus only when the draft first appears. Re-selecting on every keystroke
+    // would select the text again and make the next key replace it.
+    textInputRef.current?.focus();
+  }, [textDraftOpen]);
+
+  // Ctrl/⌘ + scroll zooms while a plain scroll pans the image. The dialog
+  // content mounts after the first render, so attach from a callback ref.
+  const handleWheel = useCallback((event: WheelEvent) => {
+    if (!event.ctrlKey && !event.metaKey) return;
+    event.preventDefault();
+    const factor = Math.min(
+      1.25,
+      Math.max(0.8, Math.exp(-event.deltaY * 0.0015)),
+    );
+    setZoom((value) => Math.min(8, Math.max(0.05, value * factor)));
+  }, []);
+
+  const setViewport = useCallback(
+    (node: HTMLDivElement | null) => {
+      if (viewportRef.current) {
+        viewportRef.current.removeEventListener('wheel', handleWheel);
+      }
+      viewportRef.current = node;
+      if (node) node.addEventListener('wheel', handleWheel, { passive: false });
+    },
+    [handleWheel],
+  );
 
   const pointFromEvent = (
     event: ReactPointerEvent<HTMLCanvasElement>,
@@ -698,7 +708,7 @@ export default function ImageAnnotatorDialog({
         ) : null}
 
         <Box
-          ref={viewportRef}
+          ref={setViewport}
           sx={{
             position: 'relative',
             display: 'flex',

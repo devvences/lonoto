@@ -1,4 +1,10 @@
-import { useEffect, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import {
   Box,
   Dialog,
@@ -11,6 +17,9 @@ import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded';
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import EditRoundedIcon from '@mui/icons-material/EditRounded';
+import ZoomInRoundedIcon from '@mui/icons-material/ZoomInRounded';
+import ZoomOutRoundedIcon from '@mui/icons-material/ZoomOutRounded';
+import FitScreenRoundedIcon from '@mui/icons-material/FitScreenRounded';
 import { copyText } from '../lib/clipboard';
 
 export type LightboxMedia =
@@ -24,12 +33,47 @@ interface NoteLightboxProps {
   onAnnotate?: (media: { src: string; alt: string; occurrence: number }) => void;
 }
 
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 8;
+
+interface Point {
+  x: number;
+  y: number;
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+function distance(a: Point, b: Point): number {
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
 export default function NoteLightbox({
   media,
   onClose,
   onAnnotate,
 }: NoteLightboxProps) {
   const [copied, setCopied] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState<Point>({ x: 0, y: 0 });
+  const [dragging, setDragging] = useState(false);
+  const [imageReady, setImageReady] = useState(false);
+
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const imageRef = useRef<HTMLImageElement | null>(null);
+  const dragRef = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    panX: number;
+    panY: number;
+  } | null>(null);
+  const touchRef = useRef(new Map<number, Point>());
+  const pinchRef = useRef<{ distance: number; zoom: number } | null>(null);
+  const suppressDragRef = useRef(false);
+
+  const isImage = media?.type === 'image';
 
   useEffect(() => {
     if (!media) setCopied(false);
@@ -40,6 +84,175 @@ export default function NoteLightbox({
     const timer = window.setTimeout(() => setCopied(false), 1600);
     return () => window.clearTimeout(timer);
   }, [copied]);
+
+  // Every newly opened image starts fitted to the window.
+  useEffect(() => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+    setDragging(false);
+    setImageReady(false);
+    dragRef.current = null;
+    touchRef.current.clear();
+    pinchRef.current = null;
+    suppressDragRef.current = false;
+  }, [media]);
+
+  // Keep the pan inside the scaled image whenever the zoom changes.
+  useEffect(() => {
+    if (!isImage) return;
+    if (zoom <= MIN_ZOOM) {
+      setPan((value) =>
+        value.x === 0 && value.y === 0 ? value : { x: 0, y: 0 },
+      );
+      return;
+    }
+    if (!imageReady) return;
+    const viewport = viewportRef.current;
+    const image = imageRef.current;
+    if (!viewport || !image) return;
+    const limitX = Math.max(
+      0,
+      (image.offsetWidth * zoom - viewport.clientWidth) / 2,
+    );
+    const limitY = Math.max(
+      0,
+      (image.offsetHeight * zoom - viewport.clientHeight) / 2,
+    );
+    setPan((value) => {
+      const x = clamp(value.x, -limitX, limitX);
+      const y = clamp(value.y, -limitY, limitY);
+      return x === value.x && y === value.y ? value : { x, y };
+    });
+  }, [zoom, isImage, imageReady]);
+
+  // Wheel zooming needs a native listener so the page behind the modal does
+  // not scroll while the pointer is over the viewer. The dialog content mounts
+  // after the first render, so the listener is attached from a callback ref.
+  const handleWheel = useCallback((event: WheelEvent) => {
+    event.preventDefault();
+    // Scale with the wheel delta so trackpads (many small deltas) do not race
+    // to the maximum zoom while a mouse wheel still moves in useful steps.
+    const factor = clamp(Math.exp(-event.deltaY * 0.0015), 0.8, 1.25);
+    setZoom((value) => clamp(value * factor, MIN_ZOOM, MAX_ZOOM));
+  }, []);
+
+  const setViewport = useCallback(
+    (node: HTMLDivElement | null) => {
+      if (viewportRef.current) {
+        viewportRef.current.removeEventListener('wheel', handleWheel);
+      }
+      viewportRef.current = node;
+      if (node) node.addEventListener('wheel', handleWheel, { passive: false });
+    },
+    [handleWheel],
+  );
+
+  const zoomBy = useCallback((factor: number) => {
+    setZoom((value) => clamp(value * factor, MIN_ZOOM, MAX_ZOOM));
+  }, []);
+
+  const resetZoom = useCallback(() => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  }, []);
+
+  const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!isImage) return;
+
+    if (event.pointerType === 'touch') {
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      } catch {
+        // Synthetic pointers cannot always be captured; gestures still work.
+      }
+      touchRef.current.set(event.pointerId, {
+        x: event.clientX,
+        y: event.clientY,
+      });
+      if (touchRef.current.size >= 2) {
+        const [first, second] = Array.from(touchRef.current.values());
+        pinchRef.current = {
+          distance: Math.max(1, distance(first, second)),
+          zoom,
+        };
+        dragRef.current = null;
+        setDragging(false);
+        suppressDragRef.current = true;
+        return;
+      }
+      if (suppressDragRef.current) return;
+    }
+
+    if (zoom <= MIN_ZOOM) return;
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // Dragging still works while the pointer stays over the image.
+    }
+    dragRef.current = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      panX: pan.x,
+      panY: pan.y,
+    };
+    setDragging(true);
+  };
+
+  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'touch' && touchRef.current.has(event.pointerId)) {
+      touchRef.current.set(event.pointerId, {
+        x: event.clientX,
+        y: event.clientY,
+      });
+    }
+
+    const pinch = pinchRef.current;
+    if (pinch && touchRef.current.size >= 2) {
+      const [first, second] = Array.from(touchRef.current.values());
+      const ratio = distance(first, second) / pinch.distance;
+      setZoom(clamp(pinch.zoom * ratio, MIN_ZOOM, MAX_ZOOM));
+      return;
+    }
+
+    const drag = dragRef.current;
+    if (!drag || drag.id !== event.pointerId) return;
+    const viewport = viewportRef.current;
+    const image = imageRef.current;
+    if (!viewport || !image) return;
+    const limitX = Math.max(
+      0,
+      (image.offsetWidth * zoom - viewport.clientWidth) / 2,
+    );
+    const limitY = Math.max(
+      0,
+      (image.offsetHeight * zoom - viewport.clientHeight) / 2,
+    );
+    setPan({
+      x: clamp(drag.panX + (event.clientX - drag.x), -limitX, limitX),
+      y: clamp(drag.panY + (event.clientY - drag.y), -limitY, limitY),
+    });
+  };
+
+  const releasePointer = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'touch') {
+      touchRef.current.delete(event.pointerId);
+      if (touchRef.current.size < 2) pinchRef.current = null;
+      if (touchRef.current.size === 0) suppressDragRef.current = false;
+    }
+    if (dragRef.current?.id === event.pointerId) {
+      dragRef.current = null;
+      setDragging(false);
+    }
+  };
+
+  const toggleZoom = () => {
+    if (zoom > MIN_ZOOM) {
+      resetZoom();
+    } else {
+      setZoom(2);
+    }
+  };
 
   const copyCode = async () => {
     if (media?.type !== 'code') return;
@@ -123,22 +336,127 @@ export default function NoteLightbox({
               <CloseRoundedIcon />
             </IconButton>
           </Stack>
+
           <Box
-            component="img"
-            src={media.src}
-            alt={media.alt || 'Note image'}
+            ref={setViewport}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={releasePointer}
+            onPointerCancel={releasePointer}
+            onLostPointerCapture={releasePointer}
+            onDoubleClick={toggleZoom}
+            aria-label="Zoomable image viewer"
             sx={{
-              display: 'block',
-              maxWidth: '92vw',
-              maxHeight: '86vh',
-              width: 'auto',
-              height: 'auto',
-              objectFit: 'contain',
-              borderRadius: 1,
-              bgcolor: 'background.paper',
-              boxShadow: '0 28px 90px rgba(0, 0, 0, 0.6)',
+              position: 'relative',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: 'min(90vw, 1600px)',
+              height: '86vh',
+              overflow: 'hidden',
+              touchAction: 'none',
+              userSelect: 'none',
+              cursor:
+                zoom > MIN_ZOOM
+                  ? dragging
+                    ? 'grabbing'
+                    : 'grab'
+                  : 'zoom-in',
             }}
-          />
+          >
+            <Box
+              component="img"
+              ref={imageRef}
+              src={media.src}
+              alt={media.alt || 'Note image'}
+              draggable={false}
+              onLoad={() => setImageReady(true)}
+              sx={{
+                display: 'block',
+                maxWidth: '100%',
+                maxHeight: '100%',
+                width: 'auto',
+                height: 'auto',
+                objectFit: 'contain',
+                borderRadius: 1,
+                bgcolor: 'background.paper',
+                boxShadow: '0 28px 90px rgba(0, 0, 0, 0.6)',
+                pointerEvents: 'none',
+                transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+                willChange: 'transform',
+              }}
+            />
+          </Box>
+
+          <Stack
+            direction="row"
+            spacing={0.5}
+            alignItems="center"
+            sx={{
+              position: 'fixed',
+              bottom: 16,
+              left: '50%',
+              transform: 'translateX(-50%)',
+              zIndex: 1,
+              px: 0.75,
+              py: 0.25,
+              borderRadius: 999,
+              color: '#fff',
+              bgcolor: 'rgba(8, 12, 20, 0.72)',
+              backdropFilter: 'blur(10px)',
+              '& .MuiIconButton-root': {
+                color: '#fff',
+                '&.Mui-disabled': { color: 'rgba(255, 255, 255, 0.35)' },
+              },
+            }}
+          >
+            <Tooltip title="Zoom out">
+              <span>
+                <IconButton
+                  size="small"
+                  aria-label="Zoom out"
+                  onClick={() => zoomBy(0.8)}
+                  disabled={zoom <= MIN_ZOOM}
+                >
+                  <ZoomOutRoundedIcon fontSize="small" />
+                </IconButton>
+              </span>
+            </Tooltip>
+            <Typography
+              variant="caption"
+              sx={{
+                minWidth: 42,
+                textAlign: 'center',
+                fontVariantNumeric: 'tabular-nums',
+              }}
+            >
+              {Math.round(zoom * 100)}%
+            </Typography>
+            <Tooltip title="Zoom in">
+              <span>
+                <IconButton
+                  size="small"
+                  aria-label="Zoom in"
+                  onClick={() => zoomBy(1.25)}
+                  disabled={zoom >= MAX_ZOOM}
+                >
+                  <ZoomInRoundedIcon fontSize="small" />
+                </IconButton>
+              </span>
+            </Tooltip>
+            <Tooltip title="Fit image to the window">
+              <span>
+                <IconButton
+                  size="small"
+                  aria-label="Reset zoom"
+                  onClick={resetZoom}
+                  disabled={zoom <= MIN_ZOOM}
+                >
+                  <FitScreenRoundedIcon fontSize="small" />
+                </IconButton>
+              </span>
+            </Tooltip>
+          </Stack>
         </>
       ) : media?.type === 'code' ? (
         <Box>

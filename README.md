@@ -13,8 +13,9 @@ bottom, and a rich-text editor built on Lexical.
   highlighting, and images.
 - **Images** — upload, paste, or drag and drop. Images are downscaled and
   compressed to WebP/JPEG data URLs, then embedded in the note so a note is
-  fully self-contained. Any image can be annotated in place: zoom in, draw with
-  a brush, add text, then save the flattened copy back into the note.
+  fully self-contained. Open an image to zoom and pan it in the viewer, or
+  annotate it in place: draw with a brush, add text, then save the flattened
+  copy back into the note.
 - **Quick capture** — paste text, a link, or an image anywhere on the board to
   create a note. The new card is briefly highlighted and scrolled into view so
   it is easy to find. Links get the `link` tag and become a rich preview card with
