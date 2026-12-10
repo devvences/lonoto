@@ -155,28 +155,30 @@ export default function BoardPage() {
     severity: 'info',
   });
   const searchRef = useRef<HTMLInputElement>(null);
-  // A note created by pasting is briefly outlined and scrolled into view, so
-  // it is obvious where the new card landed on a busy board.
-  const [createdNoteId, setCreatedNoteId] = useState<string | null>(null);
-  const createdNoteTimerRef = useRef<number | null>(null);
-  const scrolledCreatedNoteRef = useRef<string | null>(null);
+  // A note that was just created (paste) or located from a suggestion is
+  // briefly outlined and scrolled into view, so it is obvious where it is.
+  const [highlightedNoteId, setHighlightedNoteId] = useState<string | null>(
+    null,
+  );
+  const highlightTimerRef = useRef<number | null>(null);
+  const scrolledHighlightRef = useRef<string | null>(null);
 
-  const highlightCreatedNote = useCallback((id: string) => {
-    setCreatedNoteId(id);
-    scrolledCreatedNoteRef.current = null;
-    if (createdNoteTimerRef.current !== null) {
-      window.clearTimeout(createdNoteTimerRef.current);
+  const highlightNote = useCallback((id: string) => {
+    setHighlightedNoteId(id);
+    scrolledHighlightRef.current = null;
+    if (highlightTimerRef.current !== null) {
+      window.clearTimeout(highlightTimerRef.current);
     }
-    createdNoteTimerRef.current = window.setTimeout(() => {
-      createdNoteTimerRef.current = null;
-      setCreatedNoteId(null);
+    highlightTimerRef.current = window.setTimeout(() => {
+      highlightTimerRef.current = null;
+      setHighlightedNoteId(null);
     }, 2800);
   }, []);
 
   useEffect(
     () => () => {
-      if (createdNoteTimerRef.current !== null) {
-        window.clearTimeout(createdNoteTimerRef.current);
+      if (highlightTimerRef.current !== null) {
+        window.clearTimeout(highlightTimerRef.current);
       }
     },
     [],
@@ -268,7 +270,7 @@ export default function BoardPage() {
             const note = await buildImageNote(files);
             const created = await createNote(note);
             reveal();
-            highlightCreatedNote(created.id);
+            highlightNote(created.id);
             notify(
               files.length === 1
                 ? 'Note created from the pasted image.'
@@ -290,7 +292,7 @@ export default function BoardPage() {
               }),
             );
             reveal();
-            highlightCreatedNote(created.id);
+            highlightNote(created.id);
             notify('Note created from the pasted link.', 'success');
 
             // Fill in the preview in the background so a slow metadata service
@@ -327,7 +329,7 @@ export default function BoardPage() {
 
           const created = await createNote(buildTextNote(text));
           reveal();
-          highlightCreatedNote(created.id);
+          highlightNote(created.id);
           notify('Note created from the pasted text.', 'success');
         } catch (error) {
           console.error('Could not create a note from the clipboard', error);
@@ -339,7 +341,7 @@ export default function BoardPage() {
       })();
     },
     [
-      highlightCreatedNote,
+      highlightNote,
       notify,
       searchParams,
       selectedTags,
@@ -516,7 +518,10 @@ export default function BoardPage() {
   // often mounted a few frames after the paste handler sets the id, so watch
   // the board for the card instead of relying on a single effect pass.
   useEffect(() => {
-    if (!createdNoteId || scrolledCreatedNoteRef.current === createdNoteId) {
+    if (
+      !highlightedNoteId ||
+      scrolledHighlightRef.current === highlightedNoteId
+    ) {
       return;
     }
     const reducedMotion = window.matchMedia(
@@ -524,12 +529,12 @@ export default function BoardPage() {
     ).matches;
 
     const scrollToCard = () => {
-      if (scrolledCreatedNoteRef.current === createdNoteId) return true;
+      if (scrolledHighlightRef.current === highlightedNoteId) return true;
       const card = Array.from(
         document.querySelectorAll<HTMLElement>('.note-card[data-note-id]'),
-      ).find((element) => element.dataset.noteId === createdNoteId);
+      ).find((element) => element.dataset.noteId === highlightedNoteId);
       if (!card) return false;
-      scrolledCreatedNoteRef.current = createdNoteId;
+      scrolledHighlightRef.current = highlightedNoteId;
       card.scrollIntoView({
         behavior: reducedMotion ? 'auto' : 'smooth',
         block: 'center',
@@ -548,7 +553,7 @@ export default function BoardPage() {
       observer.disconnect();
       window.clearTimeout(timeout);
     };
-  }, [createdNoteId]);
+  }, [highlightedNoteId]);
 
   // The board is "whole" while no Done view, search or tag filter narrows it.
   const boardUnfiltered =
@@ -797,11 +802,28 @@ export default function BoardPage() {
     }
   };
 
+  // Clicking a suggestion locates the note on the board instead of opening
+  // the editor: clear any filter hiding it, then scroll to and pulse the card.
   const handleOpenSuggestedNote = useCallback(
     (note: Note) => {
-      navigate(`/n/${note.id}`, { state: { from: boardUrl } });
+      setDoneView(false);
+      setQuery('');
+      if (selectedTags.length > 0) {
+        const next = new URLSearchParams(searchParams);
+        next.delete('tag');
+        next.delete('match');
+        setSearchParams(next, { replace: true });
+      }
+      highlightNote(note.id);
     },
-    [boardUrl, navigate],
+    [
+      highlightNote,
+      searchParams,
+      selectedTags,
+      setDoneView,
+      setQuery,
+      setSearchParams,
+    ],
   );
 
   const handlePrioritizeSuggestion = useCallback(
@@ -1281,7 +1303,7 @@ export default function BoardPage() {
             renderItem={(note) => (
               <NoteCard
                 note={note}
-                highlighted={note.id === createdNoteId}
+                highlighted={note.id === highlightedNoteId}
                 isTagSelected={(tag) => selectedTags.includes(tag)}
                 onOpen={(noteId) =>
                   navigate(`/n/${noteId}`, { state: { from: boardUrl } })

@@ -317,7 +317,7 @@ export default function BoardHighlights({
                     meta={reason}
                     text={text}
                     extra={topTag ? `Tag: ${topTag}` : undefined}
-                    footer="Click to open · use the icons to pin or dismiss"
+                    footer="Click to find it on the board · use the icons to pin or dismiss"
                   />
                 }
               >
@@ -331,7 +331,7 @@ export default function BoardHighlights({
                       onOpenSuggestion(note);
                     }
                   }}
-                  aria-label={`Open suggested note ${title}`}
+                  aria-label={`Find suggested note ${title} on the board`}
                   sx={{
                     ...cardSx,
                     width: '100%',
