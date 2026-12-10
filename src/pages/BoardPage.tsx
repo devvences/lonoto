@@ -540,9 +540,17 @@ export default function BoardPage() {
       ).find((element) => element.dataset.noteId === highlightedNoteId);
       if (!card) return false;
       scrolledHighlightRef.current = highlightedNoteId;
-      card.scrollIntoView({
+      // The header is sticky and its height changes between breakpoints, so
+      // measure it instead of relying on a fixed scroll margin. Align the
+      // start of the card just below it: a long note should open at its top.
+      const header = document.querySelector<HTMLElement>(
+        'header.MuiAppBar-root',
+      );
+      const headerHeight = header?.getBoundingClientRect().height ?? 96;
+      const top = window.scrollY + card.getBoundingClientRect().top;
+      window.scrollTo({
+        top: Math.max(0, top - headerHeight - 12),
         behavior: reducedMotion ? 'auto' : 'smooth',
-        block: 'center',
       });
       return true;
     };
