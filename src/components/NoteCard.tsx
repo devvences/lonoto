@@ -17,10 +17,10 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded';
 import PushPinOutlinedIcon from '@mui/icons-material/PushPinOutlined';
 import PushPinRoundedIcon from '@mui/icons-material/PushPinRounded';
-import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
+import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import DragIndicatorRoundedIcon from '@mui/icons-material/DragIndicatorRounded';
 import ScheduleRoundedIcon from '@mui/icons-material/ScheduleRounded';
-import TaskAltRoundedIcon from '@mui/icons-material/TaskAltRounded';
+import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import RestoreRoundedIcon from '@mui/icons-material/RestoreRounded';
 import RestaurantRoundedIcon from '@mui/icons-material/RestaurantRounded';
@@ -584,22 +584,6 @@ export default function NoteCard({
               },
             }}
           >
-            <Tooltip title="Edit note">
-              <IconButton
-                aria-label="Edit note"
-                onClick={() => onOpen(note.id)}
-                sx={{
-                  ...actionButtonSx,
-                  '&:hover': {
-                    color: 'primary.main',
-                    bgcolor: alpha(theme.palette.primary.main, 0.12),
-                  },
-                }}
-              >
-                <EditOutlinedIcon />
-              </IconButton>
-            </Tooltip>
-
             <Tooltip title="Copy content">
               <IconButton
                 aria-label="Copy note content"
@@ -616,19 +600,19 @@ export default function NoteCard({
               </IconButton>
             </Tooltip>
 
-            <Tooltip title="Delete note">
+            <Tooltip title="Edit note">
               <IconButton
-                aria-label="Delete note"
-                onClick={() => onDelete(note)}
+                aria-label="Edit note"
+                onClick={() => onOpen(note.id)}
                 sx={{
                   ...actionButtonSx,
                   '&:hover': {
-                    color: 'error.main',
-                    bgcolor: alpha(theme.palette.error.main, 0.12),
+                    color: 'primary.main',
+                    bgcolor: alpha(theme.palette.primary.main, 0.12),
                   },
                 }}
               >
-                <DeleteOutlineRoundedIcon />
+                <EditOutlinedIcon />
               </IconButton>
             </Tooltip>
 
@@ -655,8 +639,8 @@ export default function NoteCard({
             </Tooltip>
 
             {/* The done/seen action stays visible on every card; the other
-                actions only appear on hover. It sits last so it lines up with
-                the top-right corner while they are hidden. */}
+                actions only fade in on hover. Keeping their layout space
+                means this button never shifts under the pointer. */}
             <Tooltip title={doneLabel}>
               <IconButton
                 aria-label={doneLabel}
@@ -695,8 +679,24 @@ export default function NoteCard({
                 ) : movie ? (
                   <VisibilityOutlinedIcon />
                 ) : (
-                  <TaskAltRoundedIcon />
+                  <CheckRoundedIcon />
                 )}
+              </IconButton>
+            </Tooltip>
+
+            <Tooltip title="Delete note">
+              <IconButton
+                aria-label="Delete note"
+                onClick={() => onDelete(note)}
+                sx={{
+                  ...actionButtonSx,
+                  '&:hover': {
+                    color: 'error.main',
+                    bgcolor: alpha(theme.palette.error.main, 0.12),
+                  },
+                }}
+              >
+                <CloseRoundedIcon />
               </IconButton>
             </Tooltip>
           </Box>
