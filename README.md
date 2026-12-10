@@ -103,13 +103,15 @@ bottom, and a rich-text editor built on Lexical.
     before, and offers a reusable outline (headings plus checklist/numbered
     items) from a related note. Tags and related notes also follow the current
     weekday/time pattern. Nothing is inserted until you click.
-  - **For you on the board** shares one compact highlight row with *Coming up*.
-    Date cards lead; suggestion cards follow with a short “why now” reason such
-    as “Movie time · Friday evenings” or “Due again · not used in 5 weeks”.
-    Excerpts, tags and extra context live in tooltips so the board stays clear.
-    Open a suggestion to jump to and highlight its card on the board, pin it to
-    prioritize it, or dismiss it for a while. The suggestions stay quiet until
-    there are a couple of local signals to learn from.
+  - **For you on the board** shares one compact highlight area with *Coming
+    up*. Date cards lead; suggestion cards follow with a short “why now”
+    reason such as “Movie time · Friday evenings” or “Due again · not used in
+    5 weeks”. Suggestions wrap into two rows, and **More suggestions** reveals
+    another two rows instead of scrolling sideways. Excerpts, tags and extra
+    context live in tooltips so the board stays clear. Click a suggestion to
+    jump to and highlight its card on the board, pin it to prioritize it, or
+    dismiss it for a while. The suggestions stay quiet until there are a
+    couple of local signals to learn from.
   The model data is stored in IndexedDB and can be switched off or forgotten in
   Settings without touching your notes. No note text or learning data leaves the
   browser; there is no external AI service.

@@ -469,12 +469,13 @@ export default function BoardPage() {
     () =>
       learning
         ? rankBoardSuggestions(modelProfile, {
-            // Keep the compact row focused when date cards are also present.
-            limit: hasSoonReminders ? 3 : 5,
+            // Offer a comfortable pool; the strip reveals it two rows at a
+            // time instead of scrolling sideways.
+            limit: 12,
             excludeIds: upcomingNoteIds,
           })
         : [],
-    [learning, modelProfile, upcomingNoteIds, hasSoonReminders],
+    [learning, modelProfile, upcomingNoteIds],
   );
 
   useEffect(() => {

@@ -1,5 +1,7 @@
 import {
   Box,
+  Button,
+  Divider,
   IconButton,
   Tooltip,
   Typography,
@@ -10,7 +12,9 @@ import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
 import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
+import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
 import PushPinOutlinedIcon from '@mui/icons-material/PushPinOutlined';
+import { useEffect, useRef, useState } from 'react';
 import type { Note } from '../types';
 import type { BoardSuggestion } from '../lib/noteModel';
 import { isDateTag } from '../lib/calendar';
@@ -88,6 +92,32 @@ export default function BoardHighlights({
   const primary = theme.palette.primary.main;
   const accent = alpha(primary, 0.24);
 
+  // Suggestions wrap into a grid that shows two rows at a time. "More" adds
+  // another two rows instead of making the whole strip scroll sideways.
+  const suggestionGridRef = useRef<HTMLDivElement | null>(null);
+  const [columns, setColumns] = useState(1);
+  const [extraPages, setExtraPages] = useState(0);
+
+  useEffect(() => {
+    const grid = suggestionGridRef.current;
+    if (!grid) return;
+    const measure = () => {
+      const tracks = getComputedStyle(grid).gridTemplateColumns
+        .split(' ')
+        .filter(Boolean);
+      setColumns(Math.max(1, tracks.length));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(grid);
+    return () => observer.disconnect();
+  }, [suggestions.length]);
+
+  const rowsPerPage = 2;
+  const pageSize = Math.max(1, columns) * rowsPerPage;
+  const visibleSuggestions = suggestions.slice(0, pageSize * (1 + extraPages));
+  const remainingSuggestions = suggestions.length - visibleSuggestions.length;
+
   // A note with two dates in the window is still one card; keep its next one.
   const seen = new Set<string>();
   const soon = reminders
@@ -145,16 +175,16 @@ export default function BoardHighlights({
         )} 70%)`,
       }}
     >
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'stretch',
-          gap: 0.75,
-          overflowX: 'auto',
-          scrollbarWidth: 'thin',
-        }}
-      >
-        {soon.length > 0 ? (
+      {soon.length > 0 ? (
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'stretch',
+            gap: 0.75,
+            overflowX: 'auto',
+            scrollbarWidth: 'thin',
+          }}
+        >
           <Box
             component="button"
             type="button"
@@ -197,173 +227,73 @@ export default function BoardHighlights({
               />
             </Box>
           </Box>
-        ) : null}
 
-        {soon.map((reminder) => {
-          const title = reminder.note.title.trim() || 'Untitled note';
-          const text = excerpt(reminder.note, 120);
-          const today = reminder.dayOffset <= 0;
-          const accentColor = today
-            ? theme.palette.warning.main
-            : theme.palette.primary.main;
+          {soon.map((reminder) => {
+            const title = reminder.note.title.trim() || 'Untitled note';
+            const text = excerpt(reminder.note, 120);
+            const today = reminder.dayOffset <= 0;
+            const accentColor = today
+              ? theme.palette.warning.main
+              : theme.palette.primary.main;
 
-          return (
-            <Tooltip
-              key={reminder.note.id}
-              arrow
-              placement="top"
-              title={
-                <DetailTooltip
-                  title={title}
-                  meta={formatReminderWhen(reminder)}
-                  text={text}
-                  footer="Click to open"
-                />
-              }
-            >
-              <Box
-                component="button"
-                type="button"
-                onClick={() => onOpenNote(reminder.note.id)}
-                aria-label={`Open ${title}, ${formatReminderWhen(reminder)}`}
-                sx={{
-                  all: 'unset',
-                  ...cardSx,
-                  width: { xs: 170, sm: 188 },
-                  border: `1px solid ${alpha(accentColor, 0.3)}`,
-                  '&:hover': {
-                    borderColor: accentColor,
-                    boxShadow: `0 3px 10px ${alpha(accentColor, 0.16)}`,
-                  },
-                }}
-              >
-                <Box
-                  sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 0.5,
-                    minWidth: 0,
-                  }}
-                >
-                  <Box
-                    aria-hidden
-                    sx={{
-                      width: 6,
-                      height: 6,
-                      flex: '0 0 auto',
-                      borderRadius: '50%',
-                      bgcolor: accentColor,
-                    }}
-                  />
-                  <Typography
-                    variant="caption"
-                    sx={{
-                      color: accentColor,
-                      fontWeight: 700,
-                      lineHeight: 1.1,
-                    }}
-                    noWrap
-                  >
-                    {formatReminderWhen(reminder)}
-                  </Typography>
-                </Box>
-                <Typography
-                  variant="body2"
-                  sx={{ fontWeight: 700, lineHeight: 1.25, mt: 0.15 }}
-                  noWrap
-                >
-                  {title}
-                </Typography>
-              </Box>
-            </Tooltip>
-          );
-        })}
-
-        {soon.length > 0 && suggestions.length > 0 ? (
-          <Box
-            aria-hidden
-            sx={{
-              flex: '0 0 auto',
-              width: '1px',
-              bgcolor: 'divider',
-              mx: 0.25,
-              my: 0.5,
-            }}
-          />
-        ) : null}
-
-        {suggestions.map(({ note, reason }) => {
-          const title = note.title.trim() || 'Untitled note';
-          const text = excerpt(note, 120);
-          const topTag = note.tags.find(
-            (tag) => tag !== 'done' && !isDateTag(tag),
-          );
-
-          return (
-            <Box
-              key={note.id}
-              sx={{
-                position: 'relative',
-                flex: '0 0 auto',
-                width: { xs: 194, sm: 214 },
-              }}
-            >
+            return (
               <Tooltip
+                key={reminder.note.id}
                 arrow
                 placement="top"
                 title={
                   <DetailTooltip
                     title={title}
-                    meta={reason}
+                    meta={formatReminderWhen(reminder)}
                     text={text}
-                    extra={topTag ? `Tag: ${topTag}` : undefined}
-                    footer="Click to find it on the board · use the icons to pin or dismiss"
+                    footer="Click to open"
                   />
                 }
               >
                 <Box
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => onOpenSuggestion(note)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault();
-                      onOpenSuggestion(note);
-                    }
-                  }}
-                  aria-label={`Find suggested note ${title} on the board`}
+                  component="button"
+                  type="button"
+                  onClick={() => onOpenNote(reminder.note.id)}
+                  aria-label={`Open ${title}, ${formatReminderWhen(reminder)}`}
                   sx={{
+                    all: 'unset',
                     ...cardSx,
-                    width: '100%',
-                    pr: 5,
-                    '&:hover .suggestion-actions': { opacity: 1 },
+                    width: { xs: 170, sm: 188 },
+                    border: `1px solid ${alpha(accentColor, 0.3)}`,
+                    '&:hover': {
+                      borderColor: accentColor,
+                      boxShadow: `0 3px 10px ${alpha(accentColor, 0.16)}`,
+                    },
                   }}
                 >
                   <Box
                     sx={{
                       display: 'flex',
                       alignItems: 'center',
-                      gap: 0.4,
+                      gap: 0.5,
                       minWidth: 0,
                     }}
                   >
-                    <AutoAwesomeOutlinedIcon
+                    <Box
+                      aria-hidden
                       sx={{
-                        fontSize: 12,
-                        color: 'primary.main',
+                        width: 6,
+                        height: 6,
                         flex: '0 0 auto',
+                        borderRadius: '50%',
+                        bgcolor: accentColor,
                       }}
                     />
                     <Typography
                       variant="caption"
                       sx={{
-                        color: 'primary.main',
+                        color: accentColor,
                         fontWeight: 700,
                         lineHeight: 1.1,
                       }}
                       noWrap
                     >
-                      {reason}
+                      {formatReminderWhen(reminder)}
                     </Typography>
                   </Box>
                   <Typography
@@ -375,52 +305,175 @@ export default function BoardHighlights({
                   </Typography>
                 </Box>
               </Tooltip>
-              <Box
-                className="suggestion-actions"
+            );
+          })}
+        </Box>
+      ) : null}
+
+      {soon.length > 0 && suggestions.length > 0 ? (
+        <Divider sx={{ my: 1, borderColor: alpha(primary, 0.14) }} />
+      ) : null}
+
+      {suggestions.length > 0 ? (
+        <Box>
+          <Box
+            ref={suggestionGridRef}
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(188px, 1fr))',
+              gap: 0.75,
+              alignItems: 'stretch',
+            }}
+          >
+            {visibleSuggestions.map(({ note, reason }) => {
+              const title = note.title.trim() || 'Untitled note';
+              const text = excerpt(note, 120);
+              const topTag = note.tags.find(
+                (tag) => tag !== 'done' && !isDateTag(tag),
+              );
+
+              return (
+                <Box
+                  key={note.id}
+                  sx={{
+                    position: 'relative',
+                    display: 'flex',
+                    minWidth: 0,
+                  }}
+                >
+                  <Tooltip
+                    arrow
+                    placement="top"
+                    title={
+                      <DetailTooltip
+                        title={title}
+                        meta={reason}
+                        text={text}
+                        extra={topTag ? `Tag: ${topTag}` : undefined}
+                        footer="Click to find it on the board · use the icons to pin or dismiss"
+                      />
+                    }
+                  >
+                    <Box
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => onOpenSuggestion(note)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault();
+                          onOpenSuggestion(note);
+                        }
+                      }}
+                      aria-label={`Find suggested note ${title} on the board`}
+                      sx={{
+                        ...cardSx,
+                        width: '100%',
+                        pr: 5,
+                        '&:hover .suggestion-actions': { opacity: 1 },
+                      }}
+                    >
+                      <Box
+                        sx={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 0.4,
+                          minWidth: 0,
+                        }}
+                      >
+                        <AutoAwesomeOutlinedIcon
+                          sx={{
+                            fontSize: 12,
+                            color: 'primary.main',
+                            flex: '0 0 auto',
+                          }}
+                        />
+                        <Typography
+                          variant="caption"
+                          sx={{
+                            color: 'primary.main',
+                            fontWeight: 700,
+                            lineHeight: 1.1,
+                          }}
+                          noWrap
+                        >
+                          {reason}
+                        </Typography>
+                      </Box>
+                      <Typography
+                        variant="body2"
+                        sx={{ fontWeight: 700, lineHeight: 1.25, mt: 0.15 }}
+                        noWrap
+                      >
+                        {title}
+                      </Typography>
+                    </Box>
+                  </Tooltip>
+                  <Box
+                    className="suggestion-actions"
+                    sx={{
+                      position: 'absolute',
+                      top: '50%',
+                      right: 4,
+                      transform: 'translateY(-50%)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      opacity: 0.55,
+                      transition: 'opacity 120ms ease',
+                    }}
+                  >
+                    <Tooltip title="Prioritize: pin to the top of the board" arrow>
+                      <IconButton
+                        size="small"
+                        aria-label={`Prioritize ${title}`}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onPrioritize(note);
+                        }}
+                        sx={{ width: 20, height: 20 }}
+                      >
+                        <PushPinOutlinedIcon
+                          sx={{ fontSize: 13, transform: 'rotate(35deg)' }}
+                        />
+                      </IconButton>
+                    </Tooltip>
+                    <Tooltip title="Not useful right now" arrow>
+                      <IconButton
+                        size="small"
+                        aria-label={`Dismiss ${title}`}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onDismiss(note);
+                        }}
+                        sx={{ width: 20, height: 20 }}
+                      >
+                        <CloseRoundedIcon sx={{ fontSize: 13 }} />
+                      </IconButton>
+                    </Tooltip>
+                  </Box>
+                </Box>
+              );
+            })}
+          </Box>
+
+          {remainingSuggestions > 0 ? (
+            <Box sx={{ display: 'flex', justifyContent: 'center', mt: 0.75 }}>
+              <Button
+                size="small"
+                onClick={() => setExtraPages((value) => value + 1)}
+                endIcon={<ExpandMoreRoundedIcon />}
+                aria-label={`Load more suggestions, ${remainingSuggestions} remaining`}
                 sx={{
-                  position: 'absolute',
-                  top: '50%',
-                  right: 4,
-                  transform: 'translateY(-50%)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  opacity: 0.55,
-                  transition: 'opacity 120ms ease',
+                  textTransform: 'none',
+                  color: 'text.secondary',
+                  fontSize: 12.5,
                 }}
               >
-                <Tooltip title="Prioritize: pin to the top of the board" arrow>
-                  <IconButton
-                    size="small"
-                    aria-label={`Prioritize ${title}`}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onPrioritize(note);
-                    }}
-                    sx={{ width: 20, height: 20 }}
-                  >
-                    <PushPinOutlinedIcon
-                      sx={{ fontSize: 13, transform: 'rotate(35deg)' }}
-                    />
-                  </IconButton>
-                </Tooltip>
-                <Tooltip title="Not useful right now" arrow>
-                  <IconButton
-                    size="small"
-                    aria-label={`Dismiss ${title}`}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onDismiss(note);
-                    }}
-                    sx={{ width: 20, height: 20 }}
-                  >
-                    <CloseRoundedIcon sx={{ fontSize: 13 }} />
-                  </IconButton>
-                </Tooltip>
-              </Box>
+                More suggestions
+              </Button>
             </Box>
-          );
-        })}
-      </Box>
+          ) : null}
+        </Box>
+      ) : null}
     </Box>
   );
 }
