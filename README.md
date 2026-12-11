@@ -50,7 +50,10 @@ bottom, and a rich-text editor built on Lexical.
   calendar button in the header opens a month view; each day shows its
   dated notes as chips with times, and clicking a day lists everything on it,
   lets you open a note, or start a new note already tagged with that day. Done
-  notes stay visible on the calendar with a check mark. Notes opened from the
+  notes stay visible on the calendar with a check mark. Weekends are shaded in
+  blue, and public holidays are labelled in amber for the browser's region
+  (US, UK, Canada or Australia, with US as the fallback); holiday dates are
+  computed locally with no network request. Notes opened from the
   calendar return there when you go back or save. A note with no title or body
   is discarded instead of being saved, so opening a day and changing your mind
   does not leave a blank card behind.
