@@ -115,7 +115,9 @@ bottom, and a rich-text editor built on Lexical.
     another two rows instead of scrolling sideways. Excerpts, tags and extra
     context live in tooltips so the board stays clear. Click a suggestion to
     jump to and highlight its card on the board, pin it to prioritize it, or
-    dismiss it for a while. The suggestions stay quiet until there are a
+    dismiss it for a while. Jumps always land at the top of the note, even
+    when images finish loading above it, and a floating arrow button returns
+    to the top of a long board. The suggestions stay quiet until there are a
     couple of local signals to learn from.
   The model data is stored in IndexedDB and can be switched off or forgotten in
   Settings without touching your notes. No note text or learning data leaves the

@@ -3,13 +3,17 @@ import {
   alpha,
   Box,
   Button,
+  Fab,
   Skeleton,
   Snackbar,
   Stack,
+  Tooltip,
   Typography,
   useTheme,
+  Zoom,
 } from '@mui/material';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
+import ArrowUpwardRoundedIcon from '@mui/icons-material/ArrowUpwardRounded';
 import StickyNote2OutlinedIcon from '@mui/icons-material/StickyNote2Outlined';
 import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
 import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
@@ -80,6 +84,7 @@ import {
 } from '../lib/paste';
 import { domainOf, normalizeUrl } from '../lib/url';
 import { ensureLinkPreview, needsLinkPreview } from '../lib/linkPreview';
+import { scrollElementToStart } from '../lib/scroll';
 import Header from '../components/Header';
 import MasonryGrid from '../components/MasonryGrid';
 import TagDock from '../components/TagDock';
@@ -163,9 +168,30 @@ export default function BoardPage() {
   );
   const highlightTimerRef = useRef<number | null>(null);
   const scrolledHighlightRef = useRef<string | null>(null);
+  // Bumping a nonce lets a repeated request for the same note (clicking the
+  // same suggestion again) re-run the scroll effect.
+  const [highlightNonce, setHighlightNonce] = useState(0);
+  // The "back to top" button only matters once the board is meaningfully
+  // scrolled, so it hides on the first screenful.
+  const [showBackToTop, setShowBackToTop] = useState(false);
+
+  useEffect(() => {
+    const update = () => {
+      const threshold = Math.max(480, window.innerHeight * 0.75);
+      setShowBackToTop(window.scrollY > threshold);
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, []);
 
   const highlightNote = useCallback((id: string) => {
     setHighlightedNoteId(id);
+    setHighlightNonce((value) => value + 1);
     scrolledHighlightRef.current = null;
     if (highlightTimerRef.current !== null) {
       window.clearTimeout(highlightTimerRef.current);
@@ -523,39 +549,35 @@ export default function BoardPage() {
   // often mounted a few frames after the paste handler sets the id, so watch
   // the board for the card instead of relying on a single effect pass.
   useEffect(() => {
-    if (
-      !highlightedNoteId ||
-      scrolledHighlightRef.current === highlightedNoteId
-    ) {
-      return;
-    }
+    if (!highlightedNoteId) return;
+    const highlightKey = `${highlightedNoteId}:${highlightNonce}`;
+    if (scrolledHighlightRef.current === highlightKey) return;
     const reducedMotion = window.matchMedia(
       '(prefers-reduced-motion: reduce)',
     ).matches;
 
+    let cancelScroll: (() => void) | null = null;
+
     const scrollToCard = () => {
-      if (scrolledHighlightRef.current === highlightedNoteId) return true;
+      if (scrolledHighlightRef.current === highlightKey) return true;
       const card = Array.from(
         document.querySelectorAll<HTMLElement>('.note-card[data-note-id]'),
       ).find((element) => element.dataset.noteId === highlightedNoteId);
       if (!card) return false;
-      scrolledHighlightRef.current = highlightedNoteId;
+      scrolledHighlightRef.current = highlightKey;
       // The header is sticky and its height changes between breakpoints, so
       // measure it instead of relying on a fixed scroll margin. Align the
       // start of the card just below it: a long note should open at its top.
-      const header = document.querySelector<HTMLElement>(
-        'header.MuiAppBar-root',
-      );
-      const headerHeight = header?.getBoundingClientRect().height ?? 96;
-      const top = window.scrollY + card.getBoundingClientRect().top;
-      window.scrollTo({
-        top: Math.max(0, top - headerHeight - 12),
-        behavior: reducedMotion ? 'auto' : 'smooth',
-      });
+      // The helper keeps tracking the card while images and masonry finish
+      // laying out, so a late height change cannot leave us at a stale spot.
+      cancelScroll?.();
+      cancelScroll = scrollElementToStart(card, { reducedMotion });
       return true;
     };
 
-    if (scrollToCard()) return;
+    if (scrollToCard()) {
+      return () => cancelScroll?.();
+    }
 
     const observer = new MutationObserver(() => {
       if (scrollToCard()) observer.disconnect();
@@ -565,8 +587,9 @@ export default function BoardPage() {
     return () => {
       observer.disconnect();
       window.clearTimeout(timeout);
+      cancelScroll?.();
     };
-  }, [highlightedNoteId]);
+  }, [highlightNonce, highlightedNoteId]);
 
   // The board is "whole" while no Done view, search or tag filter narrows it.
   const boardUnfiltered =
@@ -817,6 +840,16 @@ export default function BoardPage() {
 
   // Clicking a suggestion locates the note on the board instead of opening
   // the editor: clear any filter hiding it, then scroll to and pulse the card.
+  const handleBackToTop = useCallback(() => {
+    const reducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
+    window.scrollTo({
+      top: 0,
+      behavior: reducedMotion ? 'auto' : 'smooth',
+    });
+  }, []);
+
   const handleOpenSuggestedNote = useCallback(
     (note: Note) => {
       setDoneView(false);
@@ -1413,6 +1446,33 @@ export default function BoardPage() {
         destructive
         onConfirm={() => void handleDelete()}
       />
+
+      <Zoom in={showBackToTop} unmountOnExit>
+        <Tooltip title="Back to top" placement="left">
+          <Fab
+            size="medium"
+            aria-label="Back to top"
+            onClick={handleBackToTop}
+            sx={{
+              position: 'fixed',
+              right: { xs: 16, sm: 24 },
+              // Float above the fixed tag dock, including iOS safe areas.
+              bottom: 'calc(env(safe-area-inset-bottom) + 88px)',
+              // Sit just above the tag dock at rest, but let an expanded tag
+              // panel paint over the button instead of covering the tags.
+              zIndex: theme.zIndex.appBar - 1,
+              color: 'text.primary',
+              bgcolor: alpha(theme.palette.background.paper, 0.94),
+              border: `1px solid ${theme.palette.divider}`,
+              backdropFilter: 'blur(14px)',
+              boxShadow: 6,
+              '&:hover': { bgcolor: 'background.paper' },
+            }}
+          >
+            <ArrowUpwardRoundedIcon />
+          </Fab>
+        </Tooltip>
+      </Zoom>
 
       <Snackbar
         open={toast.open}
