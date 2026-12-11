@@ -24,7 +24,7 @@ import { excerpt } from '../lib/text';
 interface BoardHighlightsProps {
   reminders: DateReminder[];
   suggestions: BoardSuggestion[];
-  onOpenNote: (id: string) => void;
+  onLocateNote: (id: string) => void;
   onOpenAllReminders: () => void;
   onOpenSuggestion: (note: Note) => void;
   onPrioritize: (note: Note) => void;
@@ -82,7 +82,7 @@ function DetailTooltip({
 export default function BoardHighlights({
   reminders,
   suggestions,
-  onOpenNote,
+  onLocateNote,
   onOpenAllReminders,
   onOpenSuggestion,
   onPrioritize,
@@ -246,15 +246,15 @@ export default function BoardHighlights({
                     title={title}
                     meta={formatReminderWhen(reminder)}
                     text={text}
-                    footer="Click to open"
+                    footer="Click to find it on the board"
                   />
                 }
               >
                 <Box
                   component="button"
                   type="button"
-                  onClick={() => onOpenNote(reminder.note.id)}
-                  aria-label={`Open ${title}, ${formatReminderWhen(reminder)}`}
+                  onClick={() => onLocateNote(reminder.note.id)}
+                  aria-label={`Find ${title} on the board, ${formatReminderWhen(reminder)}`}
                   sx={{
                     all: 'unset',
                     ...cardSx,

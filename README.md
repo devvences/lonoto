@@ -85,7 +85,8 @@ bottom, and a rich-text editor built on Lexical.
   ahead, grouped into today, tomorrow, the next seven days, and later, and shows
   a count for the next seven days. Notes happening today or tomorrow also appear
   in a **Coming up** strip above the board, and their date chips are highlighted
-  on the cards. Open any entry to edit that note. With browser reminders on, a
+  on the cards. Clicking a card in the strip jumps to the note on the board;
+  open it from there to edit. With browser reminders on, a
   notification arrives the evening before, the morning of, and 30 minutes
   before a timed note, while the app is open. Once a dated note's date has fully
   passed it moves to Done on its own. Notes written about a date that had

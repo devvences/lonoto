@@ -838,8 +838,9 @@ export default function BoardPage() {
     }
   };
 
-  // Clicking a suggestion locates the note on the board instead of opening
-  // the editor: clear any filter hiding it, then scroll to and pulse the card.
+  // Clicking a coming-up card or a suggestion locates the note on the board
+  // instead of opening the editor: clear any filter hiding it, then scroll to
+  // and pulse the card.
   const handleBackToTop = useCallback(() => {
     const reducedMotion = window.matchMedia(
       '(prefers-reduced-motion: reduce)',
@@ -850,8 +851,8 @@ export default function BoardPage() {
     });
   }, []);
 
-  const handleOpenSuggestedNote = useCallback(
-    (note: Note) => {
+  const locateNote = useCallback(
+    (id: string) => {
       setDoneView(false);
       setQuery('');
       if (selectedTags.length > 0) {
@@ -860,7 +861,7 @@ export default function BoardPage() {
         next.delete('match');
         setSearchParams(next, { replace: true });
       }
-      highlightNote(note.id);
+      highlightNote(id);
     },
     [
       highlightNote,
@@ -870,6 +871,11 @@ export default function BoardPage() {
       setQuery,
       setSearchParams,
     ],
+  );
+
+  const handleOpenSuggestedNote = useCallback(
+    (note: Note) => locateNote(note.id),
+    [locateNote],
   );
 
   const handlePrioritizeSuggestion = useCallback(
@@ -1166,7 +1172,7 @@ export default function BoardPage() {
           <BoardHighlights
             reminders={upcomingReminders}
             suggestions={boardSuggestions}
-            onOpenNote={(id) => navigate(`/n/${id}`)}
+            onLocateNote={locateNote}
             onOpenAllReminders={() => setRemindersOpen(true)}
             onOpenSuggestion={handleOpenSuggestedNote}
             onPrioritize={(note) => void handlePrioritizeSuggestion(note)}
