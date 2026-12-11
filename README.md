@@ -91,9 +91,11 @@ bottom, and a rich-text editor built on Lexical.
   on the cards. Clicking a card in the strip jumps to the note on the board;
   open it from there to edit. With browser reminders on, a
   notification arrives the evening before, the morning of, and 30 minutes
-  before a timed note, while the app is open. Once a dated note's date has fully
-  passed it moves to Done on its own. Notes written about a date that had
-  already passed are left alone.
+  before a timed note, while the app is open. When a timed note reaches its
+  date and time it is not completed immediately: you get another notification
+  plus an in-app “Mark it as done?” prompt with **Mark done** and **Later**
+  actions. The note is only moved to Done automatically at the start of the
+  next day. Notes written about a date that had already passed are left alone.
 - **On-device suggestions** — a tiny local model learns from the notes you
   write and the notes you open or edit most. It turns every note into a TF-IDF
   vector, blends in tag affinities and a recency-weighted “recent interests”

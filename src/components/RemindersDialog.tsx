@@ -349,8 +349,9 @@ export default function RemindersDialog({
             sx={{ fontSize: 18, color: 'text.secondary', mt: '1px' }}
           />
           <Typography variant="caption" color="text.secondary">
-            Dated notes are moved to Done automatically once their date has
-            passed. Notes you write about a date that already passed stay on the
+            When a timed note reaches its date and time you get a reminder and
+            a “Mark done” prompt; it is moved to Done automatically the next
+            day. Notes you write about a date that already passed stay on the
             board.
           </Typography>
         </Box>

@@ -28,6 +28,11 @@ export interface DateReminder {
   start: number;
   /** Instant after which the entry has passed. */
   end: number;
+  /**
+   * Start of the local day after the entry's last day. The note is kept in
+   * "Coming up" until then and only auto-completes from this instant.
+   */
+  dayEnd: number;
   allDay: boolean;
   /** Local calendar-day distance from today: 0 = today, 1 = tomorrow, … */
   dayOffset: number;
@@ -110,9 +115,10 @@ function dateTags(note: Note): DateTagInfo[] {
 }
 
 /**
- * Next occurrence of every note that has a date still ahead of `now`, one entry
- * per note. Notes in Done, empty notes, and notes whose dates all passed are
- * left out.
+ * Next occurrence of every note that has a date on or after today, one entry
+ * per note. Notes in Done, empty notes, and notes whose last dated day has
+ * passed are left out. A timed note whose time has passed stays listed until
+ * the end of its day so it can be marked done.
  */
 export function collectUpcomingReminders(
   notes: readonly Note[],
@@ -128,12 +134,17 @@ export function collectUpcomingReminders(
     let best: DateReminder | null = null;
     for (const info of dateTags(note)) {
       const window = dateTagWindow(info);
-      if (window.end <= now) continue;
+      // Keep an entry listed through the whole of its last day. A timed note
+      // therefore stays visible after its start time and is only completed the
+      // next day, when the user has had a chance to mark it done themselves.
+      const dayEnd = endOfLocalDay(info.endDate ?? info.date);
+      if (dayEnd <= now) continue;
       const candidate: DateReminder = {
         note,
         info,
         start: window.start,
         end: window.end,
+        dayEnd,
         allDay: window.allDay,
         dayOffset: localDayNumber(window.start) - localDayNumber(now),
       };
@@ -183,13 +194,16 @@ export function formatReminderWhen(
   const time = reminder.allDay ? '' : formatTimeLabel(start);
   if (!time) return day;
 
-  // A timed entry that already started but has not ended yet reads better as
-  // "Now" than as a time in the past.
-  if (reminder.start < now && reminder.end > now) return `${day}, now`;
+  // A timed entry that has already started is waiting to be marked done.
+  if (reminder.start <= now) return `${day}, now`;
   return `${day}, ${time}`;
 }
 
-export type ReminderNotificationKind = 'day-before' | 'morning' | 'soon';
+export type ReminderNotificationKind =
+  | 'day-before'
+  | 'morning'
+  | 'soon'
+  | 'due';
 
 export interface ReminderNotification {
   reminder: DateReminder;
@@ -217,10 +231,11 @@ function atLocalTime(day: Date, hours: number, minutes = 0): number {
 
 /**
  * Notifications that should be shown now: the evening before, the morning of,
- * and (for timed notes) half an hour before the start. Each moment stays
- * relevant for a while so opening the app later in the day still surfaces it,
- * and `note.createdAt` keeps a newly created note from firing a notification
- * for a moment that had already passed.
+ * half an hour before the start, and once a timed note is due (asking whether
+ * to mark it done). Each moment stays relevant for a while so opening the app
+ * later in the day still surfaces it, and `note.createdAt` keeps a newly
+ * created note from firing a notification for a moment that had already
+ * passed.
  */
 export function collectReminderNotifications(
   reminders: readonly DateReminder[],
@@ -252,7 +267,13 @@ export function collectReminderNotifications(
           ? `Tomorrow: ${noteTitle}`
           : kind === 'morning'
             ? `Today: ${noteTitle}`
-            : `${noteTitle} starts soon`;
+            : kind === 'due'
+              ? `${noteTitle} is due now`
+              : `${noteTitle} starts soon`;
+      const body =
+        kind === 'due'
+          ? `Mark it as done, or it will be done automatically tomorrow. ${detail}`.trim()
+          : detail || `${noteTitle} is coming up.`;
       result.push({
         reminder,
         kind,
@@ -260,7 +281,7 @@ export function collectReminderNotifications(
         until,
         key: `${reminderKey(reminder)}|${kind}`,
         title,
-        body: detail || `${noteTitle} is coming up.`,
+        body,
       });
     };
 
@@ -306,6 +327,17 @@ export function collectReminderNotifications(
       if (now >= soonAt && now < reminder.start && createdAt <= soonAt) {
         push('soon', soonAt, reminder.start);
       }
+
+      // The event has started. Ask the user whether it is done instead of
+      // completing it immediately; the note auto-completes the next day.
+      if (
+        now >= reminder.start &&
+        now < reminder.dayEnd &&
+        localDayNumber(reminder.start) === localDayNumber(now) &&
+        createdAt <= reminder.start
+      ) {
+        push('due', reminder.start, reminder.dayEnd);
+      }
     }
   }
 
@@ -313,21 +345,31 @@ export function collectReminderNotifications(
 }
 
 /**
- * True when every date tag on the note has passed. The `updatedAt` guard keeps
- * notes written about a past date (a diary entry, or a day picked in the
- * calendar) on the board instead of completing them the moment they are made.
+ * First instant a dated note may move to Done: the start of the day after its
+ * last dated day. Timed notes therefore stay on the board for the rest of
+ * their day, even after the time has passed.
+ */
+export function datedNoteAutoDoneAt(note: Note): number | null {
+  const infos = dateTags(note);
+  if (infos.length === 0) return null;
+  return Math.max(
+    ...infos.map((info) => endOfLocalDay(info.endDate ?? info.date)),
+  );
+}
+
+/**
+ * True once the day after the note's last dated day has begun. The `updatedAt`
+ * guard keeps notes written about a past date (a diary entry, or a day picked
+ * in the calendar) on the board instead of completing them the moment they are
+ * made.
  */
 export function shouldAutoCompleteDatedNote(note: Note, now = Date.now()): boolean {
   if (note.tags.some(isDoneTag) || isBlankNote(note) || isContentlessNote(note)) {
     return false;
   }
-  const infos = dateTags(note);
-  if (infos.length === 0) return false;
-
-  const windows = infos.map(dateTagWindow);
-  const latestEnd = Math.max(...windows.map((window) => window.end));
-  if (latestEnd > now) return false;
-  return note.updatedAt <= latestEnd;
+  const autoDoneAt = datedNoteAutoDoneAt(note);
+  if (autoDoneAt === null || autoDoneAt > now) return false;
+  return note.updatedAt <= autoDoneAt;
 }
 
 let sweepInFlight: Promise<Note[]> | null = null;
@@ -365,6 +407,95 @@ export function autoCompleteDatedNotes(options: {
     sweepInFlight = null;
   });
   return sweepInFlight;
+}
+
+/** Mark a note as done from a due reminder without changing its saved text. */
+export async function markDatedNoteDone(noteId: string): Promise<void> {
+  const note = await db.notes.get(noteId);
+  if (!note) return;
+  await db.notes.update(noteId, { tags: setDoneTag(note.tags, true) });
+}
+
+const DUE_PROMPT_STORAGE_KEY = 'lonoto:reminders:due-prompts';
+
+export interface DueNotePrompt {
+  note: Note;
+  reminder: DateReminder;
+  title: string;
+  key: string;
+}
+
+function readDuePrompts(): NotifiedMap {
+  try {
+    const raw = localStorage.getItem(DUE_PROMPT_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object') return {};
+    const map: NotifiedMap = {};
+    for (const [key, value] of Object.entries(
+      parsed as Record<string, unknown>,
+    )) {
+      if (typeof value === 'number' && Number.isFinite(value)) map[key] = value;
+    }
+    return map;
+  } catch {
+    return {};
+  }
+}
+
+function writeDuePrompts(map: NotifiedMap): void {
+  const cutoff = Date.now() - 7 * DAY_MS;
+  const trimmed: NotifiedMap = {};
+  for (const [key, value] of Object.entries(map)) {
+    if (value >= cutoff) trimmed[key] = value;
+  }
+  try {
+    localStorage.setItem(DUE_PROMPT_STORAGE_KEY, JSON.stringify(trimmed));
+  } catch {
+    // private mode or quota; the prompt may repeat, which is harmless
+  }
+}
+
+/**
+ * Timed notes that have started today and not been marked done yet. The caller
+ * shows one prompt with a "Mark done" action; `markDueNotePromptSeen` keeps the
+ * same note from being offered again on the same day.
+ */
+export function collectDueNotePrompts(
+  notes: readonly Note[],
+  options: { now?: number; excludeIds?: ReadonlySet<string> } = {},
+): DueNotePrompt[] {
+  const now = options.now ?? Date.now();
+  const prompted = readDuePrompts();
+  const prompts: DueNotePrompt[] = [];
+
+  for (const reminder of collectUpcomingReminders(notes, now)) {
+    // All-day notes have no moment to ask about; they simply complete the
+    // next day.
+    if (reminder.allDay) continue;
+    if (options.excludeIds?.has(reminder.note.id)) continue;
+    if (reminder.start > now || reminder.dayEnd <= now) continue;
+    if (localDayNumber(reminder.start) !== localDayNumber(now)) continue;
+    if (reminder.note.createdAt > reminder.start) continue;
+
+    const key = `${reminderKey(reminder)}|due-prompt`;
+    if (prompted[key]) continue;
+
+    prompts.push({
+      note: reminder.note,
+      reminder,
+      title: reminder.note.title.trim() || 'Untitled note',
+      key,
+    });
+  }
+
+  return prompts;
+}
+
+export function markDueNotePromptSeen(key: string): void {
+  const prompted = readDuePrompts();
+  prompted[key] = Date.now();
+  writeDuePrompts(prompted);
 }
 
 interface NotifiedMap {
@@ -509,9 +640,9 @@ async function showNotification(
 
 /**
  * Show browser notifications for the reminders that are due: the evening
- * before, the morning of, and 30 minutes before a timed note. Only runs while
- * the app is open, which is the only reliable option without a push server.
- * Each note/tag/kind is announced once.
+ * before, the morning of, 30 minutes before a timed note, and when a timed note
+ * reaches its time. Only runs while the app is open, which is the only reliable
+ * option without a push server. Each note/tag/kind is announced once.
  */
 export async function notifyUpcomingReminders(
   now = Date.now(),

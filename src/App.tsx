@@ -1,13 +1,18 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Box, Button, CircularProgress, Snackbar } from '@mui/material';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import BoardPage from './pages/BoardPage';
+import { db } from './db/db';
 import { reloadFromNetwork } from './lib/pwa';
 import { consumeShareTarget, importSharedContent } from './lib/shareTarget';
 import {
   autoCompleteDatedNotes,
+  collectDueNotePrompts,
+  markDatedNoteDone,
+  markDueNotePromptSeen,
   notifyUpcomingReminders,
+  type DueNotePrompt,
 } from './lib/reminders';
 
 const EditorPage = lazy(() => import('./pages/EditorPage'));
@@ -185,13 +190,15 @@ function ShareTargetStatus() {
 }
 
 /**
- * Watches dated notes while the app is open: notes whose date has fully passed
- * move to Done, and timed notes get a browser reminder shortly before they
- * start. The note currently open in the editor is skipped so its pending save
- * cannot race with the sweep.
+ * Watches dated notes while the app is open: timed notes get a browser
+ * reminder when they start plus an in-app "Mark done?" prompt, and notes
+ * auto-complete on the day after their last dated day. The note currently open
+ * in the editor is skipped so its pending save cannot race with the sweep.
  */
 function DatedNoteWatcher() {
   const [toast, setToast] = useState<string | null>(null);
+  const [duePrompt, setDuePrompt] = useState<DueNotePrompt | null>(null);
+  const duePromptRef = useRef<DueNotePrompt | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -201,11 +208,15 @@ function DatedNoteWatcher() {
       if (busy) return;
       busy = true;
       try {
+        const now = Date.now();
         const excluded = new Set<string>();
         const match = /^#\/n\/([^/?#]+)/.exec(window.location.hash);
         if (match) excluded.add(decodeURIComponent(match[1]));
 
-        const completed = await autoCompleteDatedNotes({ excludeIds: excluded });
+        const completed = await autoCompleteDatedNotes({
+          excludeIds: excluded,
+          now,
+        });
         if (active && completed.length > 0) {
           const first = completed[0];
           setToast(
@@ -214,7 +225,20 @@ function DatedNoteWatcher() {
               : `${completed.length} dated notes were moved to Done.`,
           );
         }
-        await notifyUpcomingReminders();
+        await notifyUpcomingReminders(now);
+
+        // Ask before completing a timed note. The prompt is shown once per
+        // note/day; the note still auto-completes the next day.
+        const prompts = collectDueNotePrompts(await db.notes.toArray(), {
+          now,
+          excludeIds: excluded,
+        });
+        if (active && !duePromptRef.current && prompts.length > 0) {
+          const next = prompts[0];
+          markDueNotePromptSeen(next.key);
+          duePromptRef.current = next;
+          setDuePrompt(next);
+        }
       } catch (error) {
         console.error('Could not check dated notes', error);
       } finally {
@@ -237,23 +261,74 @@ function DatedNoteWatcher() {
     };
   }, []);
 
+  const closeDuePrompt = useCallback(() => {
+    duePromptRef.current = null;
+    setDuePrompt(null);
+  }, []);
+
+  const handleDueDone = useCallback(async () => {
+    const prompt = duePromptRef.current;
+    if (!prompt) return;
+    try {
+      await markDatedNoteDone(prompt.note.id);
+      closeDuePrompt();
+      setToast(`“${prompt.title}” was moved to Done.`);
+    } catch (error) {
+      console.error('Could not mark the note as done', error);
+      setToast('Could not update that note.');
+    }
+  }, [closeDuePrompt]);
+
   return (
-    <Snackbar
-      open={Boolean(toast)}
-      autoHideDuration={6000}
-      onClose={() => setToast(null)}
-      anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      sx={{ mb: 7 }}
-    >
-      <Alert
-        severity="info"
-        variant="filled"
-        onClose={() => setToast(null)}
-        sx={{ borderRadius: 2 }}
+    <>
+      <Snackbar
+        open={Boolean(duePrompt)}
+        autoHideDuration={15000}
+        onClose={closeDuePrompt}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        sx={{ mb: 7 }}
       >
-        {toast}
-      </Alert>
-    </Snackbar>
+        <Alert
+          severity="warning"
+          variant="filled"
+          onClose={closeDuePrompt}
+          action={
+            <>
+              <Button
+                color="inherit"
+                size="small"
+                onClick={() => void handleDueDone()}
+              >
+                Mark done
+              </Button>
+              <Button color="inherit" size="small" onClick={closeDuePrompt}>
+                Later
+              </Button>
+            </>
+          }
+          sx={{ borderRadius: 2 }}
+        >
+          {duePrompt ? `“${duePrompt.title}” is due. Mark it as done?` : ''}
+        </Alert>
+      </Snackbar>
+
+      <Snackbar
+        open={Boolean(toast)}
+        autoHideDuration={6000}
+        onClose={() => setToast(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        sx={{ mb: 7 }}
+      >
+        <Alert
+          severity="info"
+          variant="filled"
+          onClose={() => setToast(null)}
+          sx={{ borderRadius: 2 }}
+        >
+          {toast}
+        </Alert>
+      </Snackbar>
+    </>
   );
 }
 
