@@ -153,6 +153,13 @@ function ShareTargetStatus() {
             : 'Note created from the shared content.',
           severity: 'success',
         });
+        if (note.tags.includes('link')) {
+          window.dispatchEvent(
+            new CustomEvent('lonoto:link-preview', {
+              detail: { noteId: note.id },
+            }),
+          );
+        }
         window.scrollTo({ top: 0, behavior: 'smooth' });
       })
       .catch((error) => {

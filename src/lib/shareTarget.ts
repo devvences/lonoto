@@ -1,6 +1,5 @@
 import type { Note } from '../types';
 import { createNote } from '../db/db';
-import { ensureLinkPreview } from './linkPreview';
 import { buildLinkNote, buildTextNote } from './paste';
 import { domainOf, normalizeUrl } from './url';
 
@@ -68,25 +67,25 @@ function sharedLink(shared: SharedContent): string | null {
 
 /**
  * Creates a note from content sent by another app through the share sheet.
- * Links become normal `link` notes and are enriched in the background; other
- * content becomes a text note.
+ * Links become normal `link` notes; the board then opens the preview panel so
+ * the page details can be generated and adjusted. Other content becomes a text
+ * note.
  */
 export async function importSharedContent(shared: SharedContent): Promise<Note> {
   const linkUrl = sharedLink(shared);
 
   if (linkUrl) {
-    const note = await createNote(
-      buildLinkNote({
-        url: linkUrl,
-        title: shared.title,
-        description: '',
-        siteName: domainOf(linkUrl),
-      }),
+    return createNote(
+      buildLinkNote(
+        {
+          url: linkUrl,
+          title: shared.title,
+          description: '',
+          siteName: domainOf(linkUrl),
+        },
+        { preview: false },
+      ),
     );
-    // The fallback preview above already points at the URL, so force the
-    // metadata fetch that a pasted note would have started immediately.
-    void ensureLinkPreview(note.id, { force: true });
-    return note;
   }
 
   const { title, text } = shared;

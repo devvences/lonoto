@@ -17,8 +17,11 @@ export function tokenize(query: string): string[] {
 
 export function matchesSearch(note: Note, tokens: string[]): boolean {
   if (tokens.length === 0) return true;
+  const linkText = note.link
+    ? `${note.link.title}\n${note.link.description}\n${note.link.siteName}\n${note.link.url}`
+    : '';
   const haystack = normalizeText(
-    `${note.title}\n${note.plain}\n${note.tags.join(' ')}`,
+    `${note.title}\n${note.plain}\n${note.tags.join(' ')}\n${linkText}`,
   );
   return tokens.every((token) => haystack.includes(token));
 }

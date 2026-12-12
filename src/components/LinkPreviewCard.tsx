@@ -1,5 +1,6 @@
 import { useState, type MouseEvent } from 'react';
-import { alpha, Box, Typography, useTheme } from '@mui/material';
+import { alpha, Box, IconButton, Tooltip, Typography, useTheme } from '@mui/material';
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import type { LinkPreview } from '../types';
 import { domainOf } from '../lib/url';
 
@@ -7,6 +8,8 @@ interface LinkPreviewCardProps {
   link: LinkPreview;
   /** Called when the saved URL is opened, for on-device usage learning. */
   onOpen?: () => void;
+  /** Opens the preview panel again to edit the components. */
+  onEdit?: () => void;
 }
 
 function safeHref(url: string): string | undefined {
@@ -22,9 +25,14 @@ function safeHref(url: string): string | undefined {
 
 /**
  * Rich preview for a note tagged `link`: banner image, domain, title and
- * description, in the style of a social link card.
+ * description, in the style of a social link card. The preview is only shown
+ * after it was added or edited in the link preview panel.
  */
-export default function LinkPreviewCard({ link, onOpen }: LinkPreviewCardProps) {
+export default function LinkPreviewCard({
+  link,
+  onOpen,
+  onEdit,
+}: LinkPreviewCardProps) {
   const theme = useTheme();
   const [imageFailed, setImageFailed] = useState(false);
   const href = safeHref(link.url);
@@ -35,6 +43,12 @@ export default function LinkPreviewCard({ link, onOpen }: LinkPreviewCardProps) 
   const handleClick = (event: MouseEvent<HTMLElement>) => {
     event.stopPropagation();
     onOpen?.();
+  };
+
+  const handleEdit = (event: MouseEvent<HTMLElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    onEdit?.();
   };
 
   const content = (
@@ -115,6 +129,7 @@ export default function LinkPreviewCard({ link, onOpen }: LinkPreviewCardProps) 
   );
 
   const surfaceSx = {
+    position: 'relative',
     display: 'block',
     overflow: 'hidden',
     borderRadius: 1.5,
@@ -135,25 +150,51 @@ export default function LinkPreviewCard({ link, onOpen }: LinkPreviewCardProps) 
     },
   } as const;
 
-  if (!href) {
-    return (
-      <Box className="note-link-preview" sx={surfaceSx}>
-        {content}
-      </Box>
-    );
-  }
-
   return (
-    <Box
-      component="a"
-      className="note-link-preview"
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      onClick={handleClick}
-      sx={surfaceSx}
-    >
-      {content}
+    <Box className="note-link-preview" sx={surfaceSx}>
+      {href ? (
+        <Box
+          component="a"
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={handleClick}
+          sx={{ display: 'block', color: 'inherit', textDecoration: 'none' }}
+        >
+          {content}
+        </Box>
+      ) : (
+        <Box>{content}</Box>
+      )}
+
+      {onEdit ? (
+        <Tooltip title="Edit link preview">
+          <IconButton
+            aria-label="Edit link preview"
+            size="small"
+            onClick={handleEdit}
+            sx={{
+              position: 'absolute',
+              top: 6,
+              right: 6,
+              zIndex: 3,
+              width: 28,
+              height: 28,
+              pointerEvents: 'auto',
+              color: 'text.secondary',
+              bgcolor: alpha(theme.palette.background.paper, 0.88),
+              backdropFilter: 'blur(6px)',
+              border: `1px solid ${alpha(theme.palette.divider, 0.8)}`,
+              '&:hover': {
+                color: 'primary.main',
+                bgcolor: 'background.paper',
+              },
+            }}
+          >
+            <EditOutlinedIcon sx={{ fontSize: 16 }} />
+          </IconButton>
+        </Tooltip>
+      ) : null}
     </Box>
   );
 }

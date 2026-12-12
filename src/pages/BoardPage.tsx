@@ -23,7 +23,7 @@ import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import type { Note, TagMatchMode } from '../types';
+import type { LinkPreview, Note, TagMatchMode } from '../types';
 import {
   cleanupBlankNotes,
   clearCookedAt,
@@ -80,10 +80,9 @@ import {
   buildImageNote,
   buildLinkNote,
   buildTextNote,
-  fetchLinkMetadata,
 } from '../lib/paste';
 import { domainOf, normalizeUrl } from '../lib/url';
-import { ensureLinkPreview, needsLinkPreview } from '../lib/linkPreview';
+import { extractLinkUrl } from '../lib/linkPreview';
 import { scrollElementToStart } from '../lib/scroll';
 import Header from '../components/Header';
 import MasonryGrid from '../components/MasonryGrid';
@@ -92,6 +91,7 @@ import NoteCard from '../components/NoteCard';
 import BoardHighlights from '../components/BoardHighlights';
 import SettingsDialog from '../components/SettingsDialog';
 import MovieLookupDialog from '../components/MovieLookupDialog';
+import LinkPreviewDialog from '../components/LinkPreviewDialog';
 import DateTagDialog from '../components/DateTagDialog';
 import RemindersDialog from '../components/RemindersDialog';
 import ConfirmDialog from '../components/ConfirmDialog';
@@ -141,6 +141,11 @@ export default function BoardPage() {
   const [movieTarget, setMovieTarget] = useState<{
     id: string;
     title: string;
+  } | null>(null);
+  const [linkTarget, setLinkTarget] = useState<{
+    id: string;
+    url: string;
+    preview: LinkPreview | null;
   } | null>(null);
   const [dateTarget, setDateTarget] = useState<{
     id: string;
@@ -218,18 +223,33 @@ export default function BoardPage() {
     [],
   );
 
-  // Notes tagged `link` from the editor get their preview filled in here, so a
-  // manually created link note ends up looking like a pasted one. Retry when
-  // the connection comes back.
+  const openLinkDialog = useCallback((note: Note) => {
+    const extracted = extractLinkUrl(note);
+    const url = extracted ?? note.link?.url ?? '';
+    // An old preview is only reused while it still points at the URL in the
+    // note; otherwise the panel starts fresh.
+    const preview = note.link && (note.link.url === url || !url) ? note.link : null;
+    setLinkTarget({ id: note.id, url, preview });
+  }, []);
+
+  // The share target runs outside the router, so it asks the board to open the
+  // preview panel for the note it just created.
   useEffect(() => {
-    if (!notes || !online) return;
-    const pending = notes.filter(needsLinkPreview).slice(0, 3);
-    for (const note of pending) void ensureLinkPreview(note.id);
-  }, [notes, online]);
+    const handler = (event: Event) => {
+      const noteId = (event as CustomEvent<{ noteId?: unknown }>).detail
+        ?.noteId;
+      if (typeof noteId !== 'string') return;
+      void db.notes.get(noteId).then((note) => {
+        if (note) openLinkDialog(note);
+      });
+    };
+    window.addEventListener('lonoto:link-preview', handler);
+    return () => window.removeEventListener('lonoto:link-preview', handler);
+  }, [openLinkDialog]);
 
   // Quick capture: pasting on the board (rather than into a field) creates a
-  // note. Links get the `link` tag and are enriched with page metadata when the
-  // site allows a cross-origin read.
+  // note. Links get the `link` tag and open the preview panel, where the page
+  // details can be generated and adjusted.
   const handlePaste = useCallback(
     (event: ClipboardEvent) => {
       const element =
@@ -311,45 +331,26 @@ export default function BoardPage() {
           if (url && /^(https?:|mailto:|tel:)/i.test(url)) {
             const fallbackTitle = anchor?.title || '';
             const created = await createNote(
-              buildLinkNote({
-                url,
-                title: fallbackTitle,
-                description: '',
-                siteName: domainOf(url),
-              }),
+              buildLinkNote(
+                {
+                  url,
+                  title: fallbackTitle,
+                  description: '',
+                  siteName: domainOf(url),
+                },
+                { preview: false },
+              ),
             );
             reveal();
             highlightNote(created.id);
-            notify('Note created from the pasted link.', 'success');
 
-            // Fill in the preview in the background so a slow metadata service
-            // never delays the note appearing on the board.
+            // Generate the preview at creation time, but only attach it once
+            // the user reviews the components in the panel.
             if (/^https?:/i.test(url)) {
-              void (async () => {
-                const metadata = await fetchLinkMetadata(url, fallbackTitle);
-                if (
-                  !metadata.image &&
-                  !metadata.description &&
-                  metadata.title === fallbackTitle
-                ) {
-                  return;
-                }
-                const existing = await db.notes.get(created.id);
-                // Do not overwrite a note the user has already edited.
-                if (!existing || existing.updatedAt !== created.updatedAt) {
-                  return;
-                }
-                const enriched = buildLinkNote(metadata);
-                await db.notes.update(created.id, {
-                  title: enriched.title,
-                  body: enriched.body,
-                  plain: enriched.plain,
-                  link: enriched.link,
-                  updatedAt: Date.now(),
-                });
-              })().catch((error) => {
-                console.error('Could not enrich the pasted link', error);
-              });
+              setLinkTarget({ id: created.id, url, preview: null });
+              notify('Link note created. Add its preview.', 'success');
+            } else {
+              notify('Note created from the pasted link.', 'success');
             }
             return;
           }
@@ -778,6 +779,13 @@ export default function BoardPage() {
         const patch: Partial<Note> = { tags: next };
         const hadRecipe = existing?.tags.some(isRecipeTag) ?? false;
         const hasRecipe = next.some(isRecipeTag);
+        const hadLink = existing?.tags.includes('link') ?? false;
+        const hasLink = next.includes('link');
+        if (hadLink && !hasLink) {
+          // The preview belongs to the link tag; remove it together so it
+          // cannot reappear if the tag is added again later.
+          patch.link = undefined;
+        }
         const addRecipeTemplate = Boolean(
           existing && !hadRecipe && hasRecipe && isBlankNoteBody(existing.body),
         );
@@ -815,6 +823,11 @@ export default function BoardPage() {
               'info',
             );
           }
+        }
+
+        if (existing && !hadLink && hasLink) {
+          const url = extractLinkUrl(existing) ?? '';
+          setLinkTarget({ id, url, preview: existing.link ?? null });
         }
       } catch (error) {
         console.error('Could not save the tags', error);
@@ -855,6 +868,30 @@ export default function BoardPage() {
       }
     },
     [movieTarget, notify],
+  );
+
+  const handleLinkSave = useCallback(
+    async (preview: LinkPreview) => {
+      const target = linkTarget;
+      if (!target) return;
+      const latest = await db.notes.get(target.id);
+      if (!latest) throw new Error('That note no longer exists.');
+
+      const patch: Partial<Note> = { link: preview, updatedAt: Date.now() };
+      const currentTitle = latest.title.trim();
+      // Replace a placeholder title (empty or the raw URL) with the page
+      // title the panel generated. A title the user wrote is left alone.
+      if (
+        !currentTitle ||
+        currentTitle === preview.url ||
+        Boolean(normalizeUrl(currentTitle))
+      ) {
+        patch.title = preview.title || currentTitle;
+      }
+      await db.notes.update(target.id, patch);
+      notify('Link preview saved.', 'success');
+    },
+    [linkTarget, notify],
   );
 
   const handleTogglePin = async (note: Note) => {
@@ -1441,6 +1478,7 @@ export default function BoardPage() {
                     tags: item.tags,
                   })
                 }
+                onEditLink={openLinkDialog}
                 onContentChange={handleContentChange}
                 onTagsChange={(id, tags) => void handleTagsChange(id, tags)}
                 allTags={allTags}
@@ -1485,6 +1523,14 @@ export default function BoardPage() {
         initialTitle={movieTarget?.title ?? ''}
         onClose={() => setMovieTarget(null)}
         onInsert={handleMovieInsert}
+      />
+
+      <LinkPreviewDialog
+        open={Boolean(linkTarget)}
+        initialUrl={linkTarget?.url ?? ''}
+        initialPreview={linkTarget?.preview ?? null}
+        onClose={() => setLinkTarget(null)}
+        onSave={handleLinkSave}
       />
 
       <DateTagDialog

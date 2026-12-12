@@ -30,6 +30,7 @@ import RestaurantRoundedIcon from '@mui/icons-material/RestaurantRounded';
 import CloudDoneOutlinedIcon from '@mui/icons-material/CloudDoneOutlined';
 import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
 import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
+import LinkRoundedIcon from '@mui/icons-material/LinkRounded';
 import {
   useCallback,
   useDeferredValue,
@@ -55,7 +56,7 @@ import { AutoLinkPlugin } from '@lexical/react/LexicalAutoLinkPlugin';
 import { MarkdownShortcutPlugin } from '@lexical/react/LexicalMarkdownShortcutPlugin';
 import { TabIndentationPlugin } from '@lexical/react/LexicalTabIndentationPlugin';
 import { TRANSFORMERS } from '@lexical/markdown';
-import type { Note, SaveStatus } from '../types';
+import type { LinkPreview, Note, SaveStatus } from '../types';
 import {
   db,
   deleteNote,
@@ -83,7 +84,8 @@ import {
   isCookedToday,
   isRecipeTag,
 } from '../lib/recipe';
-import { isValidUrl } from '../lib/url';
+import { isValidUrl, normalizeUrl } from '../lib/url';
+import { extractLinkUrl } from '../lib/linkPreview';
 import { buildModelProfile, suggestForDraft } from '../lib/noteModel';
 import {
   recordNoteEdit,
@@ -100,6 +102,7 @@ import { type ChecklistProgress } from '../lib/checklist';
 import TagChip from '../components/TagChip';
 import ConfirmDialog from '../components/ConfirmDialog';
 import MovieLookupDialog from '../components/MovieLookupDialog';
+import LinkPreviewDialog from '../components/LinkPreviewDialog';
 import DateTagDialog from '../components/DateTagDialog';
 import NoteSuggestionsPanel from '../components/NoteSuggestionsPanel';
 
@@ -155,6 +158,10 @@ export default function EditorPage() {
   const [now, setNow] = useState(() => Date.now());
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [movieOpen, setMovieOpen] = useState(false);
+  const [linkTarget, setLinkTarget] = useState<{
+    url: string;
+    preview: LinkPreview | null;
+  } | null>(null);
   const [dateOpen, setDateOpen] = useState(false);
   const [editingDateTag, setEditingDateTag] = useState<string | null>(null);
   const [toast, setToast] = useState<Toast>({
@@ -405,14 +412,29 @@ export default function EditorPage() {
     editorRef.current = editor;
   }, []);
 
+  const openLinkDialog = useCallback(() => {
+    const current = noteRef.current;
+    const url = current ? extractLinkUrl(current) ?? current.link?.url ?? '' : '';
+    const preview =
+      current?.link && (current.link.url === url || !url)
+        ? current.link
+        : null;
+    setLinkTarget({ url, preview });
+  }, []);
+
   const handleTagsChange = (value: string[]) => {
     const next = normalizeTags(value);
     const hadMovie = tags.some(isMovieTag);
     const hasMovie = next.some(isMovieTag);
     const hadRecipe = tags.some(isRecipeTag);
     const hasRecipe = next.some(isRecipeTag);
+    const hadLink = tags.includes('link');
+    const hasLink = next.includes('link');
     setTags(next);
     updateLocal({ tags: next });
+
+    // The preview belongs to the link tag; drop it when the tag goes away.
+    if (hadLink && !hasLink) updateLocal({ link: undefined });
 
     // The cooked date only makes sense while the note is a recipe.
     if (hadRecipe && !hasRecipe) clearCooked(false);
@@ -445,6 +467,10 @@ export default function EditorPage() {
           'info',
         );
       }
+    }
+
+    if (!hadLink && hasLink) {
+      openLinkDialog();
     }
   };
 
@@ -490,6 +516,25 @@ export default function EditorPage() {
       );
     },
     [notify],
+  );
+
+  const handleLinkSave = useCallback(
+    async (preview: LinkPreview) => {
+      updateLocal({ link: preview });
+      const current = noteRef.current;
+      const currentTitle = (current?.title ?? '').trim();
+      // Swap a placeholder title for the generated page title; keep a title
+      // the user wrote themselves.
+      if (
+        !currentTitle ||
+        currentTitle === preview.url ||
+        Boolean(normalizeUrl(currentTitle))
+      ) {
+        handleTitleChange(preview.title || currentTitle);
+      }
+      notify('Link preview saved.', 'success');
+    },
+    [notify, updateLocal],
   );
 
   const togglePinned = () => {
@@ -916,6 +961,35 @@ export default function EditorPage() {
                   Date
                 </Box>
               </Button>
+              {tags.includes('link') ? (
+                <Button
+                  variant="outlined"
+                  aria-label="Link preview"
+                  onClick={openLinkDialog}
+                  startIcon={<LinkRoundedIcon />}
+                  sx={{
+                    flex: '0 0 auto',
+                    minHeight: 40,
+                    borderRadius: 999,
+                    px: { xs: 1.25, sm: 1.75 },
+                    whiteSpace: 'nowrap',
+                    '& .MuiButton-startIcon': { mr: { xs: 0, sm: 0.75 } },
+                  }}
+                >
+                  <Box
+                    component="span"
+                    sx={{ display: { xs: 'none', sm: 'inline' } }}
+                  >
+                    Link preview
+                  </Box>
+                  <Box
+                    component="span"
+                    sx={{ display: { xs: 'inline', sm: 'none' } }}
+                  >
+                    Preview
+                  </Box>
+                </Button>
+              ) : null}
             </Stack>
 
             {learning && !isDone && draftSuggestions.length > 0 ? (
@@ -1092,6 +1166,14 @@ export default function EditorPage() {
         initialTitle={title}
         onClose={() => setMovieOpen(false)}
         onInsert={handleMovieInsert}
+      />
+
+      <LinkPreviewDialog
+        open={Boolean(linkTarget)}
+        initialUrl={linkTarget?.url ?? ''}
+        initialPreview={linkTarget?.preview ?? null}
+        onClose={() => setLinkTarget(null)}
+        onSave={handleLinkSave}
       />
 
       <DateTagDialog

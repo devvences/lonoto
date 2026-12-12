@@ -31,6 +31,8 @@ export interface LinkMetadata {
 const TITLE_LIMIT = 140;
 const META_TIMEOUT = 5000;
 const META_PROXY = 'https://api.microlink.io/';
+const SCREENSHOT_PROXY =
+  'https://image.thum.io/get/width/1200/crop/800/noanimate/';
 
 function shortenTitle(value: string): string {
   const trimmed = value.trim();
@@ -106,7 +108,10 @@ export function buildTextNote(text: string): PastedNote {
   };
 }
 
-export function buildLinkNote(metadata: LinkMetadata): PastedNote {
+export function buildLinkNote(
+  metadata: LinkMetadata,
+  options: { preview?: boolean } = {},
+): PastedNote {
   const label = metadata.title.trim() || displayUrl(metadata.url);
   const bodyJson = serializeNote(() => {
     const link = $createLinkNode(metadata.url);
@@ -120,21 +125,28 @@ export function buildLinkNote(metadata: LinkMetadata): PastedNote {
     }
   });
 
-  return {
+  const note: PastedNote = {
     title: shortenTitle(label),
     body: bodyJson,
     plain: [label, metadata.description, metadata.siteName, metadata.url]
       .filter(Boolean)
       .join('\n'),
     tags: ['link'],
-    link: {
+  };
+
+  // A preview is only attached once the user confirms it in the preview
+  // panel. Until then the note is a normal link note.
+  if (options.preview !== false) {
+    note.link = {
       url: metadata.url,
       title: label.slice(0, 300),
       description: metadata.description,
       siteName: metadata.siteName,
       image: metadata.image,
-    },
-  };
+    };
+  }
+
+  return note;
 }
 
 export async function buildImageNote(files: File[]): Promise<PastedNote> {
@@ -300,13 +312,27 @@ async function fetchProxyMetadata(
 }
 
 /**
+ * Screenshot of the page, used when it has no Open Graph image. The screenshot
+ * service renders the image directly, so it can be stored as the preview banner
+ * just like a metadata image.
+ */
+export async function fetchLinkScreenshot(
+  url: string,
+): Promise<string | undefined> {
+  if (!/^https?:/i.test(url)) return undefined;
+  return `${SCREENSHOT_PROXY}${url}`;
+}
+
+/**
  * Read Open Graph / standard meta tags for a pasted link. Tries the page
  * directly first (works for CORS-enabled sites) and then a metadata proxy.
- * Callers should keep a URL-only fallback for when both fail.
+ * When the page has no image, a screenshot is requested so the preview still
+ * has a banner. Callers should keep a URL-only fallback for when all fail.
  */
 export async function fetchLinkMetadata(
   url: string,
   fallbackTitle = '',
+  options: { screenshot?: boolean } = {},
 ): Promise<LinkMetadata> {
   const fallback: LinkMetadata = {
     url,
@@ -317,14 +343,29 @@ export async function fetchLinkMetadata(
 
   if (!/^https?:/i.test(url)) return fallback;
 
+  const withScreenshot = async (
+    metadata: LinkMetadata,
+  ): Promise<LinkMetadata> => {
+    if (metadata.image || options.screenshot === false) return metadata;
+    const screenshot = await fetchLinkScreenshot(url);
+    return screenshot ? { ...metadata, image: screenshot } : metadata;
+  };
+
   const direct = await fetchDirectMetadata(url, fallback.title);
   if (direct && (direct.title || direct.description || direct.image)) {
-    return direct;
+    return withScreenshot(direct);
   }
 
   const proxied = await fetchProxyMetadata(url, fallback.title);
   if (proxied && (proxied.title || proxied.description || proxied.image)) {
-    return proxied;
+    return withScreenshot(proxied);
+  }
+
+  // The page may block metadata reads entirely; a screenshot alone still
+  // makes a useful preview card.
+  if (options.screenshot !== false) {
+    const screenshot = await fetchLinkScreenshot(url);
+    if (screenshot) return { ...fallback, image: screenshot };
   }
 
   return fallback;

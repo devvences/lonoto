@@ -24,6 +24,7 @@ import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import RestoreRoundedIcon from '@mui/icons-material/RestoreRounded';
 import RestaurantRoundedIcon from '@mui/icons-material/RestaurantRounded';
+import LinkRoundedIcon from '@mui/icons-material/LinkRounded';
 import {
   useCallback,
   useEffect,
@@ -67,6 +68,7 @@ interface NoteCardProps {
   onToggleDone: (note: Note) => void;
   onClearCooked?: (note: Note) => void;
   onAddDate: (note: Note) => void;
+  onEditLink?: (note: Note) => void;
   onContentChange: (id: string, body: string, plain: string) => void;
   onTagsChange: (id: string, tags: string[]) => void;
   allTags: string[];
@@ -95,6 +97,7 @@ export default function NoteCard({
   onToggleDone,
   onClearCooked,
   onAddDate,
+  onEditLink,
   onContentChange,
   onTagsChange,
   allTags,
@@ -334,6 +337,7 @@ export default function NoteCard({
               title: linkCardTitle,
             }}
             onOpen={() => recordLinkClick(note.id)}
+            onEdit={onEditLink ? () => onEditLink(note) : undefined}
           />
         ) : (
           <>
@@ -403,6 +407,20 @@ export default function NoteCard({
               />
             );
           })}
+
+          {note.tags.includes('link') && !linkPreview && onEditLink ? (
+            <Chip
+              className="note-tag-add"
+              size="small"
+              icon={<LinkRoundedIcon sx={{ fontSize: 14 }} />}
+              label="Link preview"
+              onClick={(event) => {
+                event.stopPropagation();
+                onEditLink(note);
+              }}
+              sx={addChipSx}
+            />
+          ) : null}
 
           {cookedToday ? (
             <Tooltip

@@ -18,14 +18,19 @@ bottom, and a rich-text editor built on Lexical.
   copy back into the note.
 - **Quick capture** — paste text, a link, or an image anywhere on the board to
   create a note. The new card is briefly highlighted and scrolled into view so
-  it is easy to find. Links get the `link` tag and become a rich preview card with
-  the page image, domain, title and description. Opening the preview opens the
-  URL and locally records when you use it, so frequently used links can be
-  suggested at their usual day and time. Metadata is read from the page
-  when it allows a cross-origin read, otherwise from the
-  [Microlink](https://microlink.io) metadata API; if both fail the card falls
-  back to the URL and domain. Tagging any note `link` in the editor does the
-  same, using the first URL in its title, body or links.
+  it is easy to find. Links get the `link` tag and open the preview panel, where
+  the page title, description, site name and banner are generated. Nothing is
+  attached until you choose **Add preview**; afterwards the note shows a rich
+  card with those components. Reopen the panel from the card (or from the
+  **Link preview** button in the editor) to edit the text, paste an image URL,
+  upload an image, or capture a fresh page screenshot. When the page has no
+  Open Graph image, a screenshot is used as the banner automatically. Opening
+  the preview opens the URL and locally records when you use it, so frequently
+  used links can be suggested at their usual day and time. Metadata is read
+  from the page when it allows a cross-origin read, otherwise from the
+  [Microlink](https://microlink.io) metadata API; if both fail the panel still
+  lets you fill in the preview yourself. Tagging any note `link` opens the same
+  panel, using the first URL in its title, body or links.
 - **Editing** — changes autosave after a short pause. The editor header has an
   explicit **Save** button that saves immediately and returns to the board;
   `Ctrl/Cmd + S` saves in place and confirms it. The back button also saves any
@@ -238,10 +243,10 @@ app** drops the cached app shell and fetches the latest version; notes in
 IndexedDB are untouched.
 
 Movie lookup and link preview metadata need a connection. Once movie info is
-added the poster is embedded in the note, but a link preview keeps pointing at
-the site's image, so the banner needs a connection to load (the domain, title
-and description are stored locally). Static-only builds (GitHub Pages) disable
-movie lookup entirely; see
+added the poster is embedded in the note. A link preview stores its text and
+image URL locally, but the banner (including the automatic screenshot used when
+a page has no image) still needs a connection to load. Static-only builds
+(GitHub Pages) disable movie lookup entirely; see
 [Deploy to GitHub Pages](#deploy-to-github-pages-static-only).
 
 The service worker is only active in a production build (`npm run build` +
@@ -251,8 +256,8 @@ The service worker is only active in a production build (`npm run build` +
 
 Install the app from Chrome (**⋮ → Install app**, or **Add to Home screen**).
 After the first launch, **Workspace** shows up in the Android share sheet for
-links and text. Sharing a link creates a `link` note and fills in its preview
-card; sharing text creates a text note. The share parameters are consumed and
+links and text. Sharing a link creates a `link` note and opens its preview
+panel; sharing text creates a text note. The share parameters are consumed and
 removed from the address bar, so reloading the app never creates the note twice.
 
 This uses the [Web Share Target API](https://developer.mozilla.org/docs/Web/Manifest/share_target),
