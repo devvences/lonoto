@@ -150,7 +150,10 @@ bottom, and a rich-text editor built on Lexical.
   mark the note as done (or as cooked for a recipe).
   Reordering is available while the full board is visible (no search or tag
   filter). Pinned notes stay on top and get an accent strip, a soft warm wash,
-  and a deeper shadow; the rest are flat.
+  and a deeper shadow; the rest are flat. Notes with an event happening today
+  are lifted above even pinned notes for that day, ordered by start time, so
+  the day's schedule comes first; their drag handle is hidden until the day
+  ends. Tomorrow's events do not jump the queue.
 - **Offline** — the app shell and every static asset are precached by a service
   worker. Notes are stored in IndexedDB, so creating, editing, and reading notes
   works with no network at all.

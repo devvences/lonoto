@@ -54,7 +54,7 @@ import {
   setDoneTag,
 } from '../lib/tags';
 import { isContentlessNote } from '../lib/calendar';
-import { collectUpcomingReminders } from '../lib/reminders';
+import { collectUpcomingReminders, isReminderToday } from '../lib/reminders';
 import {
   buildRecipeTemplate,
   isBlankNoteBody,
@@ -465,9 +465,21 @@ export default function BoardPage() {
   const visibleNotes = doneView ? doneNotes : activeNotes;
 
   const upcomingReminders = useMemo(
-    () => collectUpcomingReminders(notes ?? []),
-    [notes],
+    () => collectUpcomingReminders(notes ?? [], modelNow),
+    [notes, modelNow],
   );
+  // Today's events are a temporary top tier: they sit above pinned notes so
+  // the schedule is visible first, then return to their normal place. The
+  // start time orders several events happening the same day.
+  const todayEventStarts = useMemo(() => {
+    const starts = new Map<string, number>();
+    for (const reminder of upcomingReminders) {
+      if (isReminderToday(reminder, modelNow)) {
+        starts.set(reminder.note.id, reminder.start);
+      }
+    }
+    return starts;
+  }, [upcomingReminders, modelNow]);
   // The header badge counts what is coming in the next week; the dialog shows
   // everything, including later dates.
   const weekReminderCount = useMemo(
@@ -530,6 +542,16 @@ export default function BoardPage() {
     );
 
     result.sort((a, b) => {
+      // An event happening today outranks even pinned notes. Among several
+      // events, the one that starts first leads.
+      const aToday = todayEventStarts.get(a.id);
+      const bToday = todayEventStarts.get(b.id);
+      if ((aToday !== undefined) !== (bToday !== undefined)) {
+        return aToday !== undefined ? -1 : 1;
+      }
+      if (aToday !== undefined && bToday !== undefined && aToday !== bToday) {
+        return aToday - bToday;
+      }
       if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
       // "Cooked today" is only a temporary sort: the manual order is not
       // changed, so the recipe returns to its place after the day ends.
@@ -541,7 +563,14 @@ export default function BoardPage() {
     });
 
     return result;
-  }, [visibleNotes, searchTokens, selectedTags, matchMode, modelNow]);
+  }, [
+    visibleNotes,
+    searchTokens,
+    selectedTags,
+    matchMode,
+    modelNow,
+    todayEventStarts,
+  ]);
 
   useSearchHighlights(searchTokens);
 
@@ -943,12 +972,16 @@ export default function BoardPage() {
       next.splice(position === 'after' ? insertAt + 1 : insertAt, 0, moved);
 
       const movedIndex = next.findIndex((note) => note.id === sourceId);
+      // Today's events sit above pinned notes temporarily, so they are not
+      // part of the pinned/unpinned boundary when deciding whether a dragged
+      // note should change pin state.
+      const priority = (note: Note) => todayEventStarts.has(note.id);
       const pinnedAfter = next
         .slice(movedIndex + 1)
-        .some((note) => note.pinned);
+        .some((note) => !priority(note) && note.pinned);
       const unpinnedBefore = next
         .slice(0, movedIndex)
-        .some((note) => !note.pinned);
+        .some((note) => !priority(note) && !note.pinned);
 
       let pinned = moved.pinned;
       let message: string | null = null;
@@ -960,11 +993,26 @@ export default function BoardPage() {
         message = 'Unpinned this note because it now sits below pinned notes.';
       }
 
-      const entries = next.map((note, index) => ({
-        id: note.id,
-        order: index * ORDER_STEP,
-        pinned: note.id === sourceId ? pinned : note.pinned,
-      }));
+      // Write the manual order around the temporary priority tier: today's
+      // events keep their saved order so they return to their old place once
+      // the day is over, and the remaining notes are packed in display order.
+      let slot = 0;
+      const entries = next.map((note) => {
+        if (priority(note)) {
+          return {
+            id: note.id,
+            order: note.order ?? 0,
+            pinned: note.pinned,
+          };
+        }
+        const entry = {
+          id: note.id,
+          order: slot * ORDER_STEP,
+          pinned: note.id === sourceId ? pinned : note.pinned,
+        };
+        slot += 1;
+        return entry;
+      });
 
       try {
         await saveBoardOrder(entries);
@@ -974,7 +1022,7 @@ export default function BoardPage() {
         notify('Could not save the new note order.', 'error');
       }
     },
-    [filteredNotes, notify],
+    [filteredNotes, notify, todayEventStarts],
   );
 
   const moveNoteBy = useCallback(
@@ -1398,7 +1446,9 @@ export default function BoardPage() {
                 allTags={allTags}
                 now={modelNow}
                 drag={{
-                  enabled: reorderEnabled,
+                  // Today's events are ordered by time, so dragging them would
+                  // just snap back. Hide the handle until the day is over.
+                  enabled: reorderEnabled && !todayEventStarts.has(note.id),
                   dragging: draggingId === note.id,
                   dropPosition:
                     dropTarget?.id === note.id ? dropTarget.position : null,

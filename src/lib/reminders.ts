@@ -166,6 +166,22 @@ export function reminderKey(reminder: DateReminder): string {
   return `${reminder.note.id}|${reminder.info.tag}|${reminder.start}`;
 }
 
+/**
+ * True when the reminder covers any part of the current local day. An event
+ * that started yesterday and runs into today counts, and so does an all-day
+ * entry. This is what lets the board lift today's events above pinned notes.
+ */
+export function isReminderToday(
+  reminder: DateReminder,
+  now = Date.now(),
+): boolean {
+  const today = new Date(now);
+  return (
+    reminder.start < endOfLocalDay(today) &&
+    reminder.dayEnd > startOfLocalDay(today)
+  );
+}
+
 function shortDay(date: Date): string {
   return new Intl.DateTimeFormat(undefined, {
     day: 'numeric',
