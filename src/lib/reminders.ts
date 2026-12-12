@@ -614,13 +614,15 @@ async function showNotification(
     icon: `${import.meta.env.BASE_URL}icons/pwa-192x192.png`,
   };
 
-  // The page-level API lets a click jump straight to the note. Mobile browsers
+  // The page-level API lets a click open the board at the note. Mobile browsers
   // refuse it, so fall back to a service-worker notification there.
   try {
     const notification = new Notification(title, options);
     notification.onclick = () => {
       window.focus();
-      window.location.hash = `#/n/${noteId}`;
+      // Open the board (not the editor) with a one-shot focus parameter. The
+      // board clears it and scrolls/highlights the note.
+      window.location.hash = `/?focus=${encodeURIComponent(noteId)}`;
       notification.close();
     };
     return;

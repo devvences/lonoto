@@ -96,8 +96,9 @@ export default function ReminderPrompt() {
           <NotificationsActiveRoundedIcon sx={{ fontSize: 28 }} />
         </Box>
         <Typography variant="body2" color="text.secondary">
-          Get a notification the evening before, the morning of, and 30 minutes
-          before a timed note. Notifications only appear while the app is open.
+          Get a notification the evening before, the morning of, 30 minutes
+          before a timed note, and when it is due — clicking one opens the note
+          on the board. Notifications only appear while the app is open.
         </Typography>
         <Typography variant="caption" color="text.secondary" sx={{ mt: 1.5, display: 'block' }}>
           You can change this later in Settings.

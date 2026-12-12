@@ -94,8 +94,10 @@ bottom, and a rich-text editor built on Lexical.
   before a timed note, while the app is open. When a timed note reaches its
   date and time it is not completed immediately: you get another notification
   plus an in-app “Mark it as done?” prompt with **Mark done** and **Later**
-  actions. The note is only moved to Done automatically at the start of the
-  next day. Notes written about a date that had already passed are left alone.
+  actions. Clicking a reminder notification opens the board, scrolls to the
+  note and highlights it. The note is only moved to Done automatically at the
+  start of the next day. Notes written about a date that had already passed are
+  left alone.
 - **On-device suggestions** — a tiny local model learns from the notes you
   write and the notes you open or edit most. It turns every note into a TF-IDF
   vector, blends in tag affinities and a recency-weighted “recent interests”

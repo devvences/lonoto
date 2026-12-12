@@ -62,6 +62,10 @@ export default defineConfig(({ mode }) => {
           cleanupOutdatedCaches: true,
           clientsClaim: true,
           skipWaiting: false,
+          // Reminder notifications are posted by the page (or by this worker on
+          // mobile); this script adds the `notificationclick` handler that
+          // opens the board at the note.
+          importScripts: ['notifications-sw.js'],
         },
       }),
     ],

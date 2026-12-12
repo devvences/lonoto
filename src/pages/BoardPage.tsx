@@ -873,6 +873,26 @@ export default function BoardPage() {
     ],
   );
 
+  // A reminder notification opens the board with a one-shot `?focus=<id>`.
+  // Consume it, drop any filter that could hide the note, then scroll to and
+  // pulse the card. The parameter is removed so a reload stays on the board.
+  const consumeFocusParam = useCallback(() => {
+    const focusId = searchParams.get('focus');
+    if (!focusId) return;
+    const next = new URLSearchParams(searchParams);
+    next.delete('focus');
+    next.delete('tag');
+    next.delete('match');
+    setSearchParams(next, { replace: true });
+    setDoneView(false);
+    setQuery('');
+    highlightNote(focusId);
+  }, [highlightNote, searchParams, setSearchParams]);
+
+  useEffect(() => {
+    consumeFocusParam();
+  }, [consumeFocusParam]);
+
   const handleOpenSuggestedNote = useCallback(
     (note: Note) => locateNote(note.id),
     [locateNote],
