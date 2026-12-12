@@ -112,10 +112,10 @@ bottom, and a rich-text editor built on Lexical.
   weeks. Recipes use their last cooked date instead, so a dish you have not made
   recently can come back even while the recipe note itself stays on the board.
   Two places use it:
-  - **Smart fill in the editor** suggests tags, completes a title you have used
-    before, and offers a reusable outline (headings plus checklist/numbered
-    items) from a related note. Tags and related notes also follow the current
-    weekday/time pattern. Nothing is inserted until you click.
+  - **Suggested tags in the editor** learns which tags you add together: pick
+    one tag and it surfaces the others that usually travel with it (or, on a
+    fresh note, tags that match the words you typed). Suggestions are plain
+    chips — nothing is inserted until you click one.
   - **For you on the board** shares one compact highlight area with *Coming
     up*. Date cards lead; suggestion cards follow with a short “why now”
     reason such as “Movie time · Friday evenings” or “Due again · not used in

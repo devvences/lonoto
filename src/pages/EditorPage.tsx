@@ -84,12 +84,7 @@ import {
   isRecipeTag,
 } from '../lib/recipe';
 import { isValidUrl } from '../lib/url';
-import { $appendOutline, type OutlineItem } from '../lib/outline';
-import {
-  buildModelProfile,
-  suggestForDraft,
-  type RelatedNoteSuggestion,
-} from '../lib/noteModel';
+import { buildModelProfile, suggestForDraft } from '../lib/noteModel';
 import {
   recordNoteEdit,
   recordNoteOpen,
@@ -209,17 +204,13 @@ export default function EditorPage() {
   );
   const deferredPlain = useDeferredValue(draftPlain);
   const draftSuggestions = useMemo(() => {
-    if (!learning || !note) return null;
-    return suggestForDraft(
-      modelProfile,
-      {
-        id: note.id,
-        title,
-        plain: deferredPlain,
-        tags,
-      },
-      { limit: 3 },
-    );
+    if (!learning || !note) return [];
+    return suggestForDraft(modelProfile, {
+      id: note.id,
+      title,
+      plain: deferredPlain,
+      tags,
+    });
   }, [learning, modelProfile, note, title, deferredPlain, tags]);
 
   useEffect(() => {
@@ -456,33 +447,6 @@ export default function EditorPage() {
       }
     }
   };
-
-  const handleAddSuggestedTags = (values: string[]) => {
-    if (values.length === 0) return;
-    handleTagsChange([...tags, ...values]);
-  };
-
-  const handleUseOutline = useCallback(
-    (items: OutlineItem[], source: RelatedNoteSuggestion) => {
-      const editor = editorRef.current;
-      const current = noteRef.current;
-      if (!editor || !current) return;
-      editor.update(
-        () => {
-          // Only clear the starter empty paragraph; never replace text the
-          // user has already written.
-          if (isBlankNoteBody(current.body)) $getRoot().clear();
-          $appendOutline(items);
-        },
-        { discrete: true },
-      );
-      notify(
-        `Outline added from “${source.note.title.trim() || 'your note'}”.`,
-        'success',
-      );
-    },
-    [notify],
-  );
 
   const commitTagDraft = () => {
     const draft = tagDraft.trim();
@@ -954,13 +918,10 @@ export default function EditorPage() {
               </Button>
             </Stack>
 
-            {learning && !isDone && draftSuggestions ? (
+            {learning && !isDone && draftSuggestions.length > 0 ? (
               <NoteSuggestionsPanel
                 suggestions={draftSuggestions}
                 onAddTag={(tag) => handleTagsChange([...tags, tag])}
-                onUseTitle={(value) => handleTitleChange(value)}
-                onUseTags={handleAddSuggestedTags}
-                onUseOutline={handleUseOutline}
               />
             ) : null}
 

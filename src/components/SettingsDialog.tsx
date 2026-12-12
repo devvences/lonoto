@@ -301,9 +301,10 @@ export default function SettingsDialog({
                       color="text.secondary"
                       sx={{ display: 'block' }}
                     >
-                      Suggests tags, title completions, reusable outlines and
-                      useful notes. A small TF-IDF model runs in this browser;
-                      no note leaves the device.
+                      Suggests tags for the note you are writing (including
+                      tags you usually add together) and useful notes on the
+                      board. A small TF-IDF model runs in this browser; no note
+                      leaves the device.
                     </Typography>
                   </Box>
                 }

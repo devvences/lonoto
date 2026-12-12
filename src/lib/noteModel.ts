@@ -1,6 +1,5 @@
 import type { Note, NoteUsage } from '../types';
 import { isContentlessNote, isDateTag } from './calendar';
-import { extractOutline, type OutlineItem } from './outline';
 import { isRecipeNote } from './recipe';
 import { isDoneTag } from './tags';
 import { normalizeText } from './text';
@@ -48,28 +47,6 @@ export interface TagSuggestion {
   tag: string;
   score: number;
   reason: string;
-}
-
-export interface TitleSuggestion {
-  title: string;
-  sourceNoteId?: string;
-  reason: string;
-}
-
-export interface RelatedNoteSuggestion {
-  note: Note;
-  score: number;
-  reason: string;
-  sharedTags: string[];
-  outline: OutlineItem[];
-}
-
-export interface DraftSuggestions {
-  tags: TagSuggestion[];
-  title: TitleSuggestion | null;
-  related: RelatedNoteSuggestion[];
-  /** True when the note is still empty apart from maybe a date tag. */
-  blank: boolean;
 }
 
 export interface BoardSuggestion {
@@ -696,15 +673,6 @@ export function buildModelProfile(
   };
 }
 
-function draftVector(profile: ModelProfile, draft: DraftNote): Counts {
-  const terms = termCounts(draft.title, draft.plain, draft.tags);
-  const vector: Counts = new Map();
-  for (const [term, count] of terms) {
-    vector.set(term, count * (profile.idf.get(term) ?? 1.5));
-  }
-  return normalizeVector(vector);
-}
-
 function isCandidate(profile: ModelProfile, note: Note, draftId?: string): boolean {
   if (draftId && note.id === draftId) return false;
   if (note.tags.some(isDoneTag)) return false;
@@ -713,87 +681,19 @@ function isCandidate(profile: ModelProfile, note: Note, draftId?: string): boole
   return dismissedUntil <= profile.now;
 }
 
-function formatTagList(tags: readonly string[], max = 2): string {
-  const shown = tags.slice(0, max);
-  if (shown.length === 0) return '';
-  if (shown.length === 1) return shown[0];
-  return `${shown.slice(0, -1).join(', ')} and ${shown[shown.length - 1]}`;
-}
-
-function rankRelated(
-  profile: ModelProfile,
-  draft: DraftNote,
-  limit: number,
-): RelatedNoteSuggestion[] {
-  const vector = draftVector(profile, draft);
-  const hasContext =
-    Boolean(draft.title.trim()) ||
-    Boolean(draft.plain.trim()) ||
-    draft.tags.length > 0;
-
-  const ranked: Array<Omit<RelatedNoteSuggestion, 'outline'>> = [];
-  for (const note of profile.notes) {
-    if (!isCandidate(profile, note, draft.id)) continue;
-
-    const similarity = hasContext ? cosine(vector, profile.vectors.get(note.id)) : 0;
-    const sharedTags = draft.tags.filter((tag) => note.tags.includes(tag));
-    const affinity = tagAffinity(profile, note.tags);
-    const usage = usageStrength(profile.usage.get(note.id), profile.now);
-    const temporal = hasContext ? null : noteTemporalMatch(profile, note);
-    const freshness = Math.exp(
-      -Math.max(0, profile.now - note.updatedAt) / (60 * DAY_MS),
-    );
-
-    const score = hasContext
-      ? similarity * 11 +
-        sharedTags.length * 1.5 +
-        affinity * 1.6 +
-        usage * 0.55 +
-        freshness * 0.2
-      : usage * 2.6 +
-        affinity * 1.8 +
-        freshness * 0.35 +
-        (temporal?.strength ?? 0) * 1.6;
-
-    if (score <= 0.05) continue;
-
-    let reason: string;
-    if (sharedTags.length > 0) {
-      reason = `Shares ${formatTagList(sharedTags)}`;
-    } else if ((profile.usage.get(note.id)?.opens ?? 0) >= 3) {
-      reason = 'You open this often';
-    } else if (similarity > 0.16) {
-      reason = 'Similar words';
-    } else if (temporal && temporal.strength > 0.25) {
-      reason = temporal.reason;
-    } else if (usage > 0) {
-      reason = 'From your recent notes';
-    } else {
-      reason = 'Useful from your notes';
-    }
-
-    ranked.push({ note, score, reason, sharedTags });
-  }
-
-  ranked.sort((a, b) => b.score - a.score || b.note.updatedAt - a.note.updatedAt);
-
-  return ranked.slice(0, limit).map((entry) => ({
-    ...entry,
-    outline: extractOutline(entry.note.body),
-  }));
-}
-
 function suggestTagList(
   profile: ModelProfile,
   draft: DraftNote,
-  related: readonly RelatedNoteSuggestion[],
   limit: number,
 ): TagSuggestion[] {
   const existing = new Set(draft.tags);
   const haystack = normalizeText(`${draft.title}\n${draft.plain}`);
   const context = normalizeText(`${draft.title}\n${draft.plain}`);
   const hasText = Boolean(draft.title.trim() || draft.plain.trim());
-  const results: TagSuggestion[] = [];
+  const hasChosenTags = draft.tags.length > 0;
+  const results: Array<
+    TagSuggestion & { together: number; withTag: string | null }
+  > = [];
 
   for (const tag of profile.tagCounts.keys()) {
     if (existing.has(tag) || isDoneTag(tag) || isDateTag(tag)) continue;
@@ -804,62 +704,72 @@ function suggestTagList(
     let score = 0;
     let reason = '';
 
+    // Tags that the user tends to combine with the ones already added. This
+    // is the strongest learning signal once a tag has been picked: use the
+    // conditional probability P(other | chosen), so a popular tag does not
+    // win just because it appears on many notes.
+    let together = 0;
+    let withTag: string | null = null;
+    let bestTogether = 0;
+    for (const draftTag of draft.tags) {
+      const draftCount = profile.tagCounts.get(draftTag) ?? 0;
+      const count = profile.cooccurrence.get(draftTag)?.get(tag) ?? 0;
+      if (draftCount <= 0 || count <= 0) continue;
+      const probability = count / draftCount;
+      together += probability;
+      if (probability > bestTogether) {
+        bestTogether = probability;
+        withTag = draftTag;
+      }
+    }
+    if (hasChosenTags) together /= draft.tags.length;
+
+    if (together > 0) {
+      score += together * 16;
+      reason = withTag ? `Often used with “${withTag}”` : '';
+    }
+
     // Direct mention in the title/body.
     if (tagText.length >= 2 && haystack.includes(tagText)) {
       score += 7;
-      reason = 'Appears in your note';
+      if (!reason) reason = 'Appears in your note';
     } else {
       const words = tagText.split(/\s+/);
       if (words.length > 1 && words.every((word) => haystack.includes(word))) {
         score += 3.5;
-        reason = 'Matches your note';
+        if (!reason) reason = 'Matches your note';
       }
     }
 
-    // Prefer the kinds of notes the user usually reaches for around now. This
-    // is more specific than a generic "you use this tag often".
+    // Prefer the kinds of notes the user usually reaches for around now. Once
+    // tags are chosen, the combinations learned above lead instead.
     const temporal = tagTemporalMatch(profile, tag);
     if (temporal) {
-      score += temporal.strength * (hasText ? 2 : 3.2);
+      score +=
+        temporal.strength *
+        (hasChosenTags ? 1.2 : hasText ? 2 : 3.2);
       if (!reason && temporal.strength > 0.25) reason = temporal.reason;
     }
 
-    // Tags the user reaches for often. Once there is text to work with, let
-    // the actual words and similar notes carry more of the decision.
+    // Tags the user reaches for often. This is a weaker fallback when the
+    // note already has tags, otherwise it helps a fresh note get started.
     const affinity = profile.tagWeights.get(tag) ?? 0;
     if (affinity > 0) {
-      score += affinity * (hasText ? 3.2 : 4.5);
+      score += affinity * (hasChosenTags ? 1.2 : hasText ? 3.2 : 4.5);
       if (!reason) {
         reason =
           affinity > 0.55 ? 'You use this tag often' : 'Used in your notes';
       }
     }
 
-    score += Math.log1p(profile.tagCounts.get(tag) ?? 0) * 0.8;
-
-    // Tags that often travel together with the ones already chosen.
-    for (const draftTag of draft.tags) {
-      const together = profile.cooccurrence.get(draftTag)?.get(tag) ?? 0;
-      if (together > 0) {
-        score += Math.min(5, Math.log1p(together) * 1.4);
-        if (!reason) reason = `Often used with “${draftTag}”`;
-      }
-    }
-
-    // Tags carried by similar notes. The closest note matters most, so the
-    // text you are writing can outweigh a globally popular tag from another
-    // part of the workspace.
-    related.forEach((entry, index) => {
-      if (!entry.note.tags.includes(tag)) return;
-      const closeness = index === 0 ? 0.7 : Math.max(0.12, 0.32 - index * 0.08);
-      score += Math.min(6, entry.score * closeness);
-      if (!reason) reason = 'Used in similar notes';
-    });
+    score +=
+      Math.log1p(profile.tagCounts.get(tag) ?? 0) *
+      (hasChosenTags ? 0.25 : 0.8);
 
     // Avoid pushing `link` for notes with no URL; it is a structural tag.
     if (tag === 'link' && !/https?:\/\//i.test(context)) score -= 3;
 
-    if (score > 0.5) results.push({ tag, score, reason });
+    if (score > 0.5) results.push({ tag, score, reason, together, withTag });
   }
 
   results.sort(
@@ -867,75 +777,40 @@ function suggestTagList(
       b.score - a.score ||
       (profile.tagCounts.get(b.tag) ?? 0) - (profile.tagCounts.get(a.tag) ?? 0),
   );
-  return results.slice(0, limit);
-}
 
-function suggestTitle(
-  profile: ModelProfile,
-  draft: DraftNote,
-  related: readonly RelatedNoteSuggestion[],
-): TitleSuggestion | null {
-  const current = draft.title.trim();
+  // When tags are already on the note, put the ones learned to travel with
+  // them first, then fill any remaining slots with the usual text/affinity
+  // suggestions.
+  const ordered = hasChosenTags
+    ? [
+        ...results
+          .filter((result) => result.together > 0)
+          .sort(
+            (a, b) =>
+              b.together - a.together ||
+              b.score - a.score ||
+              (profile.tagCounts.get(b.tag) ?? 0) -
+                (profile.tagCounts.get(a.tag) ?? 0),
+          ),
+        ...results.filter((result) => result.together === 0),
+      ]
+    : results;
 
-  // While typing a title, complete it from a title the user has written
-  // before. This is the most direct "fill this note" suggestion.
-  if (current.length >= 2) {
-    const normalized = normalizeText(current);
-    let best: { title: string; noteId: string; score: number } | null = null;
-    for (const note of profile.notes) {
-      if (note.id === draft.id) continue;
-      const title = note.title.trim();
-      if (!title || title.length <= current.length) continue;
-      const normalizedTitle = normalizeText(title);
-      if (!normalizedTitle.startsWith(normalized)) continue;
-
-      const usage = usageStrength(profile.usage.get(note.id), profile.now);
-      const score = usage + 0.2;
-      if (!best || score > best.score) {
-        best = { title, noteId: note.id, score };
-      }
-    }
-    if (best) {
-      return {
-        title: best.title,
-        sourceNoteId: best.noteId,
-        reason: 'Matches a title you used before',
-      };
-    }
-    return null;
-  }
-
-  // For a note with some context but no title, a strongly related note can
-  // offer a useful starting title.
-  if (current || (!draft.plain.trim() && draft.tags.length === 0)) return null;
-  const top = related[0];
-  if (!top || !top.note.title.trim() || top.score < 1.5) return null;
-  return {
-    title: top.note.title.trim(),
-    sourceNoteId: top.note.id,
-    reason: 'Similar to a note you use',
-  };
+  return ordered.slice(0, limit).map(({ tag, score, reason }) => ({
+    tag,
+    score,
+    reason,
+  }));
 }
 
 export function suggestForDraft(
   profile: ModelProfile,
   draft: DraftNote,
   options: { limit?: number } = {},
-): DraftSuggestions {
-  const limit = options.limit ?? 3;
-  const related =
-    profile.notes.length >= 3
-      ? rankRelated(profile, draft, Math.max(limit, 3))
-      : [];
+): TagSuggestion[] {
   const blank =
     !draft.title.trim() && !draft.plain.trim() && draft.tags.length === 0;
-
-  return {
-    tags: suggestTagList(profile, draft, related, blank ? 5 : 4),
-    title: suggestTitle(profile, draft, related),
-    related: related.slice(0, limit),
-    blank,
-  };
+  return suggestTagList(profile, draft, options.limit ?? (blank ? 5 : 4));
 }
 
 export function rankBoardSuggestions(
