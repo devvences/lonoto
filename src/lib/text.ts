@@ -17,9 +17,13 @@ export function tokenize(query: string): string[] {
 
 export function matchesSearch(note: Note, tokens: string[]): boolean {
   if (tokens.length === 0) return true;
-  const linkText = note.link
-    ? `${note.link.title}\n${note.link.description}\n${note.link.siteName}\n${note.link.url}`
-    : '';
+  const previews = note.links?.length ? note.links : note.link ? [note.link] : [];
+  const linkText = previews
+    .map(
+      (preview) =>
+        `${preview.title}\n${preview.description}\n${preview.siteName}\n${preview.url}`,
+    )
+    .join('\n');
   const haystack = normalizeText(
     `${note.title}\n${note.plain}\n${note.tags.join(' ')}\n${linkText}`,
   );

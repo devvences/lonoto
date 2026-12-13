@@ -59,6 +59,14 @@ function parseLinkPreview(raw: unknown): LinkPreview | undefined {
   };
 }
 
+function parseLinkPreviews(raw: unknown): LinkPreview[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const previews = raw
+    .map(parseLinkPreview)
+    .filter((preview): preview is LinkPreview => Boolean(preview));
+  return previews.length > 0 ? previews : undefined;
+}
+
 export function parseBackup(text: string): Note[] {
   let data: unknown;
   try {
@@ -121,6 +129,7 @@ export function parseBackup(text: string): Note[] {
       createdAt,
       updatedAt,
       link: parseLinkPreview(item.link),
+      links: parseLinkPreviews(item.links),
       ...(typeof item.cookedAt === 'number' &&
       Number.isFinite(item.cookedAt) &&
       item.cookedAt > 0

@@ -184,7 +184,9 @@ export default function ChecklistTools({
     );
   }, [commit, editor]);
 
-  if (!info.hasChecklist && done) return null;
+  // A checklist can only be extended when the note already has one. The
+  // editor remains the place to introduce the first checklist.
+  if (!info.hasChecklist) return null;
 
   return (
     <Stack

@@ -45,7 +45,7 @@ import { isDoneTag, normalizeTags } from '../lib/tags';
 import { isMovieTag } from '../lib/movie';
 import { isCookedToday, isRecipeTag } from '../lib/recipe';
 import { recordLinkClick } from '../lib/learning';
-import { normalizeUrl } from '../lib/url';
+import { isPlaceholderLinkTitle, noteLinkPreviews } from '../lib/linkPreview';
 import NotePreview from './NotePreview';
 import LinkPreviewCard from './LinkPreviewCard';
 import TagChip from './TagChip';
@@ -69,7 +69,7 @@ interface NoteCardProps {
   onToggleDone: (note: Note) => void;
   onClearCooked?: (note: Note) => void;
   onAddDate: (note: Note) => void;
-  onEditLink?: (note: Note) => void;
+  onEditLink?: (note: Note, url?: string) => void;
   onContentChange: (id: string, body: string, plain: string) => void;
   onTagsChange: (id: string, tags: string[]) => void;
   allTags: string[];
@@ -114,25 +114,27 @@ export default function NoteCard({
   const recipe = note.tags.some(isRecipeTag);
   const cookedAt = recipe ? (note.cookedAt ?? 0) : 0;
   const cookedToday = isCookedToday(note, now);
-  const linkPreview =
-    note.tags.includes('link') &&
-    note.link &&
-    /^https?:/i.test(note.link.url)
-      ? note.link
-      : null;
+  const linkPreviews =
+    note.tags.includes('link')
+      ? noteLinkPreviews(note).filter((preview) =>
+          /^https?:/i.test(preview.url),
+        )
+      : [];
   // The next date on this note, used to format its date chip and to highlight
   // it when the note is happening today or tomorrow.
   const nextDateReminder = useMemo(
     () => collectUpcomingReminders([note])[0] ?? null,
     [note],
   );
-  // A manually created link note often uses the URL itself as the title; show
-  // the page title from the preview instead of repeating the URL.
   const noteTitle = note.title.trim();
-  const linkCardTitle =
-    !noteTitle || normalizeUrl(noteTitle)
-      ? linkPreview?.title || noteTitle
-      : noteTitle;
+  // A link note often uses the page title as its own title, so only repeat the
+  // heading when the user gave the note a distinct title.
+  const showNoteTitle =
+    noteTitle.length > 0 &&
+    !isPlaceholderLinkTitle(noteTitle, linkPreviews) &&
+    !linkPreviews.some(
+      (preview) => preview.title.trim().toLowerCase() === noteTitle.toLowerCase(),
+    );
   const doneLabel = recipe
     ? cookedToday
       ? `Mark as cooked again · last cooked ${formatRelative(cookedAt)}`
@@ -372,46 +374,52 @@ export default function NoteCard({
 
         </Box>
 
-        {linkPreview ? (
-          <LinkPreviewCard
-            link={{
-              ...linkPreview,
-              title: linkCardTitle,
-            }}
-            onOpen={() => recordLinkClick(note.id)}
-            onEdit={onEditLink ? () => onEditLink(note) : undefined}
-          />
-        ) : (
-          <>
-            <Typography
-              component="h2"
-              className="note-card-title"
-              sx={{
-                width: '100%',
-                mb: 1,
-                color: note.pinned ? 'primary.main' : 'text.primary',
-                fontWeight: 800,
-                fontSize: { xs: 18.5, sm: 20 },
-                lineHeight: 1.28,
-                letterSpacing: '-0.02em',
-                overflowWrap: 'anywhere',
-                cursor: 'pointer',
-              }}
-            >
-              {note.title || 'Untitled note'}
-            </Typography>
+        {linkPreviews.length > 0 ? (
+          <Stack spacing={1.1} sx={{ mb: 1.2 }}>
+            {linkPreviews.map((preview) => (
+              <LinkPreviewCard
+                key={preview.url}
+                link={preview}
+                onOpen={() => recordLinkClick(note.id)}
+                onEdit={
+                  onEditLink
+                    ? () => onEditLink(note, preview.url)
+                    : undefined
+                }
+              />
+            ))}
+          </Stack>
+        ) : null}
 
-            <NotePreview
-              body={note.body}
-              plain={note.plain}
-              onChange={handleContentChange}
-              onLinkOpen={() => recordLinkClick(note.id)}
-              onMarkDone={() => onToggleDone(note)}
-              done={done && !recipe}
-              doneLabel={recipe ? 'Mark as cooked' : undefined}
-            />
-          </>
-        )}
+        {linkPreviews.length === 0 || showNoteTitle ? (
+          <Typography
+            component="h2"
+            className="note-card-title"
+            sx={{
+              width: '100%',
+              mb: 1,
+              color: note.pinned ? 'primary.main' : 'text.primary',
+              fontWeight: 800,
+              fontSize: { xs: 18.5, sm: 20 },
+              lineHeight: 1.28,
+              letterSpacing: '-0.02em',
+              overflowWrap: 'anywhere',
+              cursor: 'pointer',
+            }}
+          >
+            {note.title || 'Untitled note'}
+          </Typography>
+        ) : null}
+
+        <NotePreview
+          body={note.body}
+          plain={note.plain}
+          onChange={handleContentChange}
+          onLinkOpen={() => recordLinkClick(note.id)}
+          onMarkDone={() => onToggleDone(note)}
+          done={done && !recipe}
+          doneLabel={recipe ? 'Mark as cooked' : undefined}
+        />
 
         <Stack
           direction="row"
@@ -451,7 +459,7 @@ export default function NoteCard({
             );
           })}
 
-          {note.tags.includes('link') && !linkPreview && onEditLink ? (
+          {note.tags.includes('link') && linkPreviews.length === 0 && onEditLink ? (
             <Chip
               className="note-tag-add"
               size="small"

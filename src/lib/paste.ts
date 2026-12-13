@@ -18,6 +18,7 @@ export interface PastedNote {
   plain: string;
   tags: string[];
   link?: LinkPreview;
+  links?: LinkPreview[];
 }
 
 export interface LinkMetadata {
@@ -134,8 +135,8 @@ export function buildLinkNote(
     tags: ['link'],
   };
 
-  // A preview is only attached once the user confirms it in the preview
-  // panel. Until then the note is a normal link note.
+  // A caller can create the note without a preview and let the board read the
+  // page afterwards; the `link` tag stays on the note either way.
   if (options.preview !== false) {
     note.link = {
       url: metadata.url,
@@ -144,6 +145,7 @@ export function buildLinkNote(
       siteName: metadata.siteName,
       image: metadata.image,
     };
+    note.links = [note.link];
   }
 
   return note;

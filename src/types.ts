@@ -21,8 +21,13 @@ export interface Note {
   order: number;
   createdAt: number;
   updatedAt: number;
-  /** Rich preview data for notes tagged `link`. */
+  /** Primary rich preview for notes tagged `link` (kept for older notes). */
   link?: LinkPreview;
+  /**
+   * Rich previews for every URL in a note tagged `link`. When the tag is added
+   * each URL is read once and stored here so the previews survive offline.
+   */
+  links?: LinkPreview[];
   /**
    * Last time this recipe was marked as cooked. Recipes stay on the board
    * (they are reusable), so this only moves them to the end and feeds the

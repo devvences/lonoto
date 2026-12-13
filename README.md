@@ -18,19 +18,19 @@ bottom, and a rich-text editor built on Lexical.
   copy back into the note.
 - **Quick capture** — paste text, a link, or an image anywhere on the board to
   create a note. The new card is briefly highlighted and scrolled into view so
-  it is easy to find. Links get the `link` tag and open the preview panel, where
-  the page title, description, site name and banner are generated. Nothing is
-  attached until you choose **Add preview**; afterwards the note shows a rich
-  card with those components. Reopen the panel from the card (or from the
-  **Link preview** button in the editor) to edit the text, paste an image URL,
-  upload an image, or capture a fresh page screenshot. When the page has no
-  Open Graph image, a screenshot is used as the banner automatically. Opening
-  the preview opens the URL and locally records when you use it, so frequently
-  used links can be suggested at their usual day and time. Metadata is read
-  from the page when it allows a cross-origin read, otherwise from the
-  [Microlink](https://microlink.io) metadata API; if both fail the panel still
-  lets you fill in the preview yourself. Tagging any note `link` opens the same
-  panel, using the first URL in its title, body or links.
+  it is easy to find. A pasted link becomes a `link` note and its preview is
+  built automatically: the page title, description, site name and banner are
+  read once and saved with the note. Tagging any note `link` does the same for
+  every URL it contains, so all of its links keep their previews on the board
+  and in the editor, offline. When a page has no Open Graph image, a screenshot
+  is used as the banner automatically. Reopen the panel from a preview card (or
+  the **Link preview** button in the editor) to edit the text, paste an image
+  URL, upload an image, or capture a fresh page screenshot. Opening the preview
+  opens the URL and locally records when you use it, so frequently used links
+  can be suggested at their usual day and time. Metadata is read from the page
+  when it allows a cross-origin read, otherwise from the
+  [Microlink](https://microlink.io) metadata API. The note's own title and
+  content stay visible next to the preview cards.
 - **Editing** — changes autosave after a short pause. The editor header has an
   explicit **Save** button that saves immediately and returns to the board;
   `Ctrl/Cmd + S` saves in place and confirms it. The back button also saves any
@@ -256,8 +256,8 @@ The service worker is only active in a production build (`npm run build` +
 
 Install the app from Chrome (**⋮ → Install app**, or **Add to Home screen**).
 After the first launch, **Workspace** shows up in the Android share sheet for
-links and text. Sharing a link creates a `link` note and opens its preview
-panel; sharing text creates a text note. The share parameters are consumed and
+links and text. Sharing a link creates a `link` note and builds its previews
+automatically; sharing text creates a text note. The share parameters are consumed and
 removed from the address bar, so reloading the app never creates the note twice.
 
 This uses the [Web Share Target API](https://developer.mozilla.org/docs/Web/Manifest/share_target),

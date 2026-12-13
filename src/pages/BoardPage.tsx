@@ -82,7 +82,13 @@ import {
   buildTextNote,
 } from '../lib/paste';
 import { domainOf, normalizeUrl } from '../lib/url';
-import { extractLinkUrl } from '../lib/linkPreview';
+import {
+  extractLinkUrl,
+  extractLinkUrls,
+  fetchLinkPreviews,
+  linkPreviewTitle,
+  noteLinkPreviews,
+} from '../lib/linkPreview';
 import { scrollElementToStart } from '../lib/scroll';
 import Header from '../components/Header';
 import MasonryGrid from '../components/MasonryGrid';
@@ -223,33 +229,86 @@ export default function BoardPage() {
     [],
   );
 
-  const openLinkDialog = useCallback((note: Note) => {
+  const openLinkDialog = useCallback((note: Note, targetUrl?: string) => {
+    const previews = noteLinkPreviews(note);
     const extracted = extractLinkUrl(note);
-    const url = extracted ?? note.link?.url ?? '';
+    const url = targetUrl ?? previews[0]?.url ?? extracted ?? '';
     // An old preview is only reused while it still points at the URL in the
     // note; otherwise the panel starts fresh.
-    const preview = note.link && (note.link.url === url || !url) ? note.link : null;
+    const preview =
+      previews.find((item) => item.url === url) ??
+      (note.link && (note.link.url === url || !url) ? note.link : null);
     setLinkTarget({ id: note.id, url, preview });
   }, []);
 
-  // The share target runs outside the router, so it asks the board to open the
-  // preview panel for the note it just created.
+  // Read every URL in a link note once and save the previews. This runs right
+  // after the `link` tag is added, when a link is pasted onto the board, and
+  // for links shared from other apps, so a saved link keeps its previews even
+  // when the note is reopened offline.
+  const autoPreviewLinkNote = useCallback(
+    async (
+      id: string,
+      urls: readonly string[],
+      existing: readonly LinkPreview[] = [],
+    ) => {
+      if (urls.length === 0) return;
+      notify(
+        urls.length > 1
+          ? `Reading ${urls.length} links for previews…`
+          : 'Reading the link for a preview…',
+        'info',
+      );
+      try {
+        const links = await fetchLinkPreviews(urls, existing);
+        const latest = await db.notes.get(id);
+        // The link tag may have been removed while the pages were read.
+        if (!latest || !latest.tags.includes('link')) return;
+        const patch: Partial<Note> = {
+          link: links[0],
+          links,
+          updatedAt: Date.now(),
+        };
+        const title = linkPreviewTitle(links, latest.title);
+        if (title) patch.title = title;
+        await db.notes.update(id, patch);
+        notify(
+          links.length > 1
+            ? `${links.length} link previews added.`
+            : 'Link preview added.',
+          'success',
+        );
+      } catch (error) {
+        console.error('Could not read the link previews', error);
+        notify('Could not build the link preview.', 'error');
+      }
+    },
+    [notify],
+  );
+
+  // The share target runs outside the router, so it asks the board to build
+  // previews for the note it just created.
   useEffect(() => {
     const handler = (event: Event) => {
       const noteId = (event as CustomEvent<{ noteId?: unknown }>).detail
         ?.noteId;
       if (typeof noteId !== 'string') return;
       void db.notes.get(noteId).then((note) => {
-        if (note) openLinkDialog(note);
+        if (!note) return;
+        const urls = extractLinkUrls(note);
+        if (urls.length > 0) {
+          void autoPreviewLinkNote(note.id, urls, noteLinkPreviews(note));
+        } else {
+          openLinkDialog(note);
+        }
       });
     };
     window.addEventListener('lonoto:link-preview', handler);
     return () => window.removeEventListener('lonoto:link-preview', handler);
-  }, [openLinkDialog]);
+  }, [autoPreviewLinkNote, openLinkDialog]);
 
   // Quick capture: pasting on the board (rather than into a field) creates a
-  // note. Links get the `link` tag and open the preview panel, where the page
-  // details can be generated and adjusted.
+  // note. A pasted link becomes a `link` note whose previews are built right
+  // away, so the card shows the page instead of just a raw URL.
   const handlePaste = useCallback(
     (event: ClipboardEvent) => {
       const element =
@@ -344,11 +403,10 @@ export default function BoardPage() {
             reveal();
             highlightNote(created.id);
 
-            // Generate the preview at creation time, but only attach it once
-            // the user reviews the components in the panel.
+            // Link notes get their previews built automatically; a mailto or
+            // tel link has no page to read, so it keeps its plain card.
             if (/^https?:/i.test(url)) {
-              setLinkTarget({ id: created.id, url, preview: null });
-              notify('Link note created. Add its preview.', 'success');
+              void autoPreviewLinkNote(created.id, [url]);
             } else {
               notify('Note created from the pasted link.', 'success');
             }
@@ -369,6 +427,7 @@ export default function BoardPage() {
       })();
     },
     [
+      autoPreviewLinkNote,
       highlightNote,
       notify,
       searchParams,
@@ -782,9 +841,10 @@ export default function BoardPage() {
         const hadLink = existing?.tags.includes('link') ?? false;
         const hasLink = next.includes('link');
         if (hadLink && !hasLink) {
-          // The preview belongs to the link tag; remove it together so it
+          // The previews belong to the link tag; remove them together so they
           // cannot reappear if the tag is added again later.
           patch.link = undefined;
+          patch.links = [];
         }
         const addRecipeTemplate = Boolean(
           existing && !hadRecipe && hasRecipe && isBlankNoteBody(existing.body),
@@ -826,15 +886,20 @@ export default function BoardPage() {
         }
 
         if (existing && !hadLink && hasLink) {
-          const url = extractLinkUrl(existing) ?? '';
-          setLinkTarget({ id, url, preview: existing.link ?? null });
+          const urls = extractLinkUrls(existing);
+          if (urls.length === 0) {
+            // No URL to read yet: let the user paste one in the panel.
+            setLinkTarget({ id, url: '', preview: null });
+          } else {
+            void autoPreviewLinkNote(id, urls, noteLinkPreviews(existing));
+          }
         }
       } catch (error) {
         console.error('Could not save the tags', error);
         notify('Could not save those tags.', 'error');
       }
     },
-    [notify],
+    [autoPreviewLinkNote, notify],
   );
 
   const handleMovieInsert = useCallback(
@@ -877,17 +942,22 @@ export default function BoardPage() {
       const latest = await db.notes.get(target.id);
       if (!latest) throw new Error('That note no longer exists.');
 
-      const patch: Partial<Note> = { link: preview, updatedAt: Date.now() };
-      const currentTitle = latest.title.trim();
-      // Replace a placeholder title (empty or the raw URL) with the page
-      // title the panel generated. A title the user wrote is left alone.
-      if (
-        !currentTitle ||
-        currentTitle === preview.url ||
-        Boolean(normalizeUrl(currentTitle))
-      ) {
-        patch.title = preview.title || currentTitle;
-      }
+      const existing = noteLinkPreviews(latest);
+      const key = target.url || preview.url;
+      const index = existing.findIndex(
+        (item) => item.url === key || item.url === preview.url,
+      );
+      const links = [...existing];
+      if (index >= 0) links[index] = preview;
+      else links.push(preview);
+
+      const patch: Partial<Note> = {
+        link: links[0],
+        links,
+        updatedAt: Date.now(),
+      };
+      const title = linkPreviewTitle(links, latest.title);
+      if (title) patch.title = title;
       await db.notes.update(target.id, patch);
       notify('Link preview saved.', 'success');
     },

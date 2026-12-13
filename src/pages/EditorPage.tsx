@@ -84,10 +84,17 @@ import {
   isCookedToday,
   isRecipeTag,
 } from '../lib/recipe';
-import { isValidUrl, normalizeUrl } from '../lib/url';
-import { extractLinkUrl } from '../lib/linkPreview';
+import { isValidUrl } from '../lib/url';
+import {
+  extractLinkUrl,
+  extractLinkUrls,
+  fetchLinkPreviews,
+  linkPreviewTitle,
+  noteLinkPreviews,
+} from '../lib/linkPreview';
 import { buildModelProfile, suggestForDraft } from '../lib/noteModel';
 import {
+  recordLinkClick,
   recordNoteEdit,
   recordNoteOpen,
 } from '../lib/learning';
@@ -103,6 +110,7 @@ import TagChip from '../components/TagChip';
 import ConfirmDialog from '../components/ConfirmDialog';
 import MovieLookupDialog from '../components/MovieLookupDialog';
 import LinkPreviewDialog from '../components/LinkPreviewDialog';
+import LinkPreviewCard from '../components/LinkPreviewCard';
 import DateTagDialog from '../components/DateTagDialog';
 import NoteSuggestionsPanel from '../components/NoteSuggestionsPanel';
 
@@ -174,6 +182,7 @@ export default function EditorPage() {
     url: string;
     preview: LinkPreview | null;
   } | null>(null);
+  const [linkPreviews, setLinkPreviews] = useState<LinkPreview[]>([]);
   const [dateOpen, setDateOpen] = useState(false);
   const [editingDateTag, setEditingDateTag] = useState<string | null>(null);
   const [toast, setToast] = useState<Toast>({
@@ -239,6 +248,7 @@ export default function EditorPage() {
       setNote(null);
       setTagDraft('');
       setDraftPlain('');
+      setLinkPreviews([]);
       return;
     }
     setNote(undefined);
@@ -247,6 +257,7 @@ export default function EditorPage() {
       if (!found) {
         setNote(null);
         setDraftPlain('');
+        setLinkPreviews([]);
         return;
       }
       noteRef.current = found;
@@ -257,6 +268,7 @@ export default function EditorPage() {
       setTags(found.tags);
       setTagDraft('');
       setPinned(found.pinned);
+      setLinkPreviews(noteLinkPreviews(found));
       setStatus('saved');
       setSavedAt(found.updatedAt);
       recordNoteOpen(found.id);
@@ -453,13 +465,15 @@ export default function EditorPage() {
     [focusChecklistIndex],
   );
 
-  const openLinkDialog = useCallback(() => {
+  const openLinkDialog = useCallback((targetUrl?: string) => {
     const current = noteRef.current;
-    const url = current ? extractLinkUrl(current) ?? current.link?.url ?? '' : '';
-    const preview =
-      current?.link && (current.link.url === url || !url)
-        ? current.link
-        : null;
+    const previews = noteLinkPreviews(current);
+    const url =
+      targetUrl ??
+      previews[0]?.url ??
+      (current ? extractLinkUrl(current) : null) ??
+      '';
+    const preview = previews.find((item) => item.url === url) ?? null;
     setLinkTarget({ url, preview });
   }, []);
 
@@ -474,8 +488,11 @@ export default function EditorPage() {
     setTags(next);
     updateLocal({ tags: next });
 
-    // The preview belongs to the link tag; drop it when the tag goes away.
-    if (hadLink && !hasLink) updateLocal({ link: undefined });
+    // The previews belong to the link tag; drop them when it goes away.
+    if (hadLink && !hasLink) {
+      setLinkPreviews([]);
+      updateLocal({ link: undefined, links: [] });
+    }
 
     // The cooked date only makes sense while the note is a recipe.
     if (hadRecipe && !hasRecipe) clearCooked(false);
@@ -511,7 +528,42 @@ export default function EditorPage() {
     }
 
     if (!hadLink && hasLink) {
-      openLinkDialog();
+      const current = noteRef.current;
+      const urls = current ? extractLinkUrls(current) : [];
+      if (urls.length === 0) {
+        // No URL to read yet: let the user add one in the panel.
+        openLinkDialog();
+      } else {
+        notify(
+          urls.length > 1
+            ? `Reading ${urls.length} links for previews…`
+            : 'Reading the link for a preview…',
+          'info',
+        );
+        void (async () => {
+          try {
+            const links = await fetchLinkPreviews(
+              urls,
+              noteLinkPreviews(current),
+            );
+            // The tag may have been removed while the pages were read.
+            if (!noteRef.current?.tags.includes('link')) return;
+            setLinkPreviews(links);
+            updateLocal({ link: links[0], links, updatedAt: Date.now() });
+            const title = linkPreviewTitle(links, noteRef.current.title);
+            if (title) handleTitleChange(title);
+            notify(
+              links.length > 1
+                ? `${links.length} link previews added.`
+                : 'Link preview added.',
+              'success',
+            );
+          } catch (error) {
+            console.error('Could not read the link previews', error);
+            notify('Could not build the link preview.', 'error');
+          }
+        })();
+      }
     }
   };
 
@@ -561,21 +613,23 @@ export default function EditorPage() {
 
   const handleLinkSave = useCallback(
     async (preview: LinkPreview) => {
-      updateLocal({ link: preview });
       const current = noteRef.current;
-      const currentTitle = (current?.title ?? '').trim();
-      // Swap a placeholder title for the generated page title; keep a title
-      // the user wrote themselves.
-      if (
-        !currentTitle ||
-        currentTitle === preview.url ||
-        Boolean(normalizeUrl(currentTitle))
-      ) {
-        handleTitleChange(preview.title || currentTitle);
-      }
+      const existing = noteLinkPreviews(current);
+      const key = linkTarget?.url || preview.url;
+      const index = existing.findIndex(
+        (item) => item.url === key || item.url === preview.url,
+      );
+      const links = [...existing];
+      if (index >= 0) links[index] = preview;
+      else links.push(preview);
+
+      setLinkPreviews(links);
+      updateLocal({ link: links[0], links });
+      const title = linkPreviewTitle(links, current?.title ?? '');
+      if (title) handleTitleChange(title);
       notify('Link preview saved.', 'success');
     },
-    [notify, updateLocal],
+    [linkTarget, notify, updateLocal],
   );
 
   const togglePinned = () => {
@@ -1006,7 +1060,7 @@ export default function EditorPage() {
                 <Button
                   variant="outlined"
                   aria-label="Link preview"
-                  onClick={openLinkDialog}
+                  onClick={() => openLinkDialog()}
                   startIcon={<LinkRoundedIcon />}
                   sx={{
                     flex: '0 0 auto',
@@ -1038,6 +1092,19 @@ export default function EditorPage() {
                 suggestions={draftSuggestions}
                 onAddTag={(tag) => handleTagsChange([...tags, tag])}
               />
+            ) : null}
+
+            {tags.includes('link') && linkPreviews.length > 0 ? (
+              <Stack spacing={1.2} sx={{ mt: 2.5 }}>
+                {linkPreviews.map((preview) => (
+                  <LinkPreviewCard
+                    key={preview.url}
+                    link={preview}
+                    onOpen={() => recordLinkClick(note.id)}
+                    onEdit={() => openLinkDialog(preview.url)}
+                  />
+                ))}
+              </Stack>
             ) : null}
 
             <Paper

@@ -25,8 +25,8 @@ function safeHref(url: string): string | undefined {
 
 /**
  * Rich preview for a note tagged `link`: banner image, domain, title and
- * description, in the style of a social link card. The preview is only shown
- * after it was added or edited in the link preview panel.
+ * description, in the style of a social link card. Previews are saved when the
+ * tag is added and can be adjusted later in the link preview panel.
  */
 export default function LinkPreviewCard({
   link,
