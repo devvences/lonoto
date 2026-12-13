@@ -16,6 +16,7 @@
 
 .note-card {
   width: 100%;
+  cursor: pointer;
   /* Leave room for the sticky header when a new note is scrolled into view. */
   scroll-margin-top: 96px;
 }

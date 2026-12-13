@@ -31,6 +31,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import type { Note } from '../types';
@@ -60,7 +61,7 @@ export interface NoteDragConfig {
 interface NoteCardProps {
   note: Note;
   isTagSelected: (tag: string) => boolean;
-  onOpen: (id: string) => void;
+  onOpen: (id: string, focusChecklistIndex?: number) => void;
   onTagClick: (tag: string) => void;
   onCopy: (note: Note) => void;
   onDelete: (note: Note) => void;
@@ -80,8 +81,8 @@ interface NoteCardProps {
 }
 
 const actionButtonSx = {
-  width: 26,
-  height: 26,
+  width: { xs: 30, sm: 26 },
+  height: { xs: 30, sm: 26 },
   color: 'text.secondary',
   '& svg': { fontSize: 16 },
 };
@@ -186,9 +187,50 @@ export default function NoteCard({
     [note.id, onTagsChange],
   );
 
+  // Tapping the card (not a button, chip, link, image or checkbox) opens the
+  // note. On phones this is much easier than hunting for the tiny edit icon.
+  const handleCardClick = useCallback(
+    (event: ReactMouseEvent<HTMLElement>) => {
+      if (event.defaultPrevented) return;
+      const target = event.target;
+      if (!(target instanceof HTMLElement)) return;
+      if (
+        target.closest(
+          'button, a, input, textarea, select, [contenteditable="true"], .MuiChip, [role="button"], .note-card-actions, .note-preview-tools, .note-code-expand',
+        )
+      ) {
+        return;
+      }
+      // A text selection is not a request to open the note.
+      const selection = window.getSelection();
+      if (selection && selection.toString().trim()) return;
+
+      // Tapping checklist text opens the editor with the caret already on
+      // that item, so fixing a todo takes one tap from the board.
+      const item = target.closest<HTMLElement>('.editor-checklist > .editor-li');
+      let focusIndex: number | undefined;
+      if (item) {
+        const card = target.closest<HTMLElement>('.note-card');
+        if (card) {
+          const lists = Array.from(
+            card.querySelectorAll<HTMLElement>('.editor-checklist'),
+          );
+          const items = lists.flatMap((list) =>
+            Array.from(list.querySelectorAll<HTMLElement>(':scope > .editor-li')),
+          );
+          const index = items.indexOf(item);
+          if (index >= 0) focusIndex = index;
+        }
+      }
+      onOpen(note.id, focusIndex);
+    },
+    [note.id, onOpen],
+  );
+
   return (
     <Card
       component="article"
+      onClick={handleCardClick}
       className={`note-card${drag?.dragging ? ' is-dragging' : ''}${
         highlighted ? ' is-just-created' : ''
       }`}
@@ -353,6 +395,7 @@ export default function NoteCard({
                 lineHeight: 1.28,
                 letterSpacing: '-0.02em',
                 overflowWrap: 'anywhere',
+                cursor: 'pointer',
               }}
             >
               {note.title || 'Untitled note'}
@@ -577,7 +620,7 @@ export default function NoteCard({
               display: 'flex',
               alignItems: 'center',
               gap: 0.1,
-              height: 28,
+              height: { xs: 32, sm: 28 },
               px: 0.25,
               flex: '0 0 auto',
               borderRadius: '8px',

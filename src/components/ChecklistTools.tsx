@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Box,
   Button,
   IconButton,
   Stack,
@@ -13,6 +12,7 @@ import TaskAltRoundedIcon from '@mui/icons-material/TaskAltRounded';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import {
   $createListItemNode,
+  $createListNode,
   $isListItemNode,
   $isListNode,
   type ListNode,
@@ -98,7 +98,15 @@ export default function ChecklistTools({
     readInfo(editor.getEditorState()),
   );
   const [draft, setDraft] = useState('');
+  // The ref mirrors the input so a blur followed by a click (which would
+  // otherwise both fire with the same closure) only adds the item once.
+  const draftRef = useRef('');
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const updateDraft = (value: string) => {
+    draftRef.current = value;
+    setDraft(value);
+  };
 
   useEffect(() => {
     return editor.registerUpdateListener(({ editorState }) => {
@@ -114,32 +122,41 @@ export default function ChecklistTools({
     onChange(body, plain);
   }, [editor, onChange]);
 
-  const addItem = useCallback(() => {
-    const text = draft.trim();
-    if (!text) return;
+  const addItem = useCallback(
+    (focusNext = true) => {
+      const text = draftRef.current.trim();
+      if (!text) return;
+      draftRef.current = '';
 
-    editor.update(
-      () => {
-        const root = $getRoot();
-        let target: ListNode | null = null;
-        for (const child of root.getChildren()) {
-          if ($isListNode(child) && child.getListType() === 'check') {
-            target = child;
+      editor.update(
+        () => {
+          const root = $getRoot();
+          let target: ListNode | null = null;
+          for (const child of root.getChildren()) {
+            if ($isListNode(child) && child.getListType() === 'check') {
+              target = child;
+            }
           }
-        }
-        if (!target) return;
+          // A note without a checklist gets one as soon as the first item is
+          // typed, so adding a checklist never needs a trip to the editor.
+          if (!target) {
+            target = $createListNode('check');
+            root.append(target);
+          }
 
-        const item = $createListItemNode();
-        item.append($createTextNode(text));
-        item.setChecked(false);
-        target.append(item);
-      },
-      { discrete: true, onUpdate: commit },
-    );
+          const item = $createListItemNode();
+          item.append($createTextNode(text));
+          item.setChecked(false);
+          target.append(item);
+        },
+        { discrete: true, onUpdate: commit },
+      );
 
-    setDraft('');
-    inputRef.current?.focus();
-  }, [commit, draft, editor]);
+      setDraft('');
+      if (focusNext) inputRef.current?.focus();
+    },
+    [commit, editor],
+  );
 
   const uncheckAll = useCallback(() => {
     editor.update(
@@ -167,80 +184,79 @@ export default function ChecklistTools({
     );
   }, [commit, editor]);
 
-  if (!info.hasChecklist) return null;
-  if (!info.checklistOnly && info.checkedCount === 0) return null;
+  if (!info.hasChecklist && done) return null;
 
   return (
     <Stack
       direction="row"
       alignItems="center"
-      spacing={1.25}
-      sx={{ minHeight: 30 }}
+      spacing={1}
+      onClick={(event) => event.stopPropagation()}
+      sx={{ minHeight: { xs: 38, sm: 30 } }}
     >
-      {info.checklistOnly ? (
-        <>
-          <Box
-            aria-hidden
-            sx={{
-              width: 18,
-              height: 18,
-              flex: '0 0 auto',
-              borderRadius: '5px',
-              border: '1.5px solid',
-              borderColor: 'divider',
-            }}
-          />
-          <TextField
-            inputRef={inputRef}
-            variant="standard"
-            placeholder="Add item…"
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={(event) => {
-              if (
-                event.key === 'Enter' &&
-                !event.nativeEvent.isComposing
-              ) {
-                event.preventDefault();
-                addItem();
-              }
-            }}
-            slotProps={{
-              htmlInput: {
-                'aria-label': 'Add checklist item',
-              },
-            }}
-            sx={{
-              flex: 1,
-              minWidth: 0,
-              '& .MuiInputBase-root': { fontSize: { xs: 14.5, sm: 15 } },
-              '& .MuiInputBase-input': { py: 0.25 },
-              '& .MuiInputBase-input::placeholder': {
-                color: 'text.disabled',
-                opacity: 1,
-              },
-              '& .MuiInput-underline:before': {
-                borderBottomColor: 'divider',
-              },
-            }}
-          />
-          <Tooltip title="Add item">
-            <span>
-              <IconButton
-                aria-label="Add checklist item"
-                size="small"
-                onClick={addItem}
-                disabled={!draft.trim()}
-                sx={{
-                  color: 'text.secondary',
-                  '&:hover': { color: 'primary.main' },
-                }}
-              >
-                <AddRoundedIcon sx={{ fontSize: 18 }} />
-              </IconButton>
-            </span>
-          </Tooltip>
-        </>
+      <AddRoundedIcon
+        aria-hidden
+        sx={{ fontSize: 18, color: 'text.disabled', flex: '0 0 auto' }}
+      />
+      <TextField
+        inputRef={inputRef}
+        variant="standard"
+        placeholder={
+          info.hasChecklist ? 'Add item…' : 'Add a checklist item…'
+        }
+        value={draft}
+        onChange={(event) => updateDraft(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+            event.preventDefault();
+            addItem();
+          }
+        }}
+        // Mobile keyboards often close by blurring the field. Keep what was
+        // typed instead of silently dropping it.
+        onBlur={() => {
+          if (draft.trim()) addItem(false);
+        }}
+        slotProps={{
+          htmlInput: {
+            'aria-label': info.hasChecklist
+              ? 'Add checklist item'
+              : 'Add a checklist item',
+            enterKeyHint: 'done',
+          },
+        }}
+        sx={{
+          flex: 1,
+          minWidth: 0,
+          '& .MuiInputBase-root': { fontSize: { xs: 15, sm: 15 } },
+          '& .MuiInputBase-input': {
+            py: { xs: 0.75, sm: 0.25 },
+          },
+          '& .MuiInputBase-input::placeholder': {
+            color: 'text.disabled',
+            opacity: 1,
+          },
+          '& .MuiInput-underline:before': {
+            borderBottomColor: 'divider',
+          },
+        }}
+      />
+      {draft.trim() ? (
+        <Tooltip title="Add item">
+          <span>
+            <IconButton
+              aria-label="Add checklist item"
+              size="small"
+              onClick={() => addItem()}
+              sx={{
+                color: 'text.secondary',
+                '&:hover': { color: 'primary.main' },
+              }}
+            >
+              <AddRoundedIcon sx={{ fontSize: 18 }} />
+            </IconButton>
+          </span>
+        </Tooltip>
       ) : null}
 
       {info.allChecked && !done && onMarkDone ? (

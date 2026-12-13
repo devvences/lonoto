@@ -98,7 +98,7 @@ import CodeHighlightPlugin from '../editor/plugins/CodeHighlightPlugin';
 import ImagesPlugin from '../editor/plugins/ImagesPlugin';
 import ChecklistBehaviorPlugin from '../editor/plugins/ChecklistBehaviorPlugin';
 import { AUTO_LINK_MATCHERS } from '../editor/plugins/autoLinkMatchers';
-import { type ChecklistProgress } from '../lib/checklist';
+import { type ChecklistProgress, $collectChecklistItems } from '../lib/checklist';
 import TagChip from '../components/TagChip';
 import ConfirmDialog from '../components/ConfirmDialog';
 import MovieLookupDialog from '../components/MovieLookupDialog';
@@ -140,6 +140,18 @@ export default function EditorPage() {
       : '/';
   const returnLabel = returnTo === '/calendar' ? 'calendar' : 'board';
 
+  // The board can send the index of a checklist item that was tapped, so the
+  // editor starts with the caret on that item instead of at the title.
+  const focusChecklistIndexState = (
+    location.state as { focusChecklistIndex?: unknown } | null
+  )?.focusChecklistIndex;
+  const focusChecklistIndex =
+    typeof focusChecklistIndexState === 'number' &&
+    Number.isInteger(focusChecklistIndexState) &&
+    focusChecklistIndexState >= 0
+      ? focusChecklistIndexState
+      : null;
+
   const [note, setNote] = useState<Note | null | undefined>(undefined);
   const [title, setTitle] = useState('');
   const [hasBody, setHasBody] = useState(false);
@@ -175,6 +187,7 @@ export default function EditorPage() {
   const timerRef = useRef<number | undefined>(undefined);
   const deletedRef = useRef(false);
   const editorRef = useRef<LexicalEditor | null>(null);
+  const focusedChecklistRef = useRef(false);
 
   const notify = useCallback(
     (message: string, severity: Toast['severity'] = 'info') => {
@@ -408,9 +421,37 @@ export default function EditorPage() {
     updateLocal({ title: value });
   };
 
-  const handleEditorReady = useCallback((editor: LexicalEditor) => {
-    editorRef.current = editor;
-  }, []);
+  const handleEditorReady = useCallback(
+    (editor: LexicalEditor) => {
+      editorRef.current = editor;
+      if (
+        focusChecklistIndex === null ||
+        focusedChecklistRef.current
+      ) {
+        return;
+      }
+      focusedChecklistRef.current = true;
+      // Wait for the first paint so the list items exist before selecting one.
+      window.requestAnimationFrame(() => {
+        editor.update(
+          () => {
+            const item = $collectChecklistItems()[focusChecklistIndex];
+            if (!item) return;
+            item.selectStart();
+          },
+          { discrete: true },
+        );
+        editor.focus();
+        window.requestAnimationFrame(() => {
+          const anchor = window.getSelection()?.anchorNode;
+          const element =
+            anchor instanceof HTMLElement ? anchor : anchor?.parentElement;
+          element?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        });
+      });
+    },
+    [focusChecklistIndex],
+  );
 
   const openLinkDialog = useCallback(() => {
     const current = noteRef.current;

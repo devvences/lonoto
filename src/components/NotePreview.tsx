@@ -94,6 +94,7 @@ function PreviewInteractions({ onChange }: PreviewInteractionsProps) {
       if (x < start || x > end) return;
 
       event.preventDefault();
+      event.stopPropagation();
       editor.update(
         () => {
           const node = $getNearestNodeFromDOMNode(target);
@@ -198,7 +199,7 @@ export default function NotePreview({
   const codeKeys = useRef(new WeakMap<HTMLElement, number>());
   const nextCodeKey = useRef(0);
   const toolsRef = useRef<HTMLDivElement | null>(null);
-  const toolsListRef = useRef<HTMLElement | null>(null);
+  const toolsPadRef = useRef<HTMLElement | null>(null);
   const [toolsBox, setToolsBox] = useState<ToolsBox | null>(null);
 
   const openCode = (code: HTMLElement) => {
@@ -244,43 +245,59 @@ export default function NotePreview({
       return unchanged ? previous : found;
     });
 
-    // The inline checklist tools render right below the last checklist.
-    // Lexical owns the contenteditable, so the row is placed just outside it
-    // and the list reserves matching padding for the row.
+    // The inline checklist tools render right below the last checklist, or at
+    // the end of the note when it has no checklist yet. Lexical owns the
+    // contenteditable, so the row is placed just outside it and the list (or
+    // the content) reserves matching padding for the row.
     const content = root.querySelector<HTMLElement>('.note-preview-content');
     const lists = content?.querySelectorAll<HTMLElement>(
       ':scope > .editor-checklist',
     );
     const list = lists && lists.length > 0 ? lists[lists.length - 1] : null;
-    const previousList = toolsListRef.current;
-    if (previousList && previousList !== list) {
-      previousList.style.removeProperty('padding-bottom');
-    }
-    toolsListRef.current = list;
 
     const tools = toolsRef.current;
-    if (!list || !tools) {
-      list?.style.removeProperty('padding-bottom');
+    if (!content || !tools) {
       setToolsBox(null);
       return;
     }
 
-    const items = list.querySelectorAll<HTMLElement>(':scope > .editor-li');
-    const lastItem = items.length > 0 ? items[items.length - 1] : list;
-    const itemRect = lastItem.getBoundingClientRect();
-    const listRect = list.getBoundingClientRect();
     const inner = tools.firstElementChild;
     const hasTools = inner instanceof HTMLElement && inner.offsetHeight > 0;
     const rowHeight = Math.ceil(tools.getBoundingClientRect().height);
     const padding = hasTools ? `${rowHeight + 4}px` : '';
-    if (list.style.paddingBottom !== padding) {
-      list.style.paddingBottom = padding;
+
+    // Only one element needs bottom padding at a time: the last checklist, or
+    // the content itself when the note has no checklist yet.
+    const padTarget: HTMLElement = list ?? content;
+    if (toolsPadRef.current && toolsPadRef.current !== padTarget) {
+      toolsPadRef.current.style.removeProperty('padding-bottom');
+    }
+    toolsPadRef.current = padTarget;
+    if (padTarget.style.paddingBottom !== padding) {
+      padTarget.style.paddingBottom = padding;
     }
 
+    const items = list?.querySelectorAll<HTMLElement>(':scope > .editor-li');
+    const lastItem =
+      items && items.length > 0 ? items[items.length - 1] : list;
+    let baseBottom: number;
+    if (lastItem) {
+      baseBottom = lastItem.getBoundingClientRect().bottom;
+    } else {
+      const children = content.children;
+      const lastChild = children.length > 0 ? children[children.length - 1] : null;
+      const lastRect = lastChild?.getBoundingClientRect();
+      baseBottom =
+        lastRect && lastRect.height > 0
+          ? lastRect.bottom
+          : content.getBoundingClientRect().top;
+    }
+    const rowRect = (list ?? content).getBoundingClientRect();
+
     const next: ToolsBox = {
-      top: Math.round((itemRect.bottom - rootRect.top) * 2) / 2,
-      left: Math.round((listRect.left - rootRect.left) * 2) / 2,
-      width: Math.round(listRect.width * 2) / 2,
+      top: Math.round((baseBottom - rootRect.top) * 2) / 2,
+      left: Math.round((rowRect.left - rootRect.left) * 2) / 2,
+      width: Math.round(rowRect.width * 2) / 2,
       visible: hasTools,
     };
     setToolsBox((previous) =>
@@ -346,6 +363,7 @@ export default function NotePreview({
       const href = anchor.getAttribute('href') ?? '';
       if (/^(https?:|mailto:|tel:)/i.test(href)) {
         event.preventDefault();
+        event.stopPropagation();
         onLinkOpen?.();
         window.open(anchor.href, '_blank', 'noopener,noreferrer');
       }
@@ -354,6 +372,7 @@ export default function NotePreview({
 
     const imageWrap = target.closest('.editor-image-wrap');
     if (imageWrap) {
+      event.stopPropagation();
       const image = imageWrap.querySelector('img.editor-image');
       if (image instanceof HTMLImageElement) {
         const root = containerRef.current;

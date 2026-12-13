@@ -1462,8 +1462,15 @@ export default function BoardPage() {
                 note={note}
                 highlighted={note.id === highlightedNoteId}
                 isTagSelected={(tag) => selectedTags.includes(tag)}
-                onOpen={(noteId) =>
-                  navigate(`/n/${noteId}`, { state: { from: boardUrl } })
+                onOpen={(noteId, focusChecklistIndex) =>
+                  navigate(`/n/${noteId}`, {
+                    state: {
+                      from: boardUrl,
+                      ...(focusChecklistIndex === undefined
+                        ? {}
+                        : { focusChecklistIndex }),
+                    },
+                  })
                 }
                 onTagClick={handleToggleTag}
                 onCopy={(item) => void handleCopy(item)}

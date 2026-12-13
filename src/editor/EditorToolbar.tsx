@@ -104,15 +104,15 @@ function ToolbarButton({
   const theme = useTheme();
   return (
     <Tooltip title={label}>
-      <span>
+      <span style={{ display: 'inline-flex', flex: '0 0 auto' }}>
         <IconButton
           size="small"
           aria-label={label}
           aria-pressed={active}
           onClick={onClick}
           sx={{
-            width: 34,
-            height: 34,
+            width: { xs: 38, md: 34 },
+            height: { xs: 38, md: 34 },
             color: active ? 'primary.main' : 'text.secondary',
             bgcolor: active
               ? alpha(theme.palette.primary.main, 0.14)
@@ -331,7 +331,11 @@ export default function EditorToolbar({ onNotify }: EditorToolbarProps) {
         zIndex: 4,
         display: 'flex',
         alignItems: 'center',
-        flexWrap: 'wrap',
+        flexWrap: { xs: 'nowrap', md: 'wrap' },
+        overflowX: { xs: 'auto', md: 'visible' },
+        overflowY: 'hidden',
+        scrollbarWidth: 'none',
+        '&::-webkit-scrollbar': { display: 'none' },
         gap: 0.35,
         p: 0.7,
         mb: 2,

@@ -4,7 +4,6 @@ import {
   Badge,
   Box,
   Button,
-  Divider,
   IconButton,
   ListItemIcon,
   ListItemText,
@@ -12,7 +11,6 @@ import {
   MenuItem,
   Toolbar,
   Tooltip,
-  Typography,
   useTheme,
 } from '@mui/material';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
@@ -93,17 +91,9 @@ export default function Header({
           py: { xs: 1.25, md: 1 },
         }}
       >
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 1.25,
-            order: 1,
-            minWidth: 0,
-          }}
-        >
+        <Tooltip title={`My Workspace · ${countLabel}`}>
           <Box
-            aria-hidden
+            aria-label={`My Workspace, ${countLabel}`}
             sx={{
               width: { xs: 36, md: 42 },
               height: { xs: 36, md: 42 },
@@ -114,42 +104,12 @@ export default function Header({
               placeItems: 'center',
               boxShadow: '0 8px 20px rgba(255,157,61,0.22)',
               flex: '0 0 auto',
+              order: 1,
             }}
           >
             <StickyNote2RoundedIcon sx={{ fontSize: { xs: 22, md: 25 } }} />
           </Box>
-          <Box sx={{ minWidth: 0 }}>
-            <Typography
-              component="h1"
-              sx={{
-                color: 'primary.main',
-                fontWeight: 850,
-                fontSize: { xs: 19, md: 23 },
-                lineHeight: 1.15,
-                letterSpacing: '-0.025em',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              My Workspace
-            </Typography>
-            <Typography
-              variant="caption"
-              color="text.secondary"
-              sx={{
-                display: 'block',
-                fontSize: { xs: 11, md: 12 },
-                lineHeight: 1.2,
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {countLabel}
-              <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
-                {' '}
-                {doneView ? '· done, hidden from the board' : '· stored in this browser'}
-              </Box>
-            </Typography>
-          </Box>
-        </Box>
+        </Tooltip>
 
         <Box
           sx={{
@@ -227,6 +187,54 @@ export default function Header({
             </IconButton>
           </Tooltip>
 
+          <Tooltip
+            title={
+              doneView
+                ? 'Back to the board'
+                : `Done notes${doneCount > 0 ? ` (${doneCount})` : ''}`
+            }
+          >
+            <IconButton
+              aria-label={doneView ? 'Back to the board' : 'Open done notes'}
+              aria-pressed={doneView}
+              onClick={onToggleDoneView}
+              sx={{
+                color: doneView ? 'primary.main' : 'text.primary',
+                bgcolor: doneView
+                  ? alpha(theme.palette.primary.main, 0.14)
+                  : 'transparent',
+                '&:hover': {
+                  bgcolor: alpha(
+                    theme.palette.primary.main,
+                    doneView ? 0.2 : 0.08,
+                  ),
+                },
+              }}
+            >
+              <Badge
+                color="success"
+                badgeContent={doneCount}
+                max={9}
+                invisible={doneCount === 0}
+                overlap="circular"
+                sx={{
+                  '& .MuiBadge-badge': {
+                    fontSize: 10,
+                    height: 16,
+                    minWidth: 16,
+                    px: 0.5,
+                  },
+                }}
+              >
+                {doneView ? (
+                  <Inventory2RoundedIcon />
+                ) : (
+                  <Inventory2OutlinedIcon />
+                )}
+              </Badge>
+            </IconButton>
+          </Tooltip>
+
           <Tooltip title="More actions">
             <IconButton
               aria-label="More actions"
@@ -249,30 +257,6 @@ export default function Header({
               paper: { sx: { mt: 1, minWidth: 248, borderRadius: 2 } },
             }}
           >
-            <MenuItem
-              selected={doneView}
-              onClick={() => {
-                closeMenu();
-                onToggleDoneView();
-              }}
-            >
-              <ListItemIcon>
-                {doneView ? (
-                  <Inventory2RoundedIcon fontSize="small" />
-                ) : (
-                  <Inventory2OutlinedIcon fontSize="small" />
-                )}
-              </ListItemIcon>
-              <ListItemText
-                primary={doneView ? 'Back to the board' : 'Done notes'}
-                secondary={
-                  !doneView && doneCount > 0
-                    ? `${doneCount} hidden from the board`
-                    : undefined
-                }
-              />
-            </MenuItem>
-            <Divider />
             <MenuItem
               onClick={() => {
                 closeMenu();

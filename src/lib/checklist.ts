@@ -108,3 +108,29 @@ export function $moveChecklistItem(
   else target.insertAfter(item);
   return true;
 }
+
+/**
+ * Every check-list item in document order, including nested check lists. The
+ * board uses the same order when it records which item was tapped, so the
+ * editor can put the caret on that exact item.
+ */
+export function $collectChecklistItems(): ListItemNode[] {
+  const items: ListItemNode[] = [];
+
+  const walk = (list: ListNode) => {
+    for (const child of list.getChildren()) {
+      if (!$isListItemNode(child)) continue;
+      items.push(child);
+      for (const nested of child.getChildren()) {
+        if ($isListNode(nested) && nested.getListType() === 'check') {
+          walk(nested);
+        }
+      }
+    }
+  };
+
+  for (const child of $getRoot().getChildren()) {
+    if ($isListNode(child) && child.getListType() === 'check') walk(child);
+  }
+  return items;
+}
