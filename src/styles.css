@@ -502,6 +502,49 @@ body.is-reordering .note-card * {
   outline-color: var(--note-accent);
 }
 
+/* Link previews ----------------------------------------------------- */
+
+/* The card is itself a link, so the inline-link style (accent + underline)
+   must not paint every line of its text like a URL inside the note. */
+.note-content .note-link-preview a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.editor-link-preview-node {
+  margin: 14px 0;
+}
+
+.editor-link-preview {
+  max-width: 560px;
+  border-radius: 12px;
+}
+
+.editor-link-preview.is-selected .note-link-preview {
+  outline: 2px solid var(--note-accent);
+  outline-offset: 2px;
+}
+
+/* A page screenshot is much taller than the card, so keep the banner short
+   and anchored to the top where the page header is. */
+.editor-link-preview .note-link-preview img {
+  max-height: 240px;
+  object-position: top center;
+}
+
+.note-preview .editor-link-preview-node {
+  margin: 4px 0 12px;
+}
+
+.note-preview .editor-link-preview {
+  max-width: none;
+}
+
+.note-preview .note-link-preview img {
+  max-height: 168px;
+  object-position: top center;
+}
+
 /* Editor shell ------------------------------------------------------ */
 
 .editor-shell {

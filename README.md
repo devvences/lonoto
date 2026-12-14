@@ -22,15 +22,19 @@ bottom, and a rich-text editor built on Lexical.
   built automatically: the page title, description, site name and banner are
   read once and saved with the note. Tagging any note `link` does the same for
   every URL it contains, so all of its links keep their previews on the board
-  and in the editor, offline. When a page has no Open Graph image, a screenshot
-  is used as the banner automatically. Reopen the panel from a preview card (or
-  the **Link preview** button in the editor) to edit the text, paste an image
-  URL, upload an image, or capture a fresh page screenshot. Opening the preview
-  opens the URL and locally records when you use it, so frequently used links
-  can be suggested at their usual day and time. Metadata is read from the page
-  when it allows a cross-origin read, otherwise from the
-  [Microlink](https://microlink.io) metadata API. The note's own title and
-  content stay visible next to the preview cards.
+  and in the editor, offline. Each preview is a block inside the note itself,
+  like the recipe template, so it stays where the note content is instead of
+  appearing as a separate card around it. When a page has no Open Graph image,
+  a screenshot is used as the banner automatically. Use the edit button on a
+  preview block to change its text, paste an image URL, upload an image, or
+  capture a fresh page screenshot; the **Link preview** button in the editor
+  adds a block for any newer URL that does not have one yet. Opening the
+  preview opens the URL and locally records when you use it, so frequently used
+  links can be suggested at their usual day and time. Metadata is read from the
+  page when it allows a cross-origin read, otherwise from the
+  [Microlink](https://microlink.io) metadata API. Removing the `link` tag keeps
+  the preview blocks already in the note, just like the recipe template stays
+  when the recipe tag is removed.
 - **Editing** — changes autosave after a short pause. The editor header has an
   explicit **Save** button that saves immediately and returns to the board;
   `Ctrl/Cmd + S` saves in place and confirms it. The back button also saves any

@@ -36,7 +36,6 @@ interface HeaderProps {
   onNewNote: () => void;
   searchRef: RefObject<HTMLInputElement | null>;
   online: boolean;
-  doneCount: number;
   doneView: boolean;
   onToggleDoneView: () => void;
   onOpenCalendar: () => void;
@@ -53,7 +52,6 @@ export default function Header({
   onNewNote,
   searchRef,
   online,
-  doneCount,
   doneView,
   onToggleDoneView,
   onOpenCalendar,
@@ -187,13 +185,7 @@ export default function Header({
             </IconButton>
           </Tooltip>
 
-          <Tooltip
-            title={
-              doneView
-                ? 'Back to the board'
-                : `Done notes${doneCount > 0 ? ` (${doneCount})` : ''}`
-            }
-          >
+          <Tooltip title={doneView ? 'Back to the board' : 'Done notes'}>
             <IconButton
               aria-label={doneView ? 'Back to the board' : 'Open done notes'}
               aria-pressed={doneView}
@@ -211,27 +203,11 @@ export default function Header({
                 },
               }}
             >
-              <Badge
-                color="success"
-                badgeContent={doneCount}
-                max={9}
-                invisible={doneCount === 0}
-                overlap="circular"
-                sx={{
-                  '& .MuiBadge-badge': {
-                    fontSize: 10,
-                    height: 16,
-                    minWidth: 16,
-                    px: 0.5,
-                  },
-                }}
-              >
-                {doneView ? (
-                  <Inventory2RoundedIcon />
-                ) : (
-                  <Inventory2OutlinedIcon />
-                )}
-              </Badge>
+              {doneView ? (
+                <Inventory2RoundedIcon />
+              ) : (
+                <Inventory2OutlinedIcon />
+              )}
             </IconButton>
           </Tooltip>
 

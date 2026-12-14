@@ -38,10 +38,11 @@ import {
   useMemo,
   useRef,
   useState,
+  type ClipboardEvent as ReactClipboardEvent,
 } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { $getRoot, type EditorState, type LexicalEditor } from 'lexical';
+import { $createParagraphNode, $getNodeByKey, $getRoot, type EditorState, type LexicalEditor } from 'lexical';
 import { LexicalComposer } from '@lexical/react/LexicalComposer';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin';
@@ -84,14 +85,13 @@ import {
   isCookedToday,
   isRecipeTag,
 } from '../lib/recipe';
-import { isValidUrl } from '../lib/url';
+import { isValidUrl, normalizeUrl } from '../lib/url';
 import {
   extractLinkUrl,
   extractLinkUrls,
-  fetchLinkPreviews,
-  linkPreviewTitle,
   noteLinkPreviews,
 } from '../lib/linkPreview';
+import { linkPreviewsFromBody } from '../lib/linkPreviewNodes';
 import { buildModelProfile, suggestForDraft } from '../lib/noteModel';
 import {
   recordLinkClick,
@@ -99,18 +99,25 @@ import {
   recordNoteOpen,
 } from '../lib/learning';
 import { NOTE_NODES } from '../editor/nodes';
+import {
+  $createLinkPreviewNode,
+  $isLinkPreviewNode,
+} from '../editor/nodes/LinkPreviewNode';
 import { lexicalTheme } from '../editor/lexical-theme';
 import EditorToolbar from '../editor/EditorToolbar';
 import CodeHighlightPlugin from '../editor/plugins/CodeHighlightPlugin';
 import ImagesPlugin from '../editor/plugins/ImagesPlugin';
 import ChecklistBehaviorPlugin from '../editor/plugins/ChecklistBehaviorPlugin';
+import {
+  LinkPreviewEditPlugin,
+  LinkPreviewLoaderPlugin,
+} from '../editor/plugins/LinkPreviewPlugin';
 import { AUTO_LINK_MATCHERS } from '../editor/plugins/autoLinkMatchers';
 import { type ChecklistProgress, $collectChecklistItems } from '../lib/checklist';
 import TagChip from '../components/TagChip';
 import ConfirmDialog from '../components/ConfirmDialog';
 import MovieLookupDialog from '../components/MovieLookupDialog';
 import LinkPreviewDialog from '../components/LinkPreviewDialog';
-import LinkPreviewCard from '../components/LinkPreviewCard';
 import DateTagDialog from '../components/DateTagDialog';
 import NoteSuggestionsPanel from '../components/NoteSuggestionsPanel';
 
@@ -181,8 +188,8 @@ export default function EditorPage() {
   const [linkTarget, setLinkTarget] = useState<{
     url: string;
     preview: LinkPreview | null;
+    nodeKey?: string;
   } | null>(null);
-  const [linkPreviews, setLinkPreviews] = useState<LinkPreview[]>([]);
   const [dateOpen, setDateOpen] = useState(false);
   const [editingDateTag, setEditingDateTag] = useState<string | null>(null);
   const [toast, setToast] = useState<Toast>({
@@ -248,7 +255,6 @@ export default function EditorPage() {
       setNote(null);
       setTagDraft('');
       setDraftPlain('');
-      setLinkPreviews([]);
       return;
     }
     setNote(undefined);
@@ -257,7 +263,6 @@ export default function EditorPage() {
       if (!found) {
         setNote(null);
         setDraftPlain('');
-        setLinkPreviews([]);
         return;
       }
       noteRef.current = found;
@@ -268,7 +273,6 @@ export default function EditorPage() {
       setTags(found.tags);
       setTagDraft('');
       setPinned(found.pinned);
-      setLinkPreviews(noteLinkPreviews(found));
       setStatus('saved');
       setSavedAt(found.updatedAt);
       recordNoteOpen(found.id);
@@ -465,17 +469,129 @@ export default function EditorPage() {
     [focusChecklistIndex],
   );
 
-  const openLinkDialog = useCallback((targetUrl?: string) => {
+  const insertLinkPreviewNodes = useCallback((urls: readonly string[]): number => {
+    const editor = editorRef.current;
+    if (!editor || urls.length === 0) return 0;
+    const existing = editor.getEditorState().read(() => {
+      const found = new Set<string>();
+      for (const node of $getRoot().getChildren()) {
+        if ($isLinkPreviewNode(node)) found.add(node.getUrl());
+      }
+      return found;
+    });
+    const fresh = urls.filter((url) => !existing.has(url));
+    if (fresh.length === 0) return 0;
+
+    editor.update(
+      () => {
+        const root = $getRoot();
+        for (const url of fresh) {
+          root.append($createLinkPreviewNode({ url, status: 'loading' }));
+        }
+        // Leave a place to keep writing after the previews.
+        root.append($createParagraphNode());
+      },
+      { discrete: true },
+    );
+    return fresh.length;
+  }, []);
+
+  // Pasting a single URL into a link note gives it its own preview block,
+  // without turning a long pasted article into a wall of preview cards.
+  const handleEditorPaste = useCallback(
+    (event: ReactClipboardEvent<HTMLDivElement>) => {
+      if (!tags.includes('link')) return;
+      const text = event.clipboardData.getData('text/plain').trim();
+      if (!/^https?:\/\/\S+$/i.test(text)) return;
+      const url = normalizeUrl(text);
+      if (!url) return;
+      // Let Lexical insert the pasted text first, then add its design.
+      window.setTimeout(() => {
+        const added = insertLinkPreviewNodes([url]);
+        if (added > 0) notify('Reading the link for a preview…', 'info');
+      }, 0);
+    },
+    [insertLinkPreviewNodes, notify, tags],
+  );
+
+  const openLinkDialog = useCallback((targetUrl?: string, nodeKey?: string) => {
+    const editor = editorRef.current;
     const current = noteRef.current;
-    const previews = noteLinkPreviews(current);
+
+    if (editor && nodeKey) {
+      const preview = editor.getEditorState().read((): LinkPreview | null => {
+        const node = $getNodeByKey(nodeKey);
+        return $isLinkPreviewNode(node) ? node.getPreview() : null;
+      });
+      if (preview) {
+        setLinkTarget({ url: preview.url, preview, nodeKey });
+        return;
+      }
+    }
+
+    const previews = current ? linkPreviewsFromBody(current.body) : [];
+    const legacy = noteLinkPreviews(current);
     const url =
       targetUrl ??
       previews[0]?.url ??
+      legacy[0]?.url ??
       (current ? extractLinkUrl(current) : null) ??
       '';
-    const preview = previews.find((item) => item.url === url) ?? null;
-    setLinkTarget({ url, preview });
+    const preview =
+      previews.find((item) => item.url === url) ??
+      legacy.find((item) => item.url === url) ??
+      null;
+    setLinkTarget({ url, preview, nodeKey });
   }, []);
+
+  // The dedicated button adds previews for URLs that do not have one yet and
+  // otherwise opens the first preview for editing.
+  const openLinkPanel = useCallback(() => {
+    const current = noteRef.current;
+    const urls = current ? extractLinkUrls(current) : [];
+    const added = insertLinkPreviewNodes(urls);
+    if (added > 0) {
+      notify(
+        added > 1
+          ? `Reading ${added} links for previews…`
+          : 'Reading the link for a preview…',
+        'info',
+      );
+      return;
+    }
+
+    const editor = editorRef.current;
+    if (editor) {
+      const first = editor.getEditorState().read(() => {
+        for (const node of $getRoot().getChildren()) {
+          if ($isLinkPreviewNode(node)) {
+            return { key: node.getKey(), preview: node.getPreview() };
+          }
+        }
+        return null;
+      });
+      if (first) {
+        setLinkTarget({
+          url: first.preview.url,
+          preview: first.preview,
+          nodeKey: first.key,
+        });
+        return;
+      }
+    }
+    openLinkDialog(urls[0]);
+  }, [insertLinkPreviewNodes, notify, openLinkDialog]);
+
+  const handleEditLinkPreview = useCallback(
+    (payload: { nodeKey: string; preview: LinkPreview }) => {
+      setLinkTarget({
+        url: payload.preview.url,
+        preview: payload.preview,
+        nodeKey: payload.nodeKey,
+      });
+    },
+    [],
+  );
 
   const handleTagsChange = (value: string[]) => {
     const next = normalizeTags(value);
@@ -487,12 +603,6 @@ export default function EditorPage() {
     const hasLink = next.includes('link');
     setTags(next);
     updateLocal({ tags: next });
-
-    // The previews belong to the link tag; drop them when it goes away.
-    if (hadLink && !hasLink) {
-      setLinkPreviews([]);
-      updateLocal({ link: undefined, links: [] });
-    }
 
     // The cooked date only makes sense while the note is a recipe.
     if (hadRecipe && !hasRecipe) clearCooked(false);
@@ -534,35 +644,16 @@ export default function EditorPage() {
         // No URL to read yet: let the user add one in the panel.
         openLinkDialog();
       } else {
-        notify(
-          urls.length > 1
-            ? `Reading ${urls.length} links for previews…`
-            : 'Reading the link for a preview…',
-          'info',
-        );
-        void (async () => {
-          try {
-            const links = await fetchLinkPreviews(
-              urls,
-              noteLinkPreviews(current),
-            );
-            // The tag may have been removed while the pages were read.
-            if (!noteRef.current?.tags.includes('link')) return;
-            setLinkPreviews(links);
-            updateLocal({ link: links[0], links, updatedAt: Date.now() });
-            const title = linkPreviewTitle(links, noteRef.current.title);
-            if (title) handleTitleChange(title);
-            notify(
-              links.length > 1
-                ? `${links.length} link previews added.`
-                : 'Link preview added.',
-              'success',
-            );
-          } catch (error) {
-            console.error('Could not read the link previews', error);
-            notify('Could not build the link preview.', 'error');
-          }
-        })();
+        // The link design lives in the note itself, like the recipe template.
+        const added = insertLinkPreviewNodes(urls);
+        if (added > 0) {
+          notify(
+            added > 1
+              ? `Reading ${added} links for previews…`
+              : 'Reading the link for a preview…',
+            'info',
+          );
+        }
       }
     }
   };
@@ -613,23 +704,52 @@ export default function EditorPage() {
 
   const handleLinkSave = useCallback(
     async (preview: LinkPreview) => {
-      const current = noteRef.current;
-      const existing = noteLinkPreviews(current);
-      const key = linkTarget?.url || preview.url;
-      const index = existing.findIndex(
-        (item) => item.url === key || item.url === preview.url,
+      const editor = editorRef.current;
+      if (!editor) return;
+      const nodeKey = linkTarget?.nodeKey;
+      const previousUrl = linkTarget?.url;
+      editor.update(
+        () => {
+          let target = nodeKey ? $getNodeByKey(nodeKey) : null;
+          if (!$isLinkPreviewNode(target)) {
+            // Saved from an older target without a node key: update the block
+            // that still points at the same URL instead of adding a second one.
+            const wanted = new Set(
+              [preview.url, previousUrl].filter(Boolean),
+            );
+            for (const child of $getRoot().getChildren()) {
+              if ($isLinkPreviewNode(child) && wanted.has(child.getUrl())) {
+                target = child;
+                break;
+              }
+            }
+          }
+          if ($isLinkPreviewNode(target)) {
+            target.setPreview(preview);
+            return;
+          }
+          const root = $getRoot();
+          root.append(
+            $createLinkPreviewNode({
+              ...preview,
+              // Without a title the page was never read, so let the loader
+              // fill it in (and fall back to a screenshot).
+              status: preview.title.trim() ? 'ready' : 'loading',
+            }),
+          );
+          root.append($createParagraphNode());
+        },
+        { discrete: true },
       );
-      const links = [...existing];
-      if (index >= 0) links[index] = preview;
-      else links.push(preview);
-
-      setLinkPreviews(links);
-      updateLocal({ link: links[0], links });
-      const title = linkPreviewTitle(links, current?.title ?? '');
-      if (title) handleTitleChange(title);
+      // A note that had no title can take the page title now, like the
+      // preview panel used to do.
+      const current = noteRef.current;
+      if (current && !current.title.trim() && preview.title.trim()) {
+        handleTitleChange(preview.title);
+      }
       notify('Link preview saved.', 'success');
     },
-    [linkTarget, notify, updateLocal],
+    [linkTarget, notify],
   );
 
   const togglePinned = () => {
@@ -930,7 +1050,7 @@ export default function EditorPage() {
               direction="row"
               spacing={1}
               alignItems="flex-start"
-              sx={{ mt: 2, maxWidth: 720 }}
+              sx={{ mt: 2, maxWidth: 720, flexWrap: 'wrap', rowGap: 1 }}
             >
               <Autocomplete
                 multiple
@@ -1017,6 +1137,9 @@ export default function EditorPage() {
                 )}
                 sx={{
                   flex: 1,
+                  // On phones the tag field gets its own row so the Date and
+                  // Preview buttons keep their labels instead of being clipped.
+                  flexBasis: { xs: '100%', sm: 0 },
                   minWidth: 0,
                   '& .MuiOutlinedInput-root': {
                     borderRadius: 999,
@@ -1060,7 +1183,7 @@ export default function EditorPage() {
                 <Button
                   variant="outlined"
                   aria-label="Link preview"
-                  onClick={() => openLinkDialog()}
+                  onClick={openLinkPanel}
                   startIcon={<LinkRoundedIcon />}
                   sx={{
                     flex: '0 0 auto',
@@ -1094,19 +1217,6 @@ export default function EditorPage() {
               />
             ) : null}
 
-            {tags.includes('link') && linkPreviews.length > 0 ? (
-              <Stack spacing={1.2} sx={{ mt: 2.5 }}>
-                {linkPreviews.map((preview) => (
-                  <LinkPreviewCard
-                    key={preview.url}
-                    link={preview}
-                    onOpen={() => recordLinkClick(note.id)}
-                    onEdit={() => openLinkDialog(preview.url)}
-                  />
-                ))}
-              </Stack>
-            ) : null}
-
             <Paper
               elevation={0}
               sx={{
@@ -1119,9 +1229,24 @@ export default function EditorPage() {
             >
               <LexicalComposer key={note.id} initialConfig={initialConfig}>
                 <EditorRefPlugin onReady={handleEditorReady} />
+                <LinkPreviewLoaderPlugin />
+                <LinkPreviewEditPlugin onEdit={handleEditLinkPreview} />
                 <EditorToolbar onNotify={notify} />
                 <Box
                   className="editor-shell"
+                  onPaste={handleEditorPaste}
+                  onClick={(event) => {
+                    const target = event.target;
+                    // Opening a preview is real usage of this link note, just
+                    // like opening it from the board card.
+                    if (
+                      note?.id &&
+                      target instanceof HTMLElement &&
+                      target.closest('.note-link-preview a')
+                    ) {
+                      recordLinkClick(note.id);
+                    }
+                  }}
                   sx={{
                     '--note-accent': theme.palette.primary.main,
                     '--note-check-border': alpha(

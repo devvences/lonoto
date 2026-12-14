@@ -1,5 +1,4 @@
 import { createHeadlessEditor } from '@lexical/headless';
-import { $createLinkNode } from '@lexical/link';
 import {
   $createParagraphNode,
   $createTextNode,
@@ -7,9 +6,9 @@ import {
 } from 'lexical';
 import { NOTE_NODES } from '../editor/nodes';
 import { $createImageNode } from '../editor/nodes/ImageNode';
+import { $createLinkPreviewNode } from '../editor/nodes/LinkPreviewNode';
 import { prepareImage, type CompressedImage } from './image';
 import { domainOf, normalizeUrl } from './url';
-import type { LinkPreview } from '../types';
 
 /** A note payload built from something the user pasted. */
 export interface PastedNote {
@@ -17,8 +16,6 @@ export interface PastedNote {
   body: string;
   plain: string;
   tags: string[];
-  link?: LinkPreview;
-  links?: LinkPreview[];
 }
 
 export interface LinkMetadata {
@@ -115,18 +112,22 @@ export function buildLinkNote(
 ): PastedNote {
   const label = metadata.title.trim() || displayUrl(metadata.url);
   const bodyJson = serializeNote(() => {
-    const link = $createLinkNode(metadata.url);
-    link.append($createTextNode(displayUrl(metadata.url)));
-    $getRoot().append($createParagraphNode().append(link));
-
-    if (metadata.description) {
-      $getRoot().append(
-        $createParagraphNode().append($createTextNode(metadata.description)),
-      );
-    }
+    // The preview block is the design the `link` tag creates, so it lives in
+    // the note itself rather than only in a panel.
+    $getRoot().append(
+      $createLinkPreviewNode({
+        url: metadata.url,
+        title: label.slice(0, 300),
+        description: metadata.description,
+        siteName: metadata.siteName,
+        image: metadata.image,
+        status: options.preview === false ? 'loading' : 'ready',
+      }),
+    );
+    $getRoot().append($createParagraphNode());
   });
 
-  const note: PastedNote = {
+  return {
     title: shortenTitle(label),
     body: bodyJson,
     plain: [label, metadata.description, metadata.siteName, metadata.url]
@@ -134,21 +135,6 @@ export function buildLinkNote(
       .join('\n'),
     tags: ['link'],
   };
-
-  // A caller can create the note without a preview and let the board read the
-  // page afterwards; the `link` tag stays on the note either way.
-  if (options.preview !== false) {
-    note.link = {
-      url: metadata.url,
-      title: label.slice(0, 300),
-      description: metadata.description,
-      siteName: metadata.siteName,
-      image: metadata.image,
-    };
-    note.links = [note.link];
-  }
-
-  return note;
 }
 
 export async function buildImageNote(files: File[]): Promise<PastedNote> {

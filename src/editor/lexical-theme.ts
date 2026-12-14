@@ -66,6 +66,7 @@ export const lexicalTheme: EditorThemeClasses = {
     variable: 'code-token-variable',
   },
   image: 'editor-image-node',
+  linkPreview: 'editor-link-preview-node',
   hr: 'editor-hr',
   indent: 'editor-indent',
 };

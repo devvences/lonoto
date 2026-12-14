@@ -44,10 +44,10 @@ import { collectUpcomingReminders } from '../lib/reminders';
 import { isDoneTag, normalizeTags } from '../lib/tags';
 import { isMovieTag } from '../lib/movie';
 import { isCookedToday, isRecipeTag } from '../lib/recipe';
+import { normalizeUrl } from '../lib/url';
 import { recordLinkClick } from '../lib/learning';
-import { isPlaceholderLinkTitle, noteLinkPreviews } from '../lib/linkPreview';
+import { linkPreviewsFromBody } from '../lib/linkPreviewNodes';
 import NotePreview from './NotePreview';
-import LinkPreviewCard from './LinkPreviewCard';
 import TagChip from './TagChip';
 
 export interface NoteDragConfig {
@@ -69,7 +69,7 @@ interface NoteCardProps {
   onToggleDone: (note: Note) => void;
   onClearCooked?: (note: Note) => void;
   onAddDate: (note: Note) => void;
-  onEditLink?: (note: Note, url?: string) => void;
+  onEditLink?: (note: Note) => void;
   onContentChange: (id: string, body: string, plain: string) => void;
   onTagsChange: (id: string, tags: string[]) => void;
   allTags: string[];
@@ -114,27 +114,30 @@ export default function NoteCard({
   const recipe = note.tags.some(isRecipeTag);
   const cookedAt = recipe ? (note.cookedAt ?? 0) : 0;
   const cookedToday = isCookedToday(note, now);
-  const linkPreviews =
-    note.tags.includes('link')
-      ? noteLinkPreviews(note).filter((preview) =>
-          /^https?:/i.test(preview.url),
-        )
-      : [];
+  const linkPreviews = useMemo(
+    () => linkPreviewsFromBody(note.body),
+    [note.body],
+  );
+  const hasPreview = linkPreviews.length > 0;
+  // A pasted link note uses the page title as its own title, so the heading
+  // would repeat the title the preview block already shows.
+  const noteTitle = note.title.trim();
+  const normalizedTitle = normalizeUrl(noteTitle);
+  const showTitle = !(
+    noteTitle !== '' &&
+    linkPreviews.some(
+      (preview) =>
+        preview.url === noteTitle ||
+        preview.url === normalizedTitle ||
+        preview.title.trim().toLowerCase() === noteTitle.toLowerCase(),
+    )
+  );
   // The next date on this note, used to format its date chip and to highlight
   // it when the note is happening today or tomorrow.
   const nextDateReminder = useMemo(
     () => collectUpcomingReminders([note])[0] ?? null,
     [note],
   );
-  const noteTitle = note.title.trim();
-  // A link note often uses the page title as its own title, so only repeat the
-  // heading when the user gave the note a distinct title.
-  const showNoteTitle =
-    noteTitle.length > 0 &&
-    !isPlaceholderLinkTitle(noteTitle, linkPreviews) &&
-    !linkPreviews.some(
-      (preview) => preview.title.trim().toLowerCase() === noteTitle.toLowerCase(),
-    );
   const doneLabel = recipe
     ? cookedToday
       ? `Mark as cooked again · last cooked ${formatRelative(cookedAt)}`
@@ -374,24 +377,7 @@ export default function NoteCard({
 
         </Box>
 
-        {linkPreviews.length > 0 ? (
-          <Stack spacing={1.1} sx={{ mb: 1.2 }}>
-            {linkPreviews.map((preview) => (
-              <LinkPreviewCard
-                key={preview.url}
-                link={preview}
-                onOpen={() => recordLinkClick(note.id)}
-                onEdit={
-                  onEditLink
-                    ? () => onEditLink(note, preview.url)
-                    : undefined
-                }
-              />
-            ))}
-          </Stack>
-        ) : null}
-
-        {linkPreviews.length === 0 || showNoteTitle ? (
+        {showTitle ? (
           <Typography
             component="h2"
             className="note-card-title"
@@ -407,7 +393,7 @@ export default function NoteCard({
               cursor: 'pointer',
             }}
           >
-            {note.title || 'Untitled note'}
+            {note.title}
           </Typography>
         ) : null}
 
@@ -459,7 +445,7 @@ export default function NoteCard({
             );
           })}
 
-          {note.tags.includes('link') && linkPreviews.length === 0 && onEditLink ? (
+          {note.tags.includes('link') && !hasPreview && onEditLink ? (
             <Chip
               className="note-tag-add"
               size="small"

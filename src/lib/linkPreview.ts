@@ -223,33 +223,3 @@ export function noteLinkPreviews(
   if (note.links && note.links.length > 0) return note.links;
   return note.link ? [note.link] : [];
 }
-
-/**
- * True when a note title is just a placeholder for a link: empty, or the URL
- * itself in any of the shapes it can be typed in. A real title such as
- * "Node.js" is not a placeholder even though it looks like a domain.
- */
-export function isPlaceholderLinkTitle(
-  title: string,
-  previews: readonly LinkPreview[],
-): boolean {
-  const trimmed = title.trim();
-  if (!trimmed) return true;
-  const normalized = normalizeUrl(trimmed);
-  return previews.some(
-    (preview) => preview.url === trimmed || preview.url === normalized,
-  );
-}
-
-/**
- * The page title to use when the note still has a placeholder title (empty or
- * the raw URL). A title the user wrote is never replaced.
- */
-export function linkPreviewTitle(
-  previews: readonly LinkPreview[],
-  currentTitle: string,
-): string | null {
-  const first = previews[0];
-  if (!first || !first.title.trim()) return null;
-  return isPlaceholderLinkTitle(currentTitle, previews) ? first.title : null;
-}

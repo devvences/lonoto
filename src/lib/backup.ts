@@ -2,6 +2,8 @@ import type { LinkPreview, Note } from '../types';
 import { ORDER_STEP, db } from '../db/db';
 import { uid } from './id';
 import { normalizeTags } from './tags';
+import { noteLinkPreviews } from './linkPreview';
+import { appendLinkPreviews } from './linkPreviewNodes';
 
 export interface BackupFile {
   app: 'my-workspace';
@@ -174,11 +176,29 @@ export function downloadBackup(notes: Note[]): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
+function withLinkPreviewNodes(note: Note): Note {
+  const legacy = noteLinkPreviews(note);
+  if (legacy.length === 0 && !note.link && !note.links) return note;
+  const appended = appendLinkPreviews(
+    note.body,
+    legacy.map((preview) => ({ ...preview, status: 'ready' as const })),
+  );
+  const next: Note = { ...note };
+  if (appended.added.length > 0) {
+    next.body = appended.body;
+    next.plain = appended.plain;
+  }
+  delete next.link;
+  delete next.links;
+  return next;
+}
+
 export async function importBackup(
   notes: Note[],
   mode: ImportMode,
 ): Promise<ImportResult> {
   const result: ImportResult = { added: 0, updated: 0, skipped: 0 };
+  const prepared = notes.map(withLinkPreviewNodes);
 
   await db.transaction('rw', db.notes, db.usage, async () => {
     if (mode === 'replace') {
@@ -187,7 +207,7 @@ export async function importBackup(
       await db.usage.clear();
     }
 
-    for (const note of notes) {
+    for (const note of prepared) {
       const existing = mode === 'merge' ? await db.notes.get(note.id) : undefined;
       if (existing) {
         if (existing.updatedAt >= note.updatedAt) {

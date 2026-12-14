@@ -1,15 +1,28 @@
 import { useState, type MouseEvent } from 'react';
-import { alpha, Box, IconButton, Tooltip, Typography, useTheme } from '@mui/material';
+import {
+  alpha,
+  Box,
+  IconButton,
+  LinearProgress,
+  Tooltip,
+  Typography,
+  useTheme,
+} from '@mui/material';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import type { LinkPreview } from '../types';
 import { domainOf } from '../lib/url';
 
 interface LinkPreviewCardProps {
   link: LinkPreview;
+  /** Show progress while the page metadata is being read. */
+  loading?: boolean;
   /** Called when the saved URL is opened, for on-device usage learning. */
   onOpen?: () => void;
   /** Opens the preview panel again to edit the components. */
   onEdit?: () => void;
+  /** Removes the preview from the note (editor only). */
+  onRemove?: () => void;
 }
 
 function safeHref(url: string): string | undefined {
@@ -30,14 +43,17 @@ function safeHref(url: string): string | undefined {
  */
 export default function LinkPreviewCard({
   link,
+  loading = false,
   onOpen,
   onEdit,
+  onRemove,
 }: LinkPreviewCardProps) {
   const theme = useTheme();
   const [imageFailed, setImageFailed] = useState(false);
   const href = safeHref(link.url);
   const domain = domainOf(link.url) || link.siteName;
-  const title = link.title.trim() || link.url;
+  const reading = loading && !link.title.trim() && !link.description.trim();
+  const title = reading ? 'Reading the page…' : link.title.trim() || link.url;
   const showImage = Boolean(link.image) && !imageFailed;
 
   const handleClick = (event: MouseEvent<HTMLElement>) => {
@@ -106,7 +122,7 @@ export default function LinkPreviewCard({
           {title}
         </Typography>
 
-        {link.description ? (
+        {link.description && !reading ? (
           <Typography
             component="div"
             color="text.secondary"
@@ -152,6 +168,18 @@ export default function LinkPreviewCard({
 
   return (
     <Box className="note-link-preview" sx={surfaceSx}>
+      {loading ? (
+        <LinearProgress
+          sx={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 2,
+            zIndex: 4,
+          }}
+        />
+      ) : null}
       {href ? (
         <Box
           component="a"
@@ -167,33 +195,70 @@ export default function LinkPreviewCard({
         <Box>{content}</Box>
       )}
 
-      {onEdit ? (
-        <Tooltip title="Edit link preview">
-          <IconButton
-            aria-label="Edit link preview"
-            size="small"
-            onClick={handleEdit}
-            sx={{
-              position: 'absolute',
-              top: 6,
-              right: 6,
-              zIndex: 3,
-              width: 28,
-              height: 28,
-              pointerEvents: 'auto',
-              color: 'text.secondary',
-              bgcolor: alpha(theme.palette.background.paper, 0.88),
-              backdropFilter: 'blur(6px)',
-              border: `1px solid ${alpha(theme.palette.divider, 0.8)}`,
-              '&:hover': {
-                color: 'primary.main',
-                bgcolor: 'background.paper',
-              },
-            }}
-          >
-            <EditOutlinedIcon sx={{ fontSize: 16 }} />
-          </IconButton>
-        </Tooltip>
+      {onEdit || onRemove ? (
+        <Box
+          sx={{
+            position: 'absolute',
+            top: 6,
+            right: 6,
+            zIndex: 3,
+            display: 'flex',
+            gap: 0.5,
+          }}
+        >
+          {onEdit ? (
+            <Tooltip title="Edit link preview">
+              <IconButton
+                aria-label="Edit link preview"
+                size="small"
+                onClick={handleEdit}
+                sx={{
+                  width: 28,
+                  height: 28,
+                  pointerEvents: 'auto',
+                  color: 'text.secondary',
+                  bgcolor: alpha(theme.palette.background.paper, 0.88),
+                  backdropFilter: 'blur(6px)',
+                  border: `1px solid ${alpha(theme.palette.divider, 0.8)}`,
+                  '&:hover': {
+                    color: 'primary.main',
+                    bgcolor: 'background.paper',
+                  },
+                }}
+              >
+                <EditOutlinedIcon sx={{ fontSize: 16 }} />
+              </IconButton>
+            </Tooltip>
+          ) : null}
+          {onRemove ? (
+            <Tooltip title="Remove link preview">
+              <IconButton
+                aria-label="Remove link preview"
+                size="small"
+                onClick={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  onRemove();
+                }}
+                sx={{
+                  width: 28,
+                  height: 28,
+                  pointerEvents: 'auto',
+                  color: 'text.secondary',
+                  bgcolor: alpha(theme.palette.background.paper, 0.88),
+                  backdropFilter: 'blur(6px)',
+                  border: `1px solid ${alpha(theme.palette.divider, 0.8)}`,
+                  '&:hover': {
+                    color: 'error.main',
+                    bgcolor: 'background.paper',
+                  },
+                }}
+              >
+                <DeleteOutlineRoundedIcon sx={{ fontSize: 16 }} />
+              </IconButton>
+            </Tooltip>
+          ) : null}
+        </Box>
       ) : null}
     </Box>
   );

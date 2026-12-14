@@ -86,9 +86,15 @@ import {
   extractLinkUrl,
   extractLinkUrls,
   fetchLinkPreviews,
-  linkPreviewTitle,
   noteLinkPreviews,
 } from '../lib/linkPreview';
+import {
+  appendLinkPreviews,
+  linkPreviewsFromBody,
+  markLinkPreviewsFailed,
+  pendingLinkPreviewUrls,
+  updateLinkPreviewNodes,
+} from '../lib/linkPreviewNodes';
 import { scrollElementToStart } from '../lib/scroll';
 import Header from '../components/Header';
 import MasonryGrid from '../components/MasonryGrid';
@@ -230,60 +236,119 @@ export default function BoardPage() {
   );
 
   const openLinkDialog = useCallback((note: Note, targetUrl?: string) => {
-    const previews = noteLinkPreviews(note);
+    const previews = linkPreviewsFromBody(note.body);
     const extracted = extractLinkUrl(note);
     const url = targetUrl ?? previews[0]?.url ?? extracted ?? '';
-    // An old preview is only reused while it still points at the URL in the
-    // note; otherwise the panel starts fresh.
     const preview =
       previews.find((item) => item.url === url) ??
-      (note.link && (note.link.url === url || !url) ? note.link : null);
+      noteLinkPreviews(note).find((item) => item.url === url) ??
+      null;
     setLinkTarget({ id: note.id, url, preview });
   }, []);
 
-  // Read every URL in a link note once and save the previews. This runs right
-  // after the `link` tag is added, when a link is pasted onto the board, and
-  // for links shared from other apps, so a saved link keeps its previews even
-  // when the note is reopened offline.
-  const autoPreviewLinkNote = useCallback(
-    async (
-      id: string,
-      urls: readonly string[],
-      existing: readonly LinkPreview[] = [],
-    ) => {
+  // Read the page behind a preview block and fill in its metadata. The block
+  // stays in the note body, so the result is saved like any other edit.
+  const fillLinkPreviews = useCallback(
+    async (id: string, urls: readonly string[], announce = false) => {
       if (urls.length === 0) return;
-      notify(
-        urls.length > 1
-          ? `Reading ${urls.length} links for previews…`
-          : 'Reading the link for a preview…',
-        'info',
-      );
       try {
-        const links = await fetchLinkPreviews(urls, existing);
+        const previews = await fetchLinkPreviews(urls);
         const latest = await db.notes.get(id);
-        // The link tag may have been removed while the pages were read.
-        if (!latest || !latest.tags.includes('link')) return;
-        const patch: Partial<Note> = {
-          link: links[0],
-          links,
-          updatedAt: Date.now(),
-        };
-        const title = linkPreviewTitle(links, latest.title);
-        if (title) patch.title = title;
-        await db.notes.update(id, patch);
-        notify(
-          links.length > 1
-            ? `${links.length} link previews added.`
-            : 'Link preview added.',
-          'success',
-        );
+        if (!latest) return;
+        const updated = updateLinkPreviewNodes(latest.body, previews);
+        if (updated.updated > 0) {
+          const patch: Partial<Note> = {
+            body: updated.body,
+            plain: updated.plain,
+            updatedAt: Date.now(),
+          };
+          // A note with no title yet can take the page title now, like the
+          // preview panel used to do.
+          if (!latest.title.trim()) {
+            const title = previews.find((preview) => preview.title.trim());
+            if (title) patch.title = title.title;
+          }
+          await db.notes.update(id, patch);
+        }
+        if (announce && updated.updated > 0) {
+          notify(
+            updated.updated > 1
+              ? `${updated.updated} link previews added.`
+              : 'Link preview added.',
+            'success',
+          );
+        }
       } catch (error) {
         console.error('Could not read the link previews', error);
-        notify('Could not build the link preview.', 'error');
+        const latest = await db.notes.get(id);
+        if (latest) {
+          const failed = markLinkPreviewsFailed(latest.body, urls);
+          await db.notes.update(id, {
+            body: failed.body,
+            plain: failed.plain,
+            updatedAt: Date.now(),
+          });
+        }
+        if (announce) notify('Could not build the link preview.', 'error');
       }
     },
     [notify],
   );
+
+  // Add the link design to the note body (when it is not there yet) and read
+  // every page. This runs when the `link` tag is added, when a link is pasted
+  // onto the board, and for links shared from other apps.
+  const addLinkPreviews = useCallback(
+    async (id: string, urls: readonly string[], announce = true) => {
+      if (urls.length === 0) return;
+      const latest = await db.notes.get(id);
+      if (!latest) return;
+
+      const appended = appendLinkPreviews(
+        latest.body,
+        urls.map((url) => ({ url, status: 'loading' as const })),
+      );
+      if (appended.added.length === 0) {
+        // Every URL already has its block (for example the tag was removed and
+        // added again). Only finish blocks that are still loading.
+        const pending = pendingLinkPreviewUrls(latest.body);
+        if (pending.length === 0) return;
+        await fillLinkPreviews(id, pending, announce);
+        return;
+      }
+      await db.notes.update(id, {
+        body: appended.body,
+        plain: appended.plain,
+        updatedAt: Date.now(),
+      });
+
+      if (announce) {
+        notify(
+          appended.added.length > 1
+            ? `Reading ${appended.added.length} links for previews…`
+            : 'Reading the link for a preview…',
+          'info',
+        );
+      }
+      await fillLinkPreviews(id, appended.added, announce);
+    },
+    [fillLinkPreviews, notify],
+  );
+
+  // Retry preview blocks that were saved while still loading, for example
+  // when the app was closed before a page could be read.
+  const loadingKeys = useRef(new Set<string>());
+  useEffect(() => {
+    if (!notes) return;
+    for (const note of notes) {
+      const pending = pendingLinkPreviewUrls(note.body);
+      if (pending.length === 0) continue;
+      const key = `${note.id}|${pending.join('\n')}`;
+      if (loadingKeys.current.has(key)) continue;
+      loadingKeys.current.add(key);
+      void fillLinkPreviews(note.id, pending);
+    }
+  }, [notes, fillLinkPreviews]);
 
   // The share target runs outside the router, so it asks the board to build
   // previews for the note it just created.
@@ -296,7 +361,7 @@ export default function BoardPage() {
         if (!note) return;
         const urls = extractLinkUrls(note);
         if (urls.length > 0) {
-          void autoPreviewLinkNote(note.id, urls, noteLinkPreviews(note));
+          void addLinkPreviews(note.id, urls);
         } else {
           openLinkDialog(note);
         }
@@ -304,7 +369,7 @@ export default function BoardPage() {
     };
     window.addEventListener('lonoto:link-preview', handler);
     return () => window.removeEventListener('lonoto:link-preview', handler);
-  }, [autoPreviewLinkNote, openLinkDialog]);
+  }, [addLinkPreviews, openLinkDialog]);
 
   // Quick capture: pasting on the board (rather than into a field) creates a
   // note. A pasted link becomes a `link` note whose previews are built right
@@ -406,7 +471,7 @@ export default function BoardPage() {
             // Link notes get their previews built automatically; a mailto or
             // tel link has no page to read, so it keeps its plain card.
             if (/^https?:/i.test(url)) {
-              void autoPreviewLinkNote(created.id, [url]);
+              void addLinkPreviews(created.id, [url]);
             } else {
               notify('Note created from the pasted link.', 'success');
             }
@@ -427,7 +492,7 @@ export default function BoardPage() {
       })();
     },
     [
-      autoPreviewLinkNote,
+      addLinkPreviews,
       highlightNote,
       notify,
       searchParams,
@@ -840,12 +905,6 @@ export default function BoardPage() {
         const hasRecipe = next.some(isRecipeTag);
         const hadLink = existing?.tags.includes('link') ?? false;
         const hasLink = next.includes('link');
-        if (hadLink && !hasLink) {
-          // The previews belong to the link tag; remove them together so they
-          // cannot reappear if the tag is added again later.
-          patch.link = undefined;
-          patch.links = [];
-        }
         const addRecipeTemplate = Boolean(
           existing && !hadRecipe && hasRecipe && isBlankNoteBody(existing.body),
         );
@@ -888,10 +947,10 @@ export default function BoardPage() {
         if (existing && !hadLink && hasLink) {
           const urls = extractLinkUrls(existing);
           if (urls.length === 0) {
-            // No URL to read yet: let the user paste one in the panel.
+            // No URL to read yet: let the user add one in the panel.
             setLinkTarget({ id, url: '', preview: null });
           } else {
-            void autoPreviewLinkNote(id, urls, noteLinkPreviews(existing));
+            void addLinkPreviews(id, urls);
           }
         }
       } catch (error) {
@@ -899,7 +958,7 @@ export default function BoardPage() {
         notify('Could not save those tags.', 'error');
       }
     },
-    [autoPreviewLinkNote, notify],
+    [addLinkPreviews, notify],
   );
 
   const handleMovieInsert = useCallback(
@@ -942,23 +1001,21 @@ export default function BoardPage() {
       const latest = await db.notes.get(target.id);
       if (!latest) throw new Error('That note no longer exists.');
 
-      const existing = noteLinkPreviews(latest);
-      const key = target.url || preview.url;
-      const index = existing.findIndex(
-        (item) => item.url === key || item.url === preview.url,
-      );
-      const links = [...existing];
-      if (index >= 0) links[index] = preview;
-      else links.push(preview);
-
-      const patch: Partial<Note> = {
-        link: links[0],
-        links,
-        updatedAt: Date.now(),
-      };
-      const title = linkPreviewTitle(links, latest.title);
-      if (title) patch.title = title;
-      await db.notes.update(target.id, patch);
+      const appended = appendLinkPreviews(latest.body, [
+        {
+          ...preview,
+          // A preview saved without a title was never read; let the board fill
+          // it in. A user-edited preview stays exactly as saved.
+          status: preview.title.trim() ? 'ready' : 'loading',
+        },
+      ]);
+      if (appended.added.length > 0) {
+        await db.notes.update(target.id, {
+          body: appended.body,
+          plain: appended.plain,
+          updatedAt: Date.now(),
+        });
+      }
       notify('Link preview saved.', 'success');
     },
     [linkTarget, notify],
@@ -1291,7 +1348,6 @@ export default function BoardPage() {
         onNewNote={() => void handleNewNote()}
         searchRef={searchRef}
         online={online}
-        doneCount={doneNotes.length}
         doneView={doneView}
         onToggleDoneView={handleToggleDoneView}
         onOpenCalendar={() => navigate('/calendar')}

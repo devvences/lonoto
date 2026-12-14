@@ -2,6 +2,8 @@ import Dexie, { type EntityTable } from 'dexie';
 import type { Note, NoteUsage } from '../types';
 import { uid } from '../lib/id';
 import { isContentlessNote } from '../lib/calendar';
+import { noteLinkPreviews } from '../lib/linkPreview';
+import { appendLinkPreviews } from '../lib/linkPreviewNodes';
 
 /** Spacing between manual board positions, so one can be inserted in between. */
 export const ORDER_STEP = 1000;
@@ -41,6 +43,31 @@ class WorkspaceDatabase extends Dexie {
       notes: 'id, updatedAt, createdAt, pinned, order, *tags',
       usage: 'noteId, lastOpenedAt, lastEditedAt, dismissedUntil, updatedAt',
     });
+    // v4 moves saved link previews from a side field into the note body, so
+    // every link note shows its design in the note itself.
+    this.version(4)
+      .stores({
+        notes: 'id, updatedAt, createdAt, pinned, order, *tags',
+        usage: 'noteId, lastOpenedAt, lastEditedAt, dismissedUntil, updatedAt',
+      })
+      .upgrade(async (tx) => {
+        const table = tx.table<Note, string>('notes');
+        const all = await table.toArray();
+        for (const note of all) {
+          const legacy = noteLinkPreviews(note);
+          if (legacy.length === 0 && !note.link && !note.links) continue;
+          const appended = appendLinkPreviews(
+            note.body,
+            legacy.map((preview) => ({ ...preview, status: 'ready' as const })),
+          );
+          await table.update(note.id, {
+            body: appended.added.length > 0 ? appended.body : note.body,
+            plain: appended.added.length > 0 ? appended.plain : note.plain,
+            link: undefined,
+            links: undefined,
+          });
+        }
+      });
   }
 }
 
