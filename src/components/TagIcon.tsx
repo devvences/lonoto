@@ -25,6 +25,7 @@ import FavoriteBorderRoundedIcon from '@mui/icons-material/FavoriteBorderRounded
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import LinkRoundedIcon from '@mui/icons-material/LinkRounded';
 import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined';
+import AlarmRoundedIcon from '@mui/icons-material/AlarmRounded';
 import TaskAltOutlinedIcon from '@mui/icons-material/TaskAltOutlined';
 import type { SvgIconProps } from '@mui/material';
 import { parseDateTag } from '../lib/calendar';
@@ -70,6 +71,8 @@ const ICONS: Record<string, ElementType<SvgIconProps>> = {
   invoice: ReceiptLongOutlinedIcon,
   link: LinkRoundedIcon,
   links: LinkRoundedIcon,
+  alarm: AlarmRoundedIcon,
+  alarms: AlarmRoundedIcon,
   image: ImageOutlinedIcon,
   images: ImageOutlinedIcon,
 };

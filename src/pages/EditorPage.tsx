@@ -99,6 +99,7 @@ import {
   recordNoteOpen,
 } from '../lib/learning';
 import { NOTE_NODES } from '../editor/nodes';
+import { alarmTagHint, isAlarmTag } from '../lib/alarm';
 import {
   $createLinkPreviewNode,
   $isLinkPreviewNode,
@@ -154,6 +155,22 @@ export default function EditorPage() {
       ? (location.state as { from: string }).from
       : '/';
   const returnLabel = returnTo === '/calendar' ? 'calendar' : 'board';
+
+  // A note created from the board's New note button should be pulsed and
+  // brought into view when the editor returns, just like one created by
+  // pasting on the board. Other notes return to the same board position.
+  const createdNoteIdState = (
+    location.state as { createdNoteId?: unknown } | null
+  )?.createdNoteId;
+  const createdNoteId =
+    typeof createdNoteIdState === 'string' ? createdNoteIdState : null;
+  const focusReturnTo = useMemo(() => {
+    if (!createdNoteId || returnTo.startsWith('/calendar')) return returnTo;
+    const [path, query = ''] = returnTo.split('?');
+    const params = new URLSearchParams(query);
+    params.set('focus', createdNoteId);
+    return `${path}?${params.toString()}`;
+  }, [createdNoteId, returnTo]);
 
   // The board can send the index of a checklist item that was tapped, so the
   // editor starts with the caret on that item instead of at the title.
@@ -332,8 +349,8 @@ export default function EditorPage() {
     }
     const result = await flush();
     if (result === 'error') return;
-    navigate(returnTo);
-  }, [flush, navigate, returnTo]);
+    navigate(focusReturnTo);
+  }, [flush, navigate, returnTo, focusReturnTo]);
 
   const updateLocal = useCallback(
     (patch: Partial<Note>) => {
@@ -601,6 +618,8 @@ export default function EditorPage() {
     const hasRecipe = next.some(isRecipeTag);
     const hadLink = tags.includes('link');
     const hasLink = next.includes('link');
+    const hadAlarm = tags.some(isAlarmTag);
+    const hasAlarm = next.some(isAlarmTag);
     setTags(next);
     updateLocal({ tags: next });
 
@@ -655,6 +674,10 @@ export default function EditorPage() {
           );
         }
       }
+    }
+
+    if (!hadAlarm && hasAlarm) {
+      notify(alarmTagHint(next) ?? 'Alarm added.', 'info');
     }
   };
 
@@ -801,7 +824,7 @@ export default function EditorPage() {
       return;
     }
     await flush();
-    navigate(returnTo);
+    navigate(focusReturnTo);
   };
 
   const handleDelete = async () => {

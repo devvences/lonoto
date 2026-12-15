@@ -17,8 +17,9 @@ bottom, and a rich-text editor built on Lexical.
   annotate it in place: draw with a brush, add text, then save the flattened
   copy back into the note.
 - **Quick capture** — paste text, a link, or an image anywhere on the board to
-  create a note. The new card is briefly highlighted and scrolled into view so
-  it is easy to find. A pasted link becomes a `link` note and its preview is
+  create a note. New cards — pasted or started with **New note** — are briefly
+  highlighted and scrolled into view when you return to the board, so it is
+  easy to find. A pasted link becomes a `link` note and its preview is
   built automatically: the page title, description, site name and banner are
   read once and saved with the note. Tagging any note `link` does the same for
   every URL it contains, so all of its links keep their previews on the board
@@ -107,6 +108,14 @@ bottom, and a rich-text editor built on Lexical.
   note and highlights it. The note is only moved to Done automatically at the
   start of the next day. Notes written about a date that had already passed are
   left alone.
+- **Alarms** — add the `alarm` tag to a note that has a date with a time (for
+  example `2026-11-02t17:00`) and it rings at that moment: a repeating two-tone
+  sound plus an alarm dialog showing the note title, with **Open note** and
+  **Stop**. A date-only alarm rings at 09:00. Each alarm rings once; opening the
+  app up to ten minutes late still rings it, but a closed app cannot wake up.
+  Browsers only allow sound after a tap or key press, so the first interaction
+  unlocks the alarm audio. Alarm notes otherwise behave like dated notes: they
+  appear in **Coming up** and are only moved to Done the next day.
 - **On-device suggestions** — a tiny local model learns from the notes you
   write and the notes you open or edit most. It turns every note into a TF-IDF
   vector, blends in tag affinities and a recency-weighted “recent interests”

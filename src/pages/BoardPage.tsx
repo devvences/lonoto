@@ -61,6 +61,7 @@ import {
   isCookedToday,
   isRecipeTag,
 } from '../lib/recipe';
+import { alarmTagHint, isAlarmTag } from '../lib/alarm';
 import {
   matchesSearch,
   tokenize,
@@ -359,6 +360,7 @@ export default function BoardPage() {
       if (typeof noteId !== 'string') return;
       void db.notes.get(noteId).then((note) => {
         if (!note) return;
+        highlightNote(note.id);
         const urls = extractLinkUrls(note);
         if (urls.length > 0) {
           void addLinkPreviews(note.id, urls);
@@ -369,7 +371,7 @@ export default function BoardPage() {
     };
     window.addEventListener('lonoto:link-preview', handler);
     return () => window.removeEventListener('lonoto:link-preview', handler);
-  }, [addLinkPreviews, openLinkDialog]);
+  }, [addLinkPreviews, highlightNote, openLinkDialog]);
 
   // Quick capture: pasting on the board (rather than into a field) creates a
   // note. A pasted link becomes a `link` note whose previews are built right
@@ -755,7 +757,11 @@ export default function BoardPage() {
     try {
       await cleanupBlankNotes(0);
       const created = await createNote();
-      navigate(`/n/${created.id}`, { state: { from: boardUrl } });
+      // Remember that this note was just created so the board can pulse and
+      // scroll to it when the editor returns, exactly like a pasted card.
+      navigate(`/n/${created.id}`, {
+        state: { from: boardUrl, createdNoteId: created.id },
+      });
     } catch (error) {
       console.error('Could not create note', error);
       notify('Could not create a note. Is browser storage available?', 'error');
@@ -905,6 +911,8 @@ export default function BoardPage() {
         const hasRecipe = next.some(isRecipeTag);
         const hadLink = existing?.tags.includes('link') ?? false;
         const hasLink = next.includes('link');
+        const hadAlarm = existing?.tags.some(isAlarmTag) ?? false;
+        const hasAlarm = next.some(isAlarmTag);
         const addRecipeTemplate = Boolean(
           existing && !hadRecipe && hasRecipe && isBlankNoteBody(existing.body),
         );
@@ -952,6 +960,10 @@ export default function BoardPage() {
           } else {
             void addLinkPreviews(id, urls);
           }
+        }
+
+        if (existing && !hadAlarm && hasAlarm) {
+          notify(alarmTagHint(next) ?? 'Alarm added.', 'info');
         }
       } catch (error) {
         console.error('Could not save the tags', error);

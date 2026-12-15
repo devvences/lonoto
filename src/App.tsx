@@ -7,6 +7,15 @@ import { db } from './db/db';
 import { reloadFromNetwork } from './lib/pwa';
 import { consumeShareTarget, importSharedContent } from './lib/shareTarget';
 import {
+  collectDueAlarms,
+  markAlarmsFired,
+  nextAlarmMoment,
+  playAlarmSound,
+  stopAlarmSound,
+  unlockAlarmSound,
+  type AlarmEntry,
+} from './lib/alarm';
+import {
   autoCompleteDatedNotes,
   collectDueNotePrompts,
   markDatedNoteDone,
@@ -14,6 +23,7 @@ import {
   notifyUpcomingReminders,
   type DueNotePrompt,
 } from './lib/reminders';
+import AlarmDialog from './components/AlarmDialog';
 
 const EditorPage = lazy(() => import('./pages/EditorPage'));
 const CalendarPage = lazy(() => import('./pages/CalendarPage'));
@@ -206,6 +216,20 @@ function DatedNoteWatcher() {
   const [toast, setToast] = useState<string | null>(null);
   const [duePrompt, setDuePrompt] = useState<DueNotePrompt | null>(null);
   const duePromptRef = useRef<DueNotePrompt | null>(null);
+  const [alarms, setAlarms] = useState<AlarmEntry[]>([]);
+  const alarmsRef = useRef<AlarmEntry[]>([]);
+
+  // Unlock audio on the first interaction so an alarm that arrives later can
+  // actually make a sound without waiting for another tap.
+  useEffect(() => {
+    const unlock = () => unlockAlarmSound();
+    document.addEventListener('pointerdown', unlock, { once: true });
+    document.addEventListener('keydown', unlock, { once: true });
+    return () => {
+      document.removeEventListener('pointerdown', unlock);
+      document.removeEventListener('keydown', unlock);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -234,13 +258,31 @@ function DatedNoteWatcher() {
         }
         await notifyUpcomingReminders(now);
 
+        // Read after the sweep so notes it just completed are skipped.
+        const notes = await db.notes.toArray();
+
+        // Alarm notes ring at their moment. Only the active watcher marks an
+        // alarm as fired, so React's development double-mount cannot swallow
+        // the first ring.
+        const dueAlarms = collectDueAlarms(notes, { now });
+        if (active && dueAlarms.length > 0) {
+          markAlarmsFired(dueAlarms, now);
+          alarmsRef.current = [...alarmsRef.current, ...dueAlarms];
+          setAlarms(alarmsRef.current);
+        }
+
         // Ask before completing a timed note. The prompt is shown once per
         // note/day; the note still auto-completes the next day.
-        const prompts = collectDueNotePrompts(await db.notes.toArray(), {
+        const prompts = collectDueNotePrompts(notes, {
           now,
           excludeIds: excluded,
         });
-        if (active && !duePromptRef.current && prompts.length > 0) {
+        if (
+          active &&
+          !duePromptRef.current &&
+          alarmsRef.current.length === 0 &&
+          prompts.length > 0
+        ) {
           const next = prompts[0];
           markDueNotePromptSeen(next.key);
           duePromptRef.current = next;
@@ -253,18 +295,48 @@ function DatedNoteWatcher() {
       }
     };
 
-    void run();
-    const timer = window.setInterval(run, 60_000);
-    document.addEventListener('visibilitychange', run);
-    window.addEventListener('focus', run);
-    window.addEventListener('online', run);
+    // Alarms need to ring on time, not at the next minute mark. While the
+    // next one is close, a one-shot timer wakes the watcher exactly then; the
+    // regular sweep picks up anything further out.
+    let alarmTimer: number | null = null;
+    const scheduleNextAlarm = async () => {
+      if (alarmTimer !== null) {
+        window.clearTimeout(alarmTimer);
+        alarmTimer = null;
+      }
+      try {
+        const notes = await db.notes.toArray();
+        if (!active) return;
+        const next = nextAlarmMoment(notes);
+        if (next === null) return;
+        const delay = next - Date.now();
+        if (delay <= 0 || delay > 2 * 60_000) return;
+        alarmTimer = window.setTimeout(() => {
+          alarmTimer = null;
+          void run();
+        }, delay + 200);
+      } catch {
+        // The one-minute sweep will try again.
+      }
+    };
+
+    const tick = () => {
+      void run().then(scheduleNextAlarm);
+    };
+
+    void tick();
+    const timer = window.setInterval(tick, 60_000);
+    document.addEventListener('visibilitychange', tick);
+    window.addEventListener('focus', tick);
+    window.addEventListener('online', tick);
 
     return () => {
       active = false;
       window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', run);
-      window.removeEventListener('focus', run);
-      window.removeEventListener('online', run);
+      if (alarmTimer !== null) window.clearTimeout(alarmTimer);
+      document.removeEventListener('visibilitychange', tick);
+      window.removeEventListener('focus', tick);
+      window.removeEventListener('online', tick);
     };
   }, []);
 
@@ -286,8 +358,39 @@ function DatedNoteWatcher() {
     }
   }, [closeDuePrompt]);
 
+  const currentAlarm = alarms[0] ?? null;
+  const currentAlarmKey = currentAlarm?.key ?? null;
+
+  // Ring while an alarm is on screen, and stop as soon as it is dismissed or
+  // replaced by the next queued alarm.
+  useEffect(() => {
+    if (!currentAlarmKey) return;
+    playAlarmSound();
+    return () => stopAlarmSound();
+  }, [currentAlarmKey]);
+
+  const handleStopAlarm = useCallback(() => {
+    stopAlarmSound();
+    alarmsRef.current = alarmsRef.current.slice(1);
+    setAlarms(alarmsRef.current);
+  }, []);
+
+  const handleOpenAlarm = useCallback(() => {
+    const alarm = alarmsRef.current[0];
+    handleStopAlarm();
+    if (alarm) {
+      window.location.hash = `#/n/${encodeURIComponent(alarm.note.id)}`;
+    }
+  }, [handleStopAlarm]);
+
   return (
     <>
+      <AlarmDialog
+        alarm={currentAlarm}
+        remaining={Math.max(0, alarms.length - 1)}
+        onStop={handleStopAlarm}
+        onOpen={handleOpenAlarm}
+      />
       <Snackbar
         open={Boolean(duePrompt)}
         autoHideDuration={15000}

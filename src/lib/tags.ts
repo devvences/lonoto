@@ -81,10 +81,18 @@ const TAG_PALETTE = [
   '#ffc2e2',
 ];
 
+/** Tags whose meaning should stand out from the hashed palette. */
+const TAG_COLOR_OVERRIDES: Record<string, string> = {
+  alarm: '#ff6b6b',
+};
+
 export function tagColor(tag: string): string {
+  const key = tag.trim().toLowerCase();
+  const override = TAG_COLOR_OVERRIDES[key];
+  if (override) return override;
   let hash = 0;
-  for (let i = 0; i < tag.length; i++) {
-    hash = (hash * 31 + tag.charCodeAt(i)) | 0;
+  for (let i = 0; i < key.length; i++) {
+    hash = (hash * 31 + key.charCodeAt(i)) | 0;
   }
   return TAG_PALETTE[Math.abs(hash) % TAG_PALETTE.length];
 }
