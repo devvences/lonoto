@@ -1,5 +1,11 @@
 import { createHeadlessEditor } from '@lexical/headless';
-import { $createParagraphNode, $getRoot } from 'lexical';
+import {
+  $createParagraphNode,
+  $getRoot,
+  $isParagraphNode,
+  type ParagraphNode,
+} from 'lexical';
+import { normalizeUrl } from './url';
 import { NOTE_NODES } from '../editor/nodes';
 import {
   $createLinkPreviewNode,
