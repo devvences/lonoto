@@ -64,9 +64,31 @@ export default function TagDock({
   const [expanded, setExpanded] = useState(false);
   const [overflowing, setOverflowing] = useState(false);
   const rowRef = useRef<HTMLDivElement | null>(null);
+  const paperRef = useRef<HTMLDivElement | null>(null);
   const tagSignature = display
     .map((stat) => `${stat.tag}:${stat.count}`)
     .join('|');
+
+  // The dock floats over the board, so the board reserves room for it. Publish
+  // its real height (which changes with the number of rows, the safe-area
+  // inset and the expanded state) instead of guessing one value.
+  useEffect(() => {
+    const paper = paperRef.current;
+    if (!paper) return;
+    const publish = () => {
+      document.documentElement.style.setProperty(
+        '--tag-dock-height',
+        `${paper.offsetHeight}px`,
+      );
+    };
+    publish();
+    const observer = new ResizeObserver(publish);
+    observer.observe(paper);
+    return () => {
+      observer.disconnect();
+      document.documentElement.style.removeProperty('--tag-dock-height');
+    };
+  }, []);
 
   // Only offer the "show all" control when the two rows really hide tags.
   useEffect(() => {
@@ -109,6 +131,7 @@ export default function TagDock({
 
   return (
     <Paper
+      ref={paperRef}
       square
       elevation={0}
       sx={{
@@ -226,43 +249,23 @@ export default function TagDock({
               className="hide-scrollbar"
               sx={{
                 display: 'flex',
-                flexWrap: { xs: 'nowrap', sm: 'wrap' },
+                flexWrap: 'wrap',
                 alignItems: 'center',
-                alignContent: { xs: 'center', sm: 'flex-start' },
+                alignContent: 'flex-start',
                 gap: 0.75,
                 flex: 1,
                 minWidth: 0,
                 py: { xs: 0, sm: 0.4 },
-                // Phones get one compact scrollable row. From `sm` up the
-                // chips wrap into two rows so more tags stay visible.
-                maxHeight: { xs: 34, sm: 61 },
-                overflowX: { xs: 'auto', sm: 'hidden' },
-                overflowY: 'hidden',
+                // Show up to two rows of chips at every size. Phones used to
+                // scroll sideways, which hid most tags behind the left edge;
+                // wrapping keeps the pinned and most-used tags in view. More
+                // tags than fit are revealed by the "Tags" expand control.
+                maxHeight: 61,
+                overflow: 'hidden',
               }}
             >
               {chips}
             </Box>
-
-            {overflowing ? (
-              <Box
-                aria-hidden
-                sx={{
-                  // On phones the row scrolls sideways; hint that with a
-                  // right-edge fade instead of a tall bottom fade.
-                  display: { xs: 'block', sm: 'none' },
-                  position: 'absolute',
-                  top: 0,
-                  bottom: 0,
-                  right: 0,
-                  width: 28,
-                  pointerEvents: 'none',
-                  background: `linear-gradient(to right, ${alpha(
-                    theme.palette.background.default,
-                    0,
-                  )}, ${alpha(theme.palette.background.default, 0.92)})`,
-                }}
-              />
-            ) : null}
           </Box>
         ) : null}
 

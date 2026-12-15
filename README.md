@@ -42,8 +42,11 @@ bottom, and a rich-text editor built on Lexical.
   pending change before returning.
 - **Tags** — add as many tags as you like per note. The board filters by several
   tags at once (match all or any) and shows live counts per tag. The tag dock at
-  the bottom keeps one compact row; when it overflows, the **Tags (n)** button
-  expands it into a wrapped list so every tag is visible at once. Selected tags
+  the bottom shows up to two wrapped rows of tags on every screen size, ordered
+  by how many notes use each one, with pinned favourite tags kept at the front
+  in pin order. When even two rows overflow, the **Tags (n)** button expands
+  the dock into a scrollable wrapped list so every tag is visible at once.
+  Selected tags
   live in the URL (`?tag=movie&tag=important`, plus `match=any` for either-or),
   so a filtered board can be bookmarked or shared and survives opening a note.
 - **Dates and calendar** — add a date with the dashed **Date** chip on any card

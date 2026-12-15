@@ -1350,7 +1350,15 @@ export default function BoardPage() {
   const loading = notes === undefined;
 
   return (
-    <Box sx={{ minHeight: '100dvh', pb: '92px' }}>
+    <Box
+      sx={{
+        minHeight: '100dvh',
+        // Keep the last card clear of the fixed tag dock. The dock publishes
+        // its real height (two rows on phones, safe-area inset, expanded
+        // list), so the reserved space follows instead of guessing 92px.
+        pb: 'max(92px, calc(var(--tag-dock-height, 92px) + 16px))',
+      }}
+    >
       <Header
         query={query}
         onQueryChange={setQuery}
