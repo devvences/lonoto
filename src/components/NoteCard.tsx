@@ -400,6 +400,7 @@ export default function NoteCard({
         <NotePreview
           body={note.body}
           plain={note.plain}
+          recipe={recipe}
           onChange={handleContentChange}
           onLinkOpen={() => recordLinkClick(note.id)}
           onMarkDone={() => onToggleDone(note)}

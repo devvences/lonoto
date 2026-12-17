@@ -221,6 +221,55 @@ body.is-reordering .note-card * {
   font-size: 1em;
 }
 
+/* Card previews are summaries, so their headings must stay below the note
+   title. The full-size scale is kept for the editor. */
+.note-preview .note-content h1 {
+  font-size: 1.3em;
+}
+
+.note-preview .note-content h2 {
+  font-size: 1.18em;
+}
+
+.note-preview .note-content h3 {
+  font-size: 1.06em;
+}
+
+.note-preview .note-content h4,
+.note-preview .note-content h5,
+.note-preview .note-content h6 {
+  font-size: 1em;
+}
+
+/* Recipe sections read as labels instead of competing with the title. */
+.note-preview.is-recipe .note-content h2,
+.editor-shell.is-recipe .note-content h2 {
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 800;
+  color: var(--note-accent);
+  border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.note-preview.is-recipe .note-content h2 {
+  font-size: 0.76em;
+  margin: 1.2em 0 0.4em;
+  padding-top: 0.75em;
+}
+
+.editor-shell.is-recipe .note-content h2 {
+  font-size: 1.02em;
+  margin: 1.15em 0 0.35em;
+  padding-top: 0.6em;
+}
+
+.note-preview.is-recipe .note-content h2:first-child,
+.editor-shell.is-recipe .note-content h2:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
 .note-content ul,
 .note-content ol {
   margin: 0.3em 0 0.75em;

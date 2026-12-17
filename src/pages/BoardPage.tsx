@@ -934,7 +934,7 @@ export default function BoardPage() {
 
         if (addRecipeTemplate) {
           notify(
-            'Recipe template added. Fill in the photo, ingredients and steps.',
+            'Recipe template added. Fill in the servings, photo, ingredients and steps.',
             'success',
           );
         }

@@ -44,6 +44,23 @@ function hint(text: string) {
   return paragraph;
 }
 
+/** A servings/time line with the editable values picked out in bold. */
+function metaLine() {
+  const paragraph = $createParagraphNode();
+  const part = (text: string, bold = false) => {
+    const node = $createTextNode(text);
+    if (bold) node.setFormat('bold');
+    paragraph.append(node);
+  };
+  part('Serves ');
+  part('2', true);
+  part('  ·  Prep ');
+  part('10 min', true);
+  part('  ·  Cook ');
+  part('20 min', true);
+  return paragraph;
+}
+
 /**
  * Append the recipe sections to the current editor. Callers either work on an
  * empty root or clear it first, so this never mixes with existing content.
@@ -51,6 +68,7 @@ function hint(text: string) {
 export function $appendRecipeTemplate(): void {
   const root = $getRoot();
   root.append(
+    metaLine(),
     $createHeadingNode('h2').append($createTextNode('Photo')),
     hint('Paste or drop a photo of the dish here.'),
     $createHeadingNode('h2').append($createTextNode('Ingredients')),
@@ -66,6 +84,11 @@ export function $appendRecipeTemplate(): void {
   const steps = $createListNode('number');
   steps.append($createListItemNode());
   root.append(steps);
+
+  root.append(
+    $createHeadingNode('h2').append($createTextNode('Tips')),
+    hint('Swaps, timings, or what to serve it with.'),
+  );
 }
 
 interface SerializedNode {

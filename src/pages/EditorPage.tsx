@@ -639,7 +639,7 @@ export default function EditorPage() {
         );
         if (!title.trim()) handleTitleChange('New recipe');
         notify(
-          'Recipe template added. Fill in the photo, ingredients and steps.',
+          'Recipe template added. Fill in the servings, photo, ingredients and steps.',
           'success',
         );
       }
@@ -1256,7 +1256,7 @@ export default function EditorPage() {
                 <LinkPreviewEditPlugin onEdit={handleEditLinkPreview} />
                 <EditorToolbar onNotify={notify} />
                 <Box
-                  className="editor-shell"
+                  className={`editor-shell${isRecipe ? ' is-recipe' : ''}`}
                   onPaste={handleEditorPaste}
                   onClick={(event) => {
                     const target = event.target;

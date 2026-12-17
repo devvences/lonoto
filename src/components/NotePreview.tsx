@@ -156,6 +156,7 @@ function PreviewStateSync({ body, valid }: PreviewStateSyncProps) {
 interface NotePreviewProps {
   body: string;
   plain: string;
+  recipe?: boolean;
   onChange?: (body: string, plain: string) => void;
   onLinkOpen?: () => void;
   onMarkDone?: () => void;
@@ -180,6 +181,7 @@ interface ToolsBox {
 export default function NotePreview({
   body,
   plain,
+  recipe = false,
   onChange,
   onLinkOpen,
   onMarkDone,
@@ -417,7 +419,7 @@ export default function NotePreview({
   return (
     <Box
       ref={containerRef}
-      className="note-preview"
+      className={`note-preview${recipe ? ' is-recipe' : ''}`}
       onClick={handlePreviewClick}
       sx={{
         position: 'relative',

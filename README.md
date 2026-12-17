@@ -78,10 +78,12 @@ bottom, and a rich-text editor built on Lexical.
   keeps working offline afterwards. Once watched, **Mark as seen** moves the
   note to Done without deleting it.
 - **Recipes** — add the `recipe` tag to a new, empty note and it is filled with
-  Photo, Ingredients, and Steps sections. Ingredients are a checklist and steps
-  are a numbered list, so the existing checklist tools work right away. The
-  template is only added when the note has no content yet, so a tag added to a
-  note you already wrote never overwrites it. Recipes are reusable, so their
+  a servings/time line and Photo, Ingredients, Steps, and Tips sections.
+  Ingredients are a checklist and steps are a numbered list, so the existing
+  checklist tools work right away. Section names are compact labels on the
+  board card, keeping the note title the largest line. The template is only
+  added when the note has no content yet, so a tag added to a note you already
+  wrote never overwrites it. Recipes are reusable, so their
   card action is **Mark as cooked** instead of done. Cooking marks the recipe
   for the rest of the local day: it moves to the end of the board while marked,
   then the mark clears automatically after the day and the note returns to its
