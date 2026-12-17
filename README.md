@@ -60,10 +60,13 @@ bottom, and a rich-text editor built on Lexical.
   existing tags such as `2026-11-02T17:00` work too. In the editor, click an
   existing date tag to change its date, add a time, or turn it into a period;
   the tag is updated in place instead of being removed and re-added. The
-  calendar button in the header opens a month view; each day shows its
-  dated notes as chips with times, and clicking a day lists everything on it,
-  lets you open a note, or start a new note already tagged with that day. Done
-  notes stay visible on the calendar with a check mark. Weekends are shaded in
+  calendar button in the header opens a month view; each day lists its
+  dated note names in blue (green once done), alongside holiday names in
+  amber. Times are shown before the name, and a day with more notes than fit
+  ends with a `+N` (or `+N more` on wide screens) that opens the full day.
+  Clicking a day lists everything on it, lets you open a note, or start a new
+  note already tagged with that day. Done notes stay visible on the calendar
+  with a check mark. Weekends are shaded in
   blue, and public holidays are labelled in amber for the browser's region
   (US, UK, Canada or Australia, with US as the fallback); holiday dates are
   computed locally with no network request. Notes opened from the

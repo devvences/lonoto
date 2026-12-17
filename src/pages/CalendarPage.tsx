@@ -389,18 +389,6 @@ export default function CalendarPage() {
                           >
                             {day.getDate()}
                           </ButtonBase>
-                          {dayEntries.length > 1 && !isDesktop ? (
-                            <Typography
-                              variant="caption"
-                              sx={{
-                                fontSize: 9.5,
-                                lineHeight: 1,
-                                color: 'text.secondary',
-                              }}
-                            >
-                              {dayEntries.length}
-                            </Typography>
-                          ) : null}
                         </Box>
 
                         {holiday ? (
@@ -422,122 +410,138 @@ export default function CalendarPage() {
                           </Typography>
                         ) : null}
 
-                        {isDesktop ? (
-                          <Stack spacing={0.4}>
-                            {dayEntries.slice(0, 3).map((entry) => {
-                              const done = isDoneNote(entry.note);
-                              const accent = done
-                                ? theme.palette.success.main
-                                : theme.palette.primary.main;
-                              return (
-                                <ButtonBase
-                                  key={entry.note.id}
-                                  onClick={(event) => {
-                                    event.stopPropagation();
-                                    openNote(entry.note.id);
-                                  }}
-                                  sx={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: 0.5,
-                                    width: '100%',
-                                    minWidth: 0,
-                                    px: 0.6,
-                                    py: 0.3,
-                                    borderRadius: 1,
-                                    textAlign: 'left',
-                                    bgcolor: alpha(accent, 0.1),
-                                    borderLeft: `3px solid ${accent}`,
-                                    '&:hover': {
-                                      bgcolor: alpha(accent, 0.18),
-                                    },
-                                  }}
-                                >
-                                  {entry.info.hasTime ? (
-                                    <Typography
+                        {(() => {
+                          // Leave room for the holiday line and for the "+N"
+                          // row, so the names that fit are always readable.
+                          const maxEntries = isDesktop
+                            ? holiday
+                              ? 3
+                              : 4
+                            : holiday
+                              ? 1
+                              : 2;
+                          const visibleEntries = dayEntries.slice(
+                            0,
+                            maxEntries,
+                          );
+                          const hiddenCount =
+                            dayEntries.length - visibleEntries.length;
+
+                          return (
+                            <Stack
+                              spacing={{ xs: 0.1, sm: 0.2 }}
+                              sx={{ minWidth: 0 }}
+                            >
+                              {visibleEntries.map((entry) => {
+                                const done = isDoneNote(entry.note);
+                                const accent = done
+                                  ? theme.palette.success.main
+                                  : theme.palette.secondary.main;
+                                return (
+                                  <ButtonBase
+                                    key={entry.note.id}
+                                    onClick={(event) => {
+                                      event.stopPropagation();
+                                      openNote(entry.note.id);
+                                    }}
+                                    sx={{
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'flex-start',
+                                      gap: 0.45,
+                                      width: '100%',
+                                      minWidth: 0,
+                                      px: '1px',
+                                      py: { xs: 0.05, sm: 0.1 },
+                                      borderRadius: 0.75,
+                                      textAlign: 'left',
+                                      '&:hover': {
+                                        bgcolor: alpha(accent, 0.1),
+                                      },
+                                    }}
+                                  >
+                                    <Box
                                       component="span"
                                       sx={{
+                                        display: { xs: 'none', sm: 'block' },
                                         flex: '0 0 auto',
-                                        fontSize: 10.5,
-                                        fontWeight: 750,
+                                        width: 4,
+                                        height: 4,
+                                        borderRadius: '50%',
+                                        bgcolor: accent,
+                                      }}
+                                    />
+                                    {isDesktop && entry.info.hasTime ? (
+                                      <Typography
+                                        component="span"
+                                        sx={{
+                                          flex: '0 0 auto',
+                                          fontSize: 10,
+                                          fontWeight: 750,
+                                          color: accent,
+                                        }}
+                                      >
+                                        {entry.info.timeLabel}
+                                      </Typography>
+                                    ) : null}
+                                    <Typography
+                                      component="span"
+                                      noWrap
+                                      sx={{
+                                        minWidth: 0,
+                                        fontSize: { xs: 8.5, sm: 10.5 },
+                                        lineHeight: { xs: 1.2, sm: 1.3 },
+                                        fontWeight: done ? 650 : 550,
                                         color: accent,
                                       }}
                                     >
-                                      {entry.info.timeLabel}
+                                      {entry.note.title || 'Untitled note'}
                                     </Typography>
-                                  ) : null}
-                                  <Typography
-                                    component="span"
-                                    noWrap
-                                    sx={{
-                                      minWidth: 0,
-                                      fontSize: 11.5,
-                                      color: 'text.primary',
-                                    }}
-                                  >
-                                    {entry.note.title || 'Untitled note'}
-                                  </Typography>
-                                  {done ? (
-                                    <CheckCircleOutlineRoundedIcon
-                                      sx={{
-                                        flex: '0 0 auto',
-                                        ml: 'auto',
-                                        fontSize: 12,
-                                        color: 'success.main',
-                                      }}
-                                    />
-                                  ) : null}
+                                    {done && isDesktop ? (
+                                      <CheckCircleOutlineRoundedIcon
+                                        sx={{
+                                          flex: '0 0 auto',
+                                          ml: 'auto',
+                                          fontSize: 12,
+                                          color: 'success.main',
+                                        }}
+                                      />
+                                    ) : null}
+                                  </ButtonBase>
+                                );
+                              })}
+                              {hiddenCount > 0 ? (
+                                <ButtonBase
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    setSelectedDay(day);
+                                  }}
+                                  sx={{
+                                    justifyContent: 'flex-start',
+                                    width: '100%',
+                                    px: '1px',
+                                    py: { xs: 0.05, sm: 0.1 },
+                                    borderRadius: 0.75,
+                                    fontSize: { xs: 8.5, sm: 10 },
+                                    lineHeight: 1.2,
+                                    fontWeight: 750,
+                                    color: 'text.secondary',
+                                    '&:hover': {
+                                      color: 'secondary.main',
+                                      bgcolor: alpha(
+                                        theme.palette.secondary.main,
+                                        0.08,
+                                      ),
+                                    },
+                                  }}
+                                >
+                                  +{hiddenCount}
+                                  {isDesktop ? ' more' : ''}
                                 </ButtonBase>
-                              );
-                            })}
-                            {dayEntries.length > 3 ? (
-                              <Button
-                                size="small"
-                                onClick={(event) => {
-                                  event.stopPropagation();
-                                  setSelectedDay(day);
-                                }}
-                                sx={{
-                                  justifyContent: 'flex-start',
-                                  minWidth: 0,
-                                  px: 0.5,
-                                  py: 0,
-                                  fontSize: 10.5,
-                                }}
-                              >
-                                +{dayEntries.length - 3} more
-                              </Button>
-                            ) : null}
-                          </Stack>
-                        ) : (
-                          <Stack
-                            direction="row"
-                            alignItems="center"
-                            sx={{ flexWrap: 'wrap', gap: 0.45, mt: 0.2 }}
-                          >
-                            {dayEntries.slice(0, 4).map((entry) => (
-                              <Box
-                                key={entry.note.id}
-                                sx={{
-                                  width: 6,
-                                  height: 6,
-                                  borderRadius: '50%',
-                                  bgcolor: isDoneNote(entry.note)
-                                    ? 'success.main'
-                                    : 'primary.main',
-                                }}
-                              />
-                            ))}
-                            {dayEntries.length > 4 ? (
-                              <Typography
-                                variant="caption"
-                                sx={{ fontSize: 9, lineHeight: 1 }}
-                              >
-                                +{dayEntries.length - 4}
-                              </Typography>
-                            ) : null}
-                          </Stack>
-                        )}
+                              ) : null}
+                            </Stack>
+                          );
+                        })()}
                       </Box>
                     </Tooltip>
                   );
@@ -562,7 +566,8 @@ export default function CalendarPage() {
             >
               Weekends are shaded blue. Public holidays from the{' '}
               {HOLIDAY_REGION_LABELS[holidayRegion]} calendar are marked in
-              amber.
+              amber. Note names are listed in blue (green once done), with a{' '}
+              <code>+N</code> when a day has more notes than fit.
             </Typography>
           </>
         )}
