@@ -42,8 +42,8 @@ built on Lexical.
   `Ctrl/Cmd + S` saves in place and confirms it. The back button also saves any
   pending change before returning.
 - **Tags** — add as many tags as you like per note. On the board, each card
-  takes a subtle tonal accent from its first tag (edge bar, tinted border and
-  background), while pinned notes keep their primary tint. The board filters by several
+  takes a tonal background from its first tag, while pinned notes keep the
+  same tag background plus their primary border and elevation. The board filters by several
   tags at once (match all or any) and shows live counts per tag. The tag dock at
   the bottom shows up to two wrapped rows of tags on every screen size, ordered
   by how many notes use each one, with pinned favourite tags kept at the front
