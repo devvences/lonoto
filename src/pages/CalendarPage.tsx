@@ -113,7 +113,9 @@ export default function CalendarPage() {
       await cleanupBlankNotes(0);
       const created = await createNote({ tags: [dateKey(selectedDay)] });
       setSelectedDay(null);
-      navigate(`/n/${created.id}`, { state: { from: '/calendar' } });
+      navigate(`/n/${created.id}`, {
+        state: { from: '/calendar', createdNoteId: created.id },
+      });
     } catch (error) {
       console.error('Could not create a note for that day', error);
       setToast('Could not create a note for that day.');

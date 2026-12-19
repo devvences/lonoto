@@ -861,6 +861,13 @@ export default function EditorPage() {
 
   const isDone = tags.some(isDoneTag);
   const isRecipe = tags.some(isRecipeTag);
+  // A note that was just created has nothing to finish yet. Hide the plain
+  // Mark as done action while creating; it appears once the note has been left
+  // and reopened. Recipe and movie actions are specialised, so they stay.
+  const isCreating = Boolean(createdNoteId);
+  const hasSpecialStatus =
+    isRecipe || isDone || tags.some(isMovieTag);
+  const showStatusAction = !isCreating || hasSpecialStatus;
   const cookedToday = Boolean(note && isCookedToday(note, now));
   const doneActionLabel = isRecipe
     ? cookedToday
@@ -978,32 +985,34 @@ export default function EditorPage() {
               />
             </IconButton>
           </Tooltip>
-          <Tooltip title={doneActionLabel}>
-            <IconButton
-              aria-label={doneActionLabel}
-              aria-pressed={isRecipe ? undefined : isDone}
-              onClick={toggleDone}
-              sx={{
-                color: isRecipe
-                  ? cookedToday
-                    ? 'warning.main'
-                    : 'text.secondary'
-                  : isDone
-                    ? 'success.main'
-                    : 'text.secondary',
-              }}
-            >
-              {isRecipe ? (
-                <RestaurantRoundedIcon />
-              ) : isDone ? (
-                <RestoreRoundedIcon />
-              ) : tags.some(isMovieTag) ? (
-                <VisibilityOutlinedIcon />
-              ) : (
-                <TaskAltRoundedIcon />
-              )}
-            </IconButton>
-          </Tooltip>
+          {showStatusAction ? (
+            <Tooltip title={doneActionLabel}>
+              <IconButton
+                aria-label={doneActionLabel}
+                aria-pressed={isRecipe ? undefined : isDone}
+                onClick={toggleDone}
+                sx={{
+                  color: isRecipe
+                    ? cookedToday
+                      ? 'warning.main'
+                      : 'text.secondary'
+                    : isDone
+                      ? 'success.main'
+                      : 'text.secondary',
+                }}
+              >
+                {isRecipe ? (
+                  <RestaurantRoundedIcon />
+                ) : isDone ? (
+                  <RestoreRoundedIcon />
+                ) : tags.some(isMovieTag) ? (
+                  <VisibilityOutlinedIcon />
+                ) : (
+                  <TaskAltRoundedIcon />
+                )}
+              </IconButton>
+            </Tooltip>
+          ) : null}
           <Tooltip title="Delete note">
             <IconButton
               aria-label="Delete note"
@@ -1320,20 +1329,22 @@ export default function EditorPage() {
                   variant="outlined"
                   sx={{ mt: 2, borderRadius: 2.5 }}
                   action={
-                    <Button
-                      color="inherit"
-                      size="small"
-                      onClick={toggleDone}
-                      startIcon={
-                        isRecipe ? (
-                          <RestaurantRoundedIcon sx={{ fontSize: 18 }} />
-                        ) : (
-                          <TaskAltRoundedIcon sx={{ fontSize: 18 }} />
-                        )
-                      }
-                    >
-                      {isRecipe ? 'Mark as cooked' : 'Mark as done'}
-                    </Button>
+                    showStatusAction ? (
+                      <Button
+                        color="inherit"
+                        size="small"
+                        onClick={toggleDone}
+                        startIcon={
+                          isRecipe ? (
+                            <RestaurantRoundedIcon sx={{ fontSize: 18 }} />
+                          ) : (
+                            <TaskAltRoundedIcon sx={{ fontSize: 18 }} />
+                          )
+                        }
+                      >
+                        {isRecipe ? 'Mark as cooked' : 'Mark as done'}
+                      </Button>
+                    ) : undefined
                   }
                 >
                   All checklist items are checked.

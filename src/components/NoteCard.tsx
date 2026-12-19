@@ -176,6 +176,9 @@ export default function NoteCard({
   const [addingTag, setAddingTag] = useState(false);
   const [tagDraft, setTagDraft] = useState('');
   const tagEditorRef = useRef<HTMLDivElement>(null);
+  // Selecting a suggestion or pressing Escape must not also commit the typed
+  // prefix from the delayed blur handler. Reset each time the editor opens.
+  const skipBlurCommitRef = useRef(false);
 
   const closeTagEditor = useCallback(() => {
     setAddingTag(false);
@@ -192,6 +195,12 @@ export default function NoteCard({
     [note.id, onTagsChange],
   );
 
+  const commitTagDraft = useCallback(() => {
+    const draft = tagDraft.trim();
+    if (!draft) return;
+    handleTagsChange([...note.tags, draft]);
+  }, [handleTagsChange, note.tags, tagDraft]);
+
   // Tapping the card (not a button, chip, link, image or checkbox) opens the
   // note. On phones this is much easier than hunting for the tiny edit icon.
   const handleCardClick = useCallback(
@@ -201,7 +210,7 @@ export default function NoteCard({
       if (!(target instanceof HTMLElement)) return;
       if (
         target.closest(
-          'button, a, input, textarea, select, [contenteditable="true"], .MuiChip, [role="button"], .note-card-actions, .note-preview-tools, .note-code-expand',
+          'button, a, input, textarea, select, [contenteditable="true"], .MuiChip, [role="button"], .note-card-actions, .note-preview-tools, .note-code-expand, .MuiAutocomplete-root, .MuiAutocomplete-popper',
         )
       ) {
         return;
@@ -514,15 +523,23 @@ export default function NoteCard({
               }}
               onChange={(_, value) => {
                 if (typeof value !== 'string') return;
+                skipBlurCommitRef.current = true;
                 handleTagsChange([...note.tags, value]);
                 closeTagEditor();
               }}
               onBlur={() => {
-                // Let a click on a suggestion finish before collapsing.
-                window.setTimeout(closeTagEditor, 0);
+                // Let a click on a suggestion finish before committing the
+                // typed draft and collapsing. If the blur was caused by
+                // leaving the field, keep the typed tag instead of losing it.
+                window.setTimeout(() => {
+                  if (skipBlurCommitRef.current) return;
+                  commitTagDraft();
+                  closeTagEditor();
+                }, 0);
               }}
               onKeyDown={(event) => {
                 if (event.key === 'Escape') {
+                  skipBlurCommitRef.current = true;
                   event.preventDefault();
                   closeTagEditor();
                 }
@@ -562,6 +579,7 @@ export default function NoteCard({
               label="Add tag"
               onClick={(event) => {
                 event.stopPropagation();
+                skipBlurCommitRef.current = false;
                 setAddingTag(true);
               }}
               sx={addChipSx}

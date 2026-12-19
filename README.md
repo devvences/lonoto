@@ -101,7 +101,10 @@ bottom, and a rich-text editor built on Lexical.
   Done notes keep their content, other tags, and pin state; `done` is a system
   tag and is not offered as a normal tag filter or suggestion. Any note that
   already has the `done` tag is treated the same way, except recipes, which
-  always use the cooked action and stay on the board.
+  always use the cooked action and stay on the board. While a brand-new note is
+  being created, the plain **Mark as done** action is hidden until the note is
+  saved and reopened, so an empty note cannot be filed away; recipe and movie
+  notes keep their Mark as cooked / seen action.
 - **Coming up** — the bell in the header lists notes with dates that are still
   ahead, grouped into today, tomorrow, the next seven days, and later, and shows
   a count for the next seven days. Notes happening today or tomorrow also appear
