@@ -1,5 +1,4 @@
 import {
-  alpha,
   IconButton,
   InputAdornment,
   TextField,
@@ -25,6 +24,8 @@ export default function SearchBar({
   autoFocus,
 }: SearchBarProps) {
   const theme = useTheme();
+  const searchBg = theme.palette.surfaceContainerHigh;
+  const searchHoverBg = theme.palette.surfaceContainerHighest;
 
   return (
     <TextField
@@ -44,33 +45,43 @@ export default function SearchBar({
       slotProps={{ htmlInput: { 'aria-label': 'Search notes' } }}
       sx={{
         '& .MuiOutlinedInput-root': {
-          borderRadius: 999,
-          bgcolor: alpha(theme.palette.text.primary, 0.045),
-          pl: 0.5,
+          borderRadius: '999px',
+          height: 48,
+          bgcolor: searchBg,
+          pl: 1,
+          transition:
+            'background-color 140ms ease, box-shadow 140ms ease',
           '& fieldset': {
-            borderColor: alpha(theme.palette.text.primary, 0.12),
+            border: 'none',
+          },
+          '&:hover': {
+            bgcolor: searchHoverBg,
           },
           '&:hover fieldset': {
-            borderColor: alpha(theme.palette.text.primary, 0.22),
+            border: 'none',
           },
           '&.Mui-focused': {
-            bgcolor: alpha(theme.palette.background.paper, 0.75),
+            bgcolor: theme.palette.surfaceContainerLowest,
+            boxShadow:
+              theme.palette.mode === 'dark'
+                ? '0 1px 3px rgba(0,0,0,0.4)'
+                : '0 1px 3px rgba(60,64,67,0.24)',
           },
           '&.Mui-focused fieldset': {
-            borderColor: theme.palette.primary.main,
-            borderWidth: 1.5,
+            border: 'none',
           },
         },
         '& .MuiInputBase-input': {
-          py: 1.05,
-          fontSize: 14.5,
+          py: 1.1,
+          fontSize: 15,
+          letterSpacing: '0.01em',
         },
       }}
       InputProps={{
         startAdornment: (
           <InputAdornment position="start">
             <SearchRoundedIcon
-              sx={{ fontSize: 20, color: 'text.secondary' }}
+              sx={{ fontSize: 21, color: 'text.secondary' }}
             />
           </InputAdornment>
         ),
@@ -91,8 +102,8 @@ export default function SearchBar({
                   fontFamily: 'inherit',
                   fontSize: 11,
                   padding: '2px 7px',
-                  borderRadius: 6,
-                  border: `1px solid ${alpha(theme.palette.text.primary, 0.16)}`,
+                  borderRadius: 4,
+                  border: `1px solid ${theme.palette.outlineVariant}`,
                   color: theme.palette.text.secondary,
                   lineHeight: 1.5,
                 }}

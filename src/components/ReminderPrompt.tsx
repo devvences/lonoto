@@ -7,8 +7,6 @@ import {
   DialogContent,
   DialogTitle,
   Typography,
-  alpha,
-  useTheme,
 } from '@mui/material';
 import NotificationsActiveRoundedIcon from '@mui/icons-material/NotificationsActiveRounded';
 import { db } from '../db/db';
@@ -27,7 +25,6 @@ import {
  * always change the choice later.
  */
 export default function ReminderPrompt() {
-  const theme = useTheme();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -86,11 +83,11 @@ export default function ReminderPrompt() {
             width: 52,
             height: 52,
             mb: 2,
-            borderRadius: 2,
+            borderRadius: '16px',
             display: 'grid',
             placeItems: 'center',
-            color: 'primary.main',
-            bgcolor: alpha(theme.palette.primary.main, 0.12),
+            color: 'onPrimaryContainer',
+            bgcolor: 'primaryContainer',
           }}
         >
           <NotificationsActiveRoundedIcon sx={{ fontSize: 28 }} />

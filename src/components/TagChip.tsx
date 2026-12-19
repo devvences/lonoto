@@ -116,36 +116,45 @@ export default function TagChip({
       sx={{
         border: '1px solid',
         borderColor: selected
-          ? color
+          ? 'transparent'
           : emphasis
-            ? alpha(color, 0.72)
-            : alpha(color, 0.3),
+            ? alpha(color, 0.5)
+            : theme.palette.outlineVariant,
         bgcolor: selected
-          ? color
+          ? theme.palette.secondaryContainer
           : emphasis
-            ? alpha(color, 0.2)
-            : alpha(color, 0.08),
-        boxShadow: emphasis && !selected ? `0 0 0 2px ${alpha(color, 0.22)}` : 'none',
-        color: selected ? '#221607' : 'text.primary',
-        fontWeight: selected || emphasis ? 700 : 550,
+            ? alpha(color, 0.12)
+            : 'transparent',
+        color: selected
+          ? theme.palette.onSecondaryContainer
+          : 'text.primary',
+        fontWeight: selected || emphasis ? 500 : 400,
         transition:
-          'background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease',
+          'background-color 120ms ease, border-color 120ms ease',
         '& .MuiChip-icon': {
-          color: selected ? '#221607' : color,
+          color: selected
+            ? theme.palette.onSecondaryContainer
+            : color,
         },
         '& .MuiChip-deleteIcon': {
           color: selected
-            ? 'rgba(34,22,7,0.65)'
+            ? theme.palette.onSecondaryContainer
             : pinned
               ? color
               : 'text.secondary',
           '&:hover': {
-            color: selected ? '#221607' : pinned ? color : 'text.primary',
+            color: selected
+              ? theme.palette.onSecondaryContainer
+              : pinned
+                ? color
+                : 'text.primary',
           },
         },
         '&:hover': {
-          bgcolor: selected ? color : alpha(color, 0.16),
-          borderColor: color,
+          bgcolor: selected
+            ? theme.palette.secondaryContainer
+            : alpha(color, 0.12),
+          borderColor: selected ? 'transparent' : color,
         },
       }}
     />

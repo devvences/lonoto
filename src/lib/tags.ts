@@ -69,21 +69,21 @@ export function filterByTags(
 }
 
 const TAG_PALETTE = [
-  '#ffb457',
-  '#7fc8ff',
-  '#7ee0b8',
-  '#ff9db0',
-  '#c4a7ff',
-  '#f6d365',
-  '#8fd3ff',
-  '#ffb38a',
-  '#9ee493',
-  '#ffc2e2',
+  '#4285f4',
+  '#34a853',
+  '#fbbc04',
+  '#ea4335',
+  '#a142f4',
+  '#12b5cb',
+  '#fa903e',
+  '#f538a0',
+  '#1a73e8',
+  '#00a173',
 ];
 
 /** Tags whose meaning should stand out from the hashed palette. */
 const TAG_COLOR_OVERRIDES: Record<string, string> = {
-  alarm: '#ff6b6b',
+  alarm: '#ea4335',
 };
 
 export function tagColor(tag: string): string {

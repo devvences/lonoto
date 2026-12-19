@@ -166,25 +166,23 @@ export default function RemindersDialog({
               gap: 1.25,
               p: 1.25,
               mb: 2,
-              borderRadius: 2,
-              border: `1px solid ${theme.palette.divider}`,
+              borderRadius: '16px',
+              bgcolor: theme.palette.surfaceContainerLow,
+              border: `1px solid ${theme.palette.outlineVariant}`,
             }}
           >
             <Box
               sx={{
                 width: 36,
                 height: 36,
-                borderRadius: 1.5,
+                borderRadius: '12px',
                 flex: '0 0 auto',
                 display: 'grid',
                 placeItems: 'center',
-                color: enabled ? 'success.main' : 'text.secondary',
-                bgcolor: alpha(
-                  enabled
-                    ? theme.palette.success.main
-                    : theme.palette.text.primary,
-                  0.1,
-                ),
+                color: enabled ? 'onSecondaryContainer' : 'text.secondary',
+                bgcolor: enabled
+                  ? 'secondaryContainer'
+                  : alpha(theme.palette.onSurface, 0.08),
               }}
             >
               {enabled ? (
@@ -194,7 +192,7 @@ export default function RemindersDialog({
               )}
             </Box>
             <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography variant="body2" sx={{ fontWeight: 650 }}>
+              <Typography variant="body2" sx={{ fontWeight: 500 }}>
                 Browser reminders
               </Typography>
               <Typography variant="caption" color="text.secondary">
@@ -223,7 +221,7 @@ export default function RemindersDialog({
         ) : null}
 
         {permission === 'denied' ? (
-          <Alert severity="warning" variant="outlined" sx={{ mb: 2, borderRadius: 2 }}>
+          <Alert severity="warning" variant="outlined" sx={{ mb: 2, borderRadius: '12px' }}>
             Notifications are blocked for this site. Allow them in the browser
             settings if you want reminders.
           </Alert>
@@ -276,7 +274,7 @@ export default function RemindersDialog({
                           gap: 1.25,
                           width: '100%',
                           p: 1,
-                          borderRadius: 2,
+                          borderRadius: '12px',
                           cursor: 'pointer',
                           '&:hover': {
                             bgcolor: alpha(theme.palette.primary.main, 0.08),
@@ -292,11 +290,11 @@ export default function RemindersDialog({
                             width: 34,
                             height: 34,
                             flex: '0 0 auto',
-                            borderRadius: 1.5,
+                            borderRadius: '12px',
                             display: 'grid',
                             placeItems: 'center',
-                            bgcolor: alpha(theme.palette.primary.main, 0.12),
-                            color: 'primary.main',
+                            bgcolor: 'primaryContainer',
+                            color: 'onPrimaryContainer',
                           }}
                         >
                           <EventOutlinedIcon sx={{ fontSize: 18 }} />
@@ -304,7 +302,7 @@ export default function RemindersDialog({
                         <Box sx={{ flex: 1, minWidth: 0 }}>
                           <Typography
                             variant="body2"
-                            sx={{ fontWeight: 650 }}
+                            sx={{ fontWeight: 500 }}
                             noWrap
                           >
                             {title}
@@ -323,7 +321,12 @@ export default function RemindersDialog({
                         <Chip
                           size="small"
                           label={formatReminderWhen(reminder, now)}
-                          sx={{ flex: '0 0 auto', fontWeight: 600 }}
+                          sx={{
+                            flex: '0 0 auto',
+                            fontWeight: 500,
+                            bgcolor: 'secondaryContainer',
+                            color: 'onSecondaryContainer',
+                          }}
                         />
                       </Box>
                     );
@@ -340,9 +343,9 @@ export default function RemindersDialog({
             gap: 1,
             alignItems: 'flex-start',
             mt: 2.5,
-            p: 1.25,
-            borderRadius: 2,
-            bgcolor: alpha(theme.palette.text.primary, 0.04),
+            p: 1.5,
+            borderRadius: '12px',
+            bgcolor: theme.palette.surfaceContainerLow,
           }}
         >
           <TaskAltOutlinedIcon

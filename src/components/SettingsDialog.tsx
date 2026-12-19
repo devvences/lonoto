@@ -19,7 +19,6 @@ import {
   ToggleButtonGroup,
   Tooltip,
   Typography,
-  alpha,
   useTheme,
 } from '@mui/material';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
@@ -342,7 +341,7 @@ export default function SettingsDialog({
               <Alert
                 severity="warning"
                 variant="outlined"
-                sx={{ mt: 0.75, borderRadius: 2 }}
+                sx={{ mt: 0.75, borderRadius: '12px' }}
               >
                 Notes live only in this browser. Clearing site data deletes them,
                 so export a backup regularly. Images are stored inside the note.
@@ -350,12 +349,15 @@ export default function SettingsDialog({
               <Stack
                 direction={{ xs: 'column', sm: 'row' }}
                 spacing={1}
+                useFlexGap
+                flexWrap="wrap"
                 sx={{ mt: 1.5 }}
               >
                 <Button
                   variant="outlined"
                   startIcon={<DownloadRoundedIcon />}
                   onClick={handleExport}
+                  sx={{ whiteSpace: 'nowrap' }}
                 >
                   Export backup
                 </Button>
@@ -363,6 +365,7 @@ export default function SettingsDialog({
                   variant="outlined"
                   startIcon={<UploadRoundedIcon />}
                   onClick={() => fileRef.current?.click()}
+                  sx={{ whiteSpace: 'nowrap' }}
                 >
                   Import backup
                 </Button>
@@ -371,6 +374,7 @@ export default function SettingsDialog({
                   startIcon={<AutoAwesomeOutlinedIcon />}
                   onClick={() => void handleSeed()}
                   disabled={busy}
+                  sx={{ whiteSpace: 'nowrap' }}
                 >
                   Add samples
                 </Button>
@@ -380,6 +384,7 @@ export default function SettingsDialog({
                   startIcon={<DeleteForeverOutlinedIcon />}
                   onClick={() => setClearOpen(true)}
                   disabled={notes.length === 0}
+                  sx={{ whiteSpace: 'nowrap' }}
                 >
                   Delete all
                 </Button>
@@ -467,7 +472,7 @@ export default function SettingsDialog({
                   <Typography variant="body2" color="text.secondary">
                     Used by this site
                   </Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 650 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 500 }}>
                     {storage
                       ? `${formatBytes(storage.usage)}${
                           storage.quota ? ` of ${formatBytes(storage.quota)}` : ''
@@ -479,9 +484,9 @@ export default function SettingsDialog({
                   variant="determinate"
                   value={usagePercent}
                   sx={{
-                    height: 8,
+                    height: 6,
                     borderRadius: 999,
-                    bgcolor: alpha(theme.palette.text.primary, 0.08),
+                    bgcolor: theme.palette.surfaceContainerHighest,
                   }}
                 />
                 <Typography

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
-  alpha,
   Box,
   Button,
   Chip,
@@ -169,7 +168,6 @@ export default function MovieLookupDialog({
       onClose={inserting ? undefined : onClose}
       maxWidth="md"
       fullWidth
-      slotProps={{ paper: { sx: { borderRadius: 3 } } }}
     >
       <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
         <MovieOutlinedIcon color="primary" />
@@ -217,7 +215,7 @@ export default function MovieLookupDialog({
             </Box>
 
             {error ? (
-              <Alert severity="error" variant="outlined" sx={{ borderRadius: 2 }}>
+              <Alert severity="error" variant="outlined" sx={{ borderRadius: '12px' }}>
                 {error}
               </Alert>
             ) : null}
@@ -277,13 +275,15 @@ export default function MovieLookupDialog({
                           border: '1px solid',
                           borderColor: selected
                             ? 'primary.main'
-                            : theme.palette.divider,
-                          borderRadius: 2,
+                            : theme.palette.outlineVariant,
+                          borderRadius: '12px',
                           bgcolor: selected
-                            ? alpha(theme.palette.primary.main, 0.1)
-                            : 'transparent',
+                            ? 'secondaryContainer'
+                            : theme.palette.surfaceContainerLow,
                           '&:hover': {
-                            bgcolor: alpha(theme.palette.primary.main, 0.06),
+                            bgcolor: selected
+                              ? 'secondaryContainer'
+                              : theme.palette.surfaceContainerHigh,
                           },
                         }}
                       >
@@ -297,12 +297,9 @@ export default function MovieLookupDialog({
                               width: 40,
                               height: 60,
                               objectFit: 'cover',
-                              borderRadius: 1,
+                              borderRadius: '8px',
                               flex: '0 0 auto',
-                              bgcolor: alpha(
-                                theme.palette.text.primary,
-                                0.08,
-                              ),
+                              bgcolor: theme.palette.surfaceContainerHighest,
                             }}
                           />
                         ) : (
@@ -310,14 +307,11 @@ export default function MovieLookupDialog({
                             sx={{
                               width: 40,
                               height: 60,
-                              borderRadius: 1,
+                              borderRadius: '8px',
                               flex: '0 0 auto',
                               display: 'grid',
                               placeItems: 'center',
-                              bgcolor: alpha(
-                                theme.palette.text.primary,
-                                0.08,
-                              ),
+                              bgcolor: theme.palette.surfaceContainerHighest,
                               color: 'text.secondary',
                             }}
                           >
@@ -327,7 +321,7 @@ export default function MovieLookupDialog({
                         <Box sx={{ minWidth: 0 }}>
                           <Typography
                             variant="body2"
-                            sx={{ fontWeight: 650, lineHeight: 1.25 }}
+                            sx={{ fontWeight: 500, lineHeight: 1.25 }}
                           >
                             {result.title}
                           </Typography>
@@ -342,11 +336,11 @@ export default function MovieLookupDialog({
 
                 <Box
                   sx={{
-                    border: `1px solid ${theme.palette.divider}`,
-                    borderRadius: 2,
+                    border: `1px solid ${theme.palette.outlineVariant}`,
+                    borderRadius: '16px',
                     p: 1.5,
                     minHeight: 220,
-                    bgcolor: alpha(theme.palette.text.primary, 0.015),
+                    bgcolor: theme.palette.surfaceContainerLow,
                   }}
                 >
                   {detailsLoading ? (
@@ -372,17 +366,17 @@ export default function MovieLookupDialog({
                             referrerPolicy="no-referrer"
                             sx={{
                               width: 104,
-                              borderRadius: 1.5,
+                              borderRadius: '8px',
                               flex: '0 0 auto',
                               boxShadow: 2,
-                              bgcolor: alpha(theme.palette.text.primary, 0.08),
+                              bgcolor: theme.palette.surfaceContainerHighest,
                             }}
                           />
                         ) : null}
                         <Box sx={{ minWidth: 0 }}>
                           <Typography
                             variant="h6"
-                            sx={{ fontWeight: 800, lineHeight: 1.2 }}
+                            sx={{ fontWeight: 500, lineHeight: 1.2 }}
                           >
                             {details.title}
                           </Typography>

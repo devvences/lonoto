@@ -15,6 +15,7 @@ import {
   ToggleButtonGroup,
   Tooltip,
   Typography,
+  useTheme,
 } from '@mui/material';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import BrushRoundedIcon from '@mui/icons-material/BrushRounded';
@@ -136,6 +137,7 @@ export default function ImageAnnotatorDialog({
   onClose,
   onSave,
 }: ImageAnnotatorDialogProps) {
+  const theme = useTheme();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const sourceImageRef = useRef<HTMLImageElement | null>(null);
@@ -520,16 +522,13 @@ export default function ImageAnnotatorDialog({
       maxWidth="lg"
       fullWidth
       aria-labelledby="annotate-image-title"
-      slotProps={{
-        paper: { sx: { borderRadius: 2.5, overflow: 'hidden' } },
-      }}
     >
       <DialogTitle
         id="annotate-image-title"
         sx={{ display: 'flex', alignItems: 'center', gap: 1, pr: 1 }}
       >
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography variant="h6" sx={{ fontWeight: 750, lineHeight: 1.2 }}>
+          <Typography variant="h6" sx={{ fontWeight: 500, lineHeight: 1.2 }}>
             Annotate image
           </Typography>
           <Typography variant="caption" color="text.secondary">
@@ -716,10 +715,10 @@ export default function ImageAnnotatorDialog({
             minHeight: 260,
             maxHeight: '62vh',
             p: 1.5,
-            borderRadius: 2,
+            borderRadius: '16px',
             border: 1,
-            borderColor: 'divider',
-            bgcolor: '#0d131d',
+            borderColor: 'outlineVariant',
+            bgcolor: theme.palette.mode === 'dark' ? '#0e0e0f' : '#1f1f1f',
             backgroundImage:
               'linear-gradient(45deg, rgba(255,255,255,0.035) 25%, transparent 25%), linear-gradient(-45deg, rgba(255,255,255,0.035) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, rgba(255,255,255,0.035) 75%), linear-gradient(-45deg, transparent 75%, rgba(255,255,255,0.035) 75%)',
             backgroundSize: '20px 20px',
@@ -821,12 +820,12 @@ export default function ImageAnnotatorDialog({
                     py: 0.4,
                     border: '2px solid',
                     borderColor: 'primary.main',
-                    borderRadius: 1,
-                    bgcolor: 'rgba(10, 16, 28, 0.86)',
+                    borderRadius: '8px',
+                    bgcolor: 'rgba(14, 14, 15, 0.88)',
                     color,
                     fontFamily: TEXT_FONT,
                     fontSize: Math.max(13, fontSize * zoom),
-                    fontWeight: 600,
+                    fontWeight: 500,
                     outline: 'none',
                   }}
                 />
@@ -848,7 +847,7 @@ export default function ImageAnnotatorDialog({
         </Typography>
       </DialogContent>
 
-      <DialogActions sx={{ px: { xs: 1.5, sm: 2 }, py: 1.5 }}>
+      <DialogActions sx={{ px: 3, pb: 2.5 }}>
         <Button onClick={onClose} disabled={saving}>
           Cancel
         </Button>

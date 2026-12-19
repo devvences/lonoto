@@ -191,7 +191,6 @@ export default function LinkPreviewDialog({
       onClose={saving ? undefined : onClose}
       maxWidth="sm"
       fullWidth
-      slotProps={{ paper: { sx: { borderRadius: 3 } } }}
     >
       <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
         <LinkRoundedIcon color="primary" />
@@ -243,7 +242,7 @@ export default function LinkPreviewDialog({
           </Box>
 
           {error ? (
-            <Alert severity="warning" variant="outlined" sx={{ borderRadius: 2 }}>
+            <Alert severity="warning" variant="outlined" sx={{ borderRadius: '12px' }}>
               {error}
             </Alert>
           ) : null}
@@ -305,10 +304,10 @@ export default function LinkPreviewDialog({
                 sx={{
                   position: 'relative',
                   mt: 0.75,
-                  borderRadius: 2,
+                  borderRadius: '12px',
                   overflow: 'hidden',
-                  border: `1px solid ${theme.palette.divider}`,
-                  bgcolor: alpha(theme.palette.text.primary, 0.04),
+                  border: `1px solid ${theme.palette.outlineVariant}`,
+                  bgcolor: theme.palette.surfaceContainerLow,
                 }}
               >
                 <Box
@@ -331,8 +330,8 @@ export default function LinkPreviewDialog({
                     position: 'absolute',
                     top: 6,
                     right: 6,
-                    bgcolor: alpha(theme.palette.background.paper, 0.9),
-                    '&:hover': { bgcolor: 'background.paper' },
+                    bgcolor: alpha(theme.palette.surfaceContainerHigh, 0.92),
+                    '&:hover': { bgcolor: theme.palette.surfaceContainerHigh },
                   }}
                 >
                   <DeleteOutlineRoundedIcon fontSize="small" />
@@ -342,9 +341,9 @@ export default function LinkPreviewDialog({
               <Box
                 sx={{
                   mt: 0.75,
-                  borderRadius: 2,
-                  border: `1px dashed ${theme.palette.divider}`,
-                  bgcolor: alpha(theme.palette.text.primary, 0.02),
+                  borderRadius: '12px',
+                  border: `1px dashed ${theme.palette.outline}`,
+                  bgcolor: theme.palette.surfaceContainerLow,
                   px: 2,
                   py: 2.5,
                   textAlign: 'center',

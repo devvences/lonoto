@@ -44,12 +44,12 @@ export default function NoteSuggestionsPanel({
           sx={{
             height: 24,
             fontSize: 11.5,
-            border: (theme) =>
-              `1px dashed ${alpha(theme.palette.primary.main, 0.34)}`,
+            border: (theme) => `1px solid ${theme.palette.outlineVariant}`,
             bgcolor: 'transparent',
             color: 'text.secondary',
             '&:hover': {
-              bgcolor: (theme) => alpha(theme.palette.primary.main, 0.1),
+              bgcolor: (theme) => alpha(theme.palette.primary.main, 0.08),
+              borderColor: 'primary.main',
               color: 'primary.main',
             },
           }}

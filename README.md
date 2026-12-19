@@ -3,8 +3,9 @@
 An offline-first personal notes app. Notes live in your browser, the app installs
 as a PWA, and the static build can be hosted on the AWS free tier.
 
-The interface is a dark navy masonry board with amber headings, a tag dock at the
-bottom, and a rich-text editor built on Lexical.
+The interface is a Google Material 3-styled masonry board with Roboto
+typography, tonal surfaces and a tag dock at the bottom, plus a rich-text editor
+built on Lexical.
 
 ## Features
 
@@ -178,8 +179,8 @@ bottom, and a rich-text editor built on Lexical.
   the current item up and down, and when every item is checked the app offers to
   mark the note as done (or as cooked for a recipe).
   Reordering is available while the full board is visible (no search or tag
-  filter). Pinned notes stay on top and get an accent strip, a soft warm wash,
-  and a deeper shadow; the rest are flat. Notes with an event happening today
+  filter). Pinned notes stay on top and get a light tonal accent surface, accent
+  border and a deeper shadow; the rest stay flat. Notes with an event happening today
   are lifted above even pinned notes for that day, ordered by start time, so
   the day's schedule comes first; their drag handle is hidden until the day
   ends. Tomorrow's events do not jump the queue.
@@ -199,7 +200,7 @@ bottom, and a rich-text editor built on Lexical.
 
 | Layer | Choice |
 | --- | --- |
-| UI | React 19 + TypeScript, Material UI v7 |
+| UI | React 19 + TypeScript, Material UI v7 with a Material 3 theme |
 | Editor | Lexical 0.38 with lists, check lists, links, code, images |
 | Storage | Dexie 4 over IndexedDB |
 | Suggestions | On-device TF-IDF + interaction + weekday/hour rhythms (no external service) |

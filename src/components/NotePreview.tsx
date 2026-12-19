@@ -424,7 +424,7 @@ export default function NotePreview({
       sx={{
         position: 'relative',
         '--note-accent': theme.palette.primary.main,
-        '--note-check-border': alpha(theme.palette.text.primary, 0.42),
+        '--note-check-border': theme.palette.outline,
       }}
     >
       <PreviewErrorBoundary fallback={fallback}>
@@ -485,13 +485,14 @@ export default function NotePreview({
               width: 24,
               height: 24,
               p: 0,
-              color: '#342818',
-              bgcolor: 'rgba(52, 40, 24, 0.08)',
-              border: '1px solid rgba(52, 40, 24, 0.18)',
+              color: 'text.secondary',
+              bgcolor: theme.palette.surfaceContainerHigh,
+              border: `1px solid ${theme.palette.outlineVariant}`,
               transition: 'background-color 120ms ease, border-color 120ms ease',
               '&:hover': {
-                bgcolor: 'rgba(52, 40, 24, 0.18)',
-                borderColor: 'rgba(52, 40, 24, 0.3)',
+                color: 'primary.main',
+                bgcolor: theme.palette.surfaceContainerHighest,
+                borderColor: theme.palette.outline,
               },
               '& svg': { fontSize: 14 },
             }}

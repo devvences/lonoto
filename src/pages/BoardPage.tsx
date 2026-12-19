@@ -1391,25 +1391,28 @@ export default function BoardPage() {
               mb: 2,
               px: { xs: 1.5, sm: 2 },
               py: 1.25,
-              border: `1px solid ${theme.palette.divider}`,
-              borderLeft: `3px solid ${theme.palette.primary.main}`,
-              borderRadius: 2,
-              bgcolor: alpha(theme.palette.primary.main, 0.07),
+              borderRadius: '16px',
+              bgcolor: 'secondaryContainer',
+              color: 'onSecondaryContainer',
             }}
           >
             <Inventory2OutlinedIcon
-              sx={{ fontSize: 22, color: 'primary.main', flex: '0 0 auto' }}
+              sx={{ fontSize: 22, flex: '0 0 auto' }}
             />
             <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 750 }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 500 }}>
                 Done notes
               </Typography>
-              <Typography variant="caption" color="text.secondary">
+              <Typography
+                variant="caption"
+                sx={{ color: 'inherit', opacity: 0.8 }}
+              >
                 Hidden from the board. Restore a note to bring it back.
               </Typography>
             </Box>
             <Button
               size="small"
+              color="inherit"
               startIcon={<ArrowBackRoundedIcon sx={{ fontSize: 17 }} />}
               onClick={handleToggleDoneView}
               sx={{ flex: '0 0 auto', whiteSpace: 'nowrap' }}
@@ -1439,7 +1442,7 @@ export default function BoardPage() {
               <Skeleton
                 variant="rectangular"
                 height={190 + (index % 3) * 70}
-                sx={{ borderRadius: 0 }}
+                sx={{ borderRadius: '16px' }}
               />
             )}
           />
@@ -1452,18 +1455,18 @@ export default function BoardPage() {
             >
               <Box
                 sx={{
-                  width: 74,
-                  height: 74,
-                  borderRadius: 4,
+                  width: 76,
+                  height: 76,
+                  borderRadius: '20px',
                   display: 'grid',
                   placeItems: 'center',
-                  color: 'primary.main',
-                  bgcolor: alpha(theme.palette.primary.main, 0.12),
+                  color: 'onSecondaryContainer',
+                  bgcolor: 'secondaryContainer',
                 }}
               >
                 <Inventory2OutlinedIcon sx={{ fontSize: 36 }} />
               </Box>
-              <Typography variant="h4" sx={{ fontWeight: 800 }}>
+              <Typography variant="h4">
                 Nothing in Done
               </Typography>
               <Typography color="text.secondary" sx={{ maxWidth: 460 }}>
@@ -1487,18 +1490,18 @@ export default function BoardPage() {
             >
               <Box
                 sx={{
-                  width: 74,
-                  height: 74,
-                  borderRadius: 4,
+                  width: 76,
+                  height: 76,
+                  borderRadius: '20px',
                   display: 'grid',
                   placeItems: 'center',
-                  color: 'success.main',
-                  bgcolor: alpha(theme.palette.success.main, 0.12),
+                  color: theme.palette.mode === 'dark' ? 'success.main' : 'success.main',
+                  bgcolor: alpha(theme.palette.success.main, 0.14),
                 }}
               >
                 <CheckCircleOutlineRoundedIcon sx={{ fontSize: 36 }} />
               </Box>
-              <Typography variant="h4" sx={{ fontWeight: 800 }}>
+              <Typography variant="h4">
                 Board is clear
               </Typography>
               <Typography color="text.secondary" sx={{ maxWidth: 460 }}>
@@ -1534,18 +1537,18 @@ export default function BoardPage() {
             >
               <Box
                 sx={{
-                  width: 74,
-                  height: 74,
-                  borderRadius: 4,
+                  width: 76,
+                  height: 76,
+                  borderRadius: '20px',
                   display: 'grid',
                   placeItems: 'center',
-                  color: 'primary.main',
-                  bgcolor: alpha(theme.palette.primary.main, 0.12),
+                  color: 'onPrimaryContainer',
+                  bgcolor: 'primaryContainer',
                 }}
               >
                 <StickyNote2OutlinedIcon sx={{ fontSize: 36 }} />
               </Box>
-              <Typography variant="h4" sx={{ fontWeight: 800 }}>
+              <Typography variant="h4">
                 Your workspace is empty
               </Typography>
               <Typography color="text.secondary" sx={{ maxWidth: 460 }}>
@@ -1588,7 +1591,7 @@ export default function BoardPage() {
             <SearchOffRoundedIcon
               sx={{ fontSize: 54, color: 'text.secondary', opacity: 0.7 }}
             />
-            <Typography variant="h5" sx={{ fontWeight: 750 }}>
+            <Typography variant="h5">
               No notes match
             </Typography>
             <Typography color="text.secondary" sx={{ maxWidth: 420 }}>
@@ -1726,6 +1729,7 @@ export default function BoardPage() {
         <Tooltip title="Back to top" placement="left">
           <Fab
             size="medium"
+            color="primary"
             aria-label="Back to top"
             onClick={handleBackToTop}
             sx={{
@@ -1736,12 +1740,6 @@ export default function BoardPage() {
               // Sit just above the tag dock at rest, but let an expanded tag
               // panel paint over the button instead of covering the tags.
               zIndex: theme.zIndex.appBar - 1,
-              color: 'text.primary',
-              bgcolor: alpha(theme.palette.background.paper, 0.94),
-              border: `1px solid ${theme.palette.divider}`,
-              backdropFilter: 'blur(14px)',
-              boxShadow: 6,
-              '&:hover': { bgcolor: 'background.paper' },
             }}
           >
             <ArrowUpwardRoundedIcon />
@@ -1760,7 +1758,7 @@ export default function BoardPage() {
           severity={toast.severity}
           variant="filled"
           onClose={() => setToast((current) => ({ ...current, open: false }))}
-          sx={{ borderRadius: 2 }}
+          sx={{ borderRadius: '8px' }}
         >
           {toast.message}
         </Alert>

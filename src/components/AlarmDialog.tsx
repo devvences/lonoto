@@ -53,7 +53,7 @@ export default function AlarmDialog({
     >
       <DialogTitle
         id="alarm-title"
-        sx={{ display: 'flex', alignItems: 'center', gap: 1.2, fontWeight: 850 }}
+        sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}
       >
         <Box
           sx={{
@@ -63,8 +63,8 @@ export default function AlarmDialog({
             height: 40,
             flex: '0 0 auto',
             borderRadius: '50%',
-            color: 'error.main',
-            bgcolor: alpha(theme.palette.error.main, 0.12),
+            color: 'onErrorContainer',
+            bgcolor: alpha(theme.palette.error.main, 0.16),
             animation: 'alarm-pulse 1.1s ease-in-out infinite',
             '@keyframes alarm-pulse': {
               '0%, 100%': { transform: 'scale(1)' },
@@ -83,8 +83,8 @@ export default function AlarmDialog({
             <Typography
               sx={{
                 fontSize: 30,
-                fontWeight: 850,
-                letterSpacing: '-0.02em',
+                fontWeight: 500,
+                letterSpacing: '-0.01em',
                 color: 'error.main',
               }}
             >
@@ -101,7 +101,7 @@ export default function AlarmDialog({
             <Typography
               variant="h6"
               component="div"
-              sx={{ fontWeight: 800, mt: 0.5, overflowWrap: 'anywhere' }}
+              sx={{ fontWeight: 500, mt: 0.5, overflowWrap: 'anywhere' }}
             >
               {title}
             </Typography>

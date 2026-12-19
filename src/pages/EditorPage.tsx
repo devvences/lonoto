@@ -885,8 +885,8 @@ export default function EditorPage() {
         position="sticky"
         elevation={0}
         sx={{
-          bgcolor: alpha(theme.palette.background.default, 0.82),
-          backdropFilter: 'blur(18px)',
+          bgcolor: alpha(theme.palette.background.default, 0.94),
+          backdropFilter: 'blur(16px)',
           borderBottom: `1px solid ${theme.palette.divider}`,
           color: 'text.primary',
         }}
@@ -910,7 +910,7 @@ export default function EditorPage() {
             </Typography>
             <Typography
               variant="body2"
-              sx={{ fontWeight: 650, lineHeight: 1.2 }}
+              sx={{ fontWeight: 500, lineHeight: 1.2 }}
               noWrap
             >
               {title || 'Untitled note'}
@@ -1036,12 +1036,12 @@ export default function EditorPage() {
             <Skeleton
               variant="rounded"
               height={420}
-              sx={{ mt: 3, borderRadius: 3 }}
+              sx={{ mt: 3, borderRadius: '24px' }}
             />
           </Box>
         ) : note === null ? (
           <Stack alignItems="center" spacing={2} sx={{ py: 12 }}>
-            <Typography variant="h5" sx={{ fontWeight: 750 }}>
+            <Typography variant="h5">
               Note not found
             </Typography>
             <Typography color="text.secondary">
@@ -1064,15 +1064,15 @@ export default function EditorPage() {
               InputProps={{ disableUnderline: true }}
               sx={{
                 '& .MuiInputBase-input': {
-                  fontSize: { xs: 32, sm: 40, md: 44 },
-                  fontWeight: 850,
-                  letterSpacing: '-0.035em',
-                  lineHeight: 1.15,
-                  color: 'primary.main',
+                  fontSize: { xs: 32, sm: 38, md: 42 },
+                  fontWeight: 500,
+                  letterSpacing: '-0.01em',
+                  lineHeight: 1.2,
+                  color: 'text.primary',
                   p: 0,
                 },
                 '& .MuiInputBase-input::placeholder': {
-                  color: alpha(theme.palette.primary.main, 0.38),
+                  color: alpha(theme.palette.text.primary, 0.38),
                   opacity: 1,
                 },
               }}
@@ -1174,8 +1174,8 @@ export default function EditorPage() {
                   flexBasis: { xs: '100%', sm: 0 },
                   minWidth: 0,
                   '& .MuiOutlinedInput-root': {
-                    borderRadius: 999,
-                    bgcolor: alpha(theme.palette.text.primary, 0.03),
+                    borderRadius: '8px',
+                    bgcolor: 'transparent',
                     py: 0.35,
                   },
                   '& .MuiAutocomplete-input': { fontSize: 14 },
@@ -1254,8 +1254,8 @@ export default function EditorPage() {
               sx={{
                 mt: 3,
                 p: { xs: 1.5, md: 2.5 },
-                borderRadius: 3.5,
-                border: `1px solid ${theme.palette.divider}`,
+                borderRadius: '24px',
+                border: `1px solid ${theme.palette.outlineVariant}`,
                 bgcolor: 'background.paper',
               }}
             >
@@ -1281,10 +1281,7 @@ export default function EditorPage() {
                   }}
                   sx={{
                     '--note-accent': theme.palette.primary.main,
-                    '--note-check-border': alpha(
-                      theme.palette.text.primary,
-                      0.42,
-                    ),
+                    '--note-check-border': theme.palette.outline,
                   }}
                 >
                   <RichTextPlugin
@@ -1327,7 +1324,7 @@ export default function EditorPage() {
                 <Alert
                   severity="success"
                   variant="outlined"
-                  sx={{ mt: 2, borderRadius: 2.5 }}
+                  sx={{ mt: 2, borderRadius: '12px' }}
                   action={
                     showStatusAction ? (
                       <Button
@@ -1381,8 +1378,8 @@ export default function EditorPage() {
                       onDelete={() => clearCooked()}
                       sx={{
                         color: 'warning.main',
-                        bgcolor: alpha(theme.palette.warning.main, 0.1),
-                        fontWeight: 600,
+                        bgcolor: alpha(theme.palette.warning.main, 0.14),
+                        fontWeight: 500,
                         '& .MuiChip-icon': { color: 'warning.main' },
                         '& .MuiChip-deleteIcon': {
                           color: 'warning.main',
@@ -1412,7 +1409,7 @@ export default function EditorPage() {
           severity={toast.severity}
           variant="filled"
           onClose={() => setToast((current) => ({ ...current, open: false }))}
-          sx={{ borderRadius: 2 }}
+          sx={{ borderRadius: '8px' }}
         >
           {toast.message}
         </Alert>

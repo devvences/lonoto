@@ -131,8 +131,8 @@ export default function CalendarPage() {
         position="sticky"
         elevation={0}
         sx={{
-          bgcolor: alpha(theme.palette.background.default, 0.82),
-          backdropFilter: 'blur(18px)',
+          bgcolor: alpha(theme.palette.background.default, 0.94),
+          backdropFilter: 'blur(16px)',
           borderBottom: `1px solid ${theme.palette.divider}`,
           color: 'text.primary',
         }}
@@ -153,7 +153,7 @@ export default function CalendarPage() {
             </Typography>
             <Typography
               variant="body2"
-              sx={{ fontWeight: 650, lineHeight: 1.2 }}
+              sx={{ fontWeight: 500, lineHeight: 1.2 }}
               noWrap
             >
               {monthLabel}
@@ -188,7 +188,7 @@ export default function CalendarPage() {
               <Alert
                 severity="info"
                 icon={<EventOutlinedIcon />}
-                sx={{ mb: 2, borderRadius: 2 }}
+                sx={{ mb: 2, borderRadius: '12px' }}
               >
                 No dated notes yet. Add a date tag to a note, for example{' '}
                 <code>2026-11-02</code>, <code>2026-11-02t17:00</code>, or{' '}
@@ -208,7 +208,7 @@ export default function CalendarPage() {
               <Box sx={{ minWidth: 0 }}>
                 <Typography
                   variant="h4"
-                  sx={{ fontWeight: 800, letterSpacing: '-0.02em' }}
+                  sx={{ fontWeight: 500, letterSpacing: 0 }}
                 >
                   {monthLabel}
                 </Typography>
@@ -251,22 +251,22 @@ export default function CalendarPage() {
 
             <Box
               sx={{
-                border: `1px solid ${theme.palette.divider}`,
-                borderRadius: 3,
+                border: `1px solid ${theme.palette.outlineVariant}`,
+                borderRadius: '24px',
                 overflow: 'hidden',
                 bgcolor: 'background.paper',
                 boxShadow:
                   theme.palette.mode === 'dark'
-                    ? '0 10px 28px rgba(0,0,0,0.22)'
-                    : '0 10px 26px rgba(30,40,60,0.07)',
+                    ? '0 1px 2px rgba(0,0,0,0.3), 0 1px 3px 1px rgba(0,0,0,0.15)'
+                    : '0 1px 2px rgba(60,64,67,0.18), 0 1px 3px 1px rgba(60,64,67,0.08)',
               }}
             >
               <Box
                 sx={{
                   display: 'grid',
                   gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
-                  bgcolor: alpha(theme.palette.primary.main, 0.06),
-                  borderBottom: `1px solid ${theme.palette.divider}`,
+                  bgcolor: theme.palette.surfaceContainerLow,
+                  borderBottom: `1px solid ${theme.palette.outlineVariant}`,
                 }}
               >
                 {WEEKDAYS.map((weekday, index) => {
@@ -276,13 +276,11 @@ export default function CalendarPage() {
                       key={weekday}
                       variant="caption"
                       sx={{
-                        py: 1,
+                        py: 1.1,
                         textAlign: 'center',
-                        fontWeight: 750,
+                        fontWeight: 500,
                         color: weekend ? 'secondary.main' : 'text.secondary',
-                        bgcolor: weekend
-                          ? alpha(theme.palette.secondary.main, 0.08)
-                          : 'transparent',
+                        bgcolor: 'transparent',
                       }}
                     >
                       {weekday}
@@ -296,7 +294,7 @@ export default function CalendarPage() {
                   display: 'grid',
                   gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
                   gap: '1px',
-                  bgcolor: theme.palette.divider,
+                  bgcolor: theme.palette.outlineVariant,
                 }}
               >
                 {weeks.map((day) => {
@@ -307,15 +305,16 @@ export default function CalendarPage() {
                   const holiday = holidays.get(dateKey(day));
                   // Weekend shading uses the cool secondary tone; holidays use
                   // the warm warning tone, so the two are easy to tell apart.
+                  const cellBase = theme.palette.surfaceContainerLowest;
                   const cellBackground = today
-                    ? alpha(theme.palette.primary.main, 0.1)
+                    ? theme.palette.primaryContainer
                     : holiday && inMonth
-                      ? alpha(theme.palette.warning.main, 0.1)
+                      ? `color-mix(in srgb, ${theme.palette.warning.main} 10%, ${cellBase})`
                       : weekend && inMonth
-                        ? alpha(theme.palette.secondary.main, 0.07)
+                        ? `color-mix(in srgb, ${theme.palette.secondary.main} 7%, ${cellBase})`
                         : inMonth
-                          ? 'background.paper'
-                          : alpha(theme.palette.text.primary, 0.028);
+                          ? cellBase
+                          : theme.palette.surfaceContainerLow;
 
                   return (
                     <Tooltip
@@ -336,9 +335,16 @@ export default function CalendarPage() {
                           cursor: 'pointer',
                           bgcolor: cellBackground,
                           opacity: inMonth ? 1 : 0.58,
-                          transition: 'background-color 120ms ease',
+                          transition:
+                            'background-color 120ms ease, background-image 120ms ease',
                           '&:hover': {
-                            bgcolor: alpha(theme.palette.primary.main, 0.1),
+                            backgroundImage: `linear-gradient(${alpha(
+                              theme.palette.primary.main,
+                              today ? 0.16 : 0.08,
+                            )}, ${alpha(
+                              theme.palette.primary.main,
+                              today ? 0.16 : 0.08,
+                            )})`,
                           },
                         }}
                       >
@@ -374,11 +380,11 @@ export default function CalendarPage() {
                                       ? 'secondary.main'
                                       : 'text.primary',
                               fontSize: { xs: 11, sm: 12.5 },
-                              fontWeight: today ? 800 : 650,
+                              fontWeight: today ? 700 : 500,
                               '&:hover': {
                                 bgcolor: today
                                   ? 'primary.main'
-                                  : alpha(theme.palette.primary.main, 0.12),
+                                  : alpha(theme.palette.primary.main, 0.1),
                               },
                               '&:focus-visible': {
                                 outline: `2px solid ${alpha(
@@ -403,9 +409,9 @@ export default function CalendarPage() {
                               px: '1px',
                               fontSize: { xs: 8.5, sm: 10 },
                               lineHeight: 1.25,
-                              fontWeight: 750,
+                              fontWeight: 500,
                               color: 'warning.main',
-                              letterSpacing: '-0.01em',
+                              letterSpacing: 0,
                             }}
                           >
                             {holiday}
@@ -455,7 +461,7 @@ export default function CalendarPage() {
                                       minWidth: 0,
                                       px: '1px',
                                       py: { xs: 0.05, sm: 0.1 },
-                                      borderRadius: 0.75,
+                                      borderRadius: '4px',
                                       textAlign: 'left',
                                       '&:hover': {
                                         bgcolor: alpha(accent, 0.1),
@@ -479,7 +485,7 @@ export default function CalendarPage() {
                                         sx={{
                                           flex: '0 0 auto',
                                           fontSize: 10,
-                                          fontWeight: 750,
+                                          fontWeight: 500,
                                           color: accent,
                                         }}
                                       >
@@ -493,7 +499,7 @@ export default function CalendarPage() {
                                         minWidth: 0,
                                         fontSize: { xs: 8.5, sm: 10.5 },
                                         lineHeight: { xs: 1.2, sm: 1.3 },
-                                        fontWeight: done ? 650 : 550,
+                                        fontWeight: done ? 600 : 400,
                                         color: accent,
                                       }}
                                     >
@@ -523,10 +529,10 @@ export default function CalendarPage() {
                                     width: '100%',
                                     px: '1px',
                                     py: { xs: 0.05, sm: 0.1 },
-                                    borderRadius: 0.75,
+                                    borderRadius: '4px',
                                     fontSize: { xs: 8.5, sm: 10 },
                                     lineHeight: 1.2,
-                                    fontWeight: 750,
+                                    fontWeight: 500,
                                     color: 'text.secondary',
                                     '&:hover': {
                                       color: 'secondary.main',
@@ -581,7 +587,7 @@ export default function CalendarPage() {
         fullWidth
         maxWidth="sm"
       >
-        <DialogTitle sx={{ fontWeight: 800 }}>
+        <DialogTitle>
           {selectedDay ? formatDayHeading(selectedDay) : ''}
           {selectedHoliday ? (
             <Typography
@@ -591,7 +597,7 @@ export default function CalendarPage() {
                 display: 'block',
                 mt: 0.25,
                 color: 'warning.main',
-                fontWeight: 750,
+                fontWeight: 500,
               }}
             >
               {selectedHoliday}
@@ -628,7 +634,7 @@ export default function CalendarPage() {
                     width: '100%',
                     px: 0.75,
                     py: 1.25,
-                    borderRadius: 1,
+                    borderRadius: '8px',
                     textAlign: 'left',
                     '&:hover': { bgcolor: 'action.hover' },
                   }}
@@ -639,7 +645,7 @@ export default function CalendarPage() {
                       minWidth: 58,
                       pt: 0.2,
                       fontSize: 12,
-                      fontWeight: 700,
+                      fontWeight: 500,
                       color: entry.info.hasTime
                         ? 'primary.main'
                         : 'text.secondary',
@@ -655,7 +661,7 @@ export default function CalendarPage() {
                     >
                       <Typography
                         noWrap
-                        sx={{ fontWeight: 700, minWidth: 0 }}
+                        sx={{ fontWeight: 500, minWidth: 0 }}
                       >
                         {entry.note.title || 'Untitled note'}
                       </Typography>
@@ -685,8 +691,8 @@ export default function CalendarPage() {
                       sx={{
                         display: 'block',
                         mt: 0.4,
-                        fontFamily: 'monospace',
-                        color: 'text.disabled',
+                        fontFamily: '"Roboto Mono", monospace',
+                        color: 'text.secondary',
                       }}
                     >
                       {entry.info.tag}
@@ -730,7 +736,7 @@ export default function CalendarPage() {
           severity="error"
           variant="filled"
           onClose={() => setToast(null)}
-          sx={{ borderRadius: 2 }}
+          sx={{ borderRadius: '8px' }}
         >
           {toast}
         </Alert>

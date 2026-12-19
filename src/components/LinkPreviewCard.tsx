@@ -82,7 +82,7 @@ export default function LinkPreviewCard({
             width: '100%',
             aspectRatio: '1.91 / 1',
             objectFit: 'cover',
-            bgcolor: alpha(theme.palette.text.primary, 0.06),
+            bgcolor: theme.palette.surfaceContainerHigh,
           }}
         />
       ) : null}
@@ -108,10 +108,10 @@ export default function LinkPreviewCard({
           component="div"
           sx={{
             color: 'text.primary',
-            fontWeight: 700,
-            fontSize: { xs: 14.5, sm: 15.5 },
+            fontWeight: 500,
+            fontSize: { xs: 14.5, sm: 16 },
             lineHeight: 1.35,
-            letterSpacing: '-0.01em',
+            letterSpacing: 0,
             overflowWrap: 'anywhere',
             display: '-webkit-box',
             WebkitLineClamp: 2,
@@ -148,21 +148,15 @@ export default function LinkPreviewCard({
     position: 'relative',
     display: 'block',
     overflow: 'hidden',
-    borderRadius: 1.5,
-    border: `1px solid ${theme.palette.divider}`,
-    bgcolor:
-      theme.palette.mode === 'dark'
-        ? alpha(theme.palette.common.white, 0.035)
-        : alpha(theme.palette.common.black, 0.022),
+    borderRadius: '12px',
+    border: `1px solid ${theme.palette.outlineVariant}`,
+    bgcolor: theme.palette.surfaceContainerLow,
     color: 'inherit',
     textDecoration: 'none',
     transition: 'border-color 140ms ease, background-color 140ms ease',
     '&:hover': {
       borderColor: alpha(theme.palette.primary.main, 0.5),
-      bgcolor:
-        theme.palette.mode === 'dark'
-          ? alpha(theme.palette.common.white, 0.06)
-          : alpha(theme.palette.common.black, 0.04),
+      bgcolor: theme.palette.surfaceContainerHigh,
     },
   } as const;
 
@@ -217,12 +211,12 @@ export default function LinkPreviewCard({
                   height: 28,
                   pointerEvents: 'auto',
                   color: 'text.secondary',
-                  bgcolor: alpha(theme.palette.background.paper, 0.88),
+                  bgcolor: alpha(theme.palette.surfaceContainerHigh, 0.92),
                   backdropFilter: 'blur(6px)',
-                  border: `1px solid ${alpha(theme.palette.divider, 0.8)}`,
+                  border: `1px solid ${theme.palette.outlineVariant}`,
                   '&:hover': {
                     color: 'primary.main',
-                    bgcolor: 'background.paper',
+                    bgcolor: theme.palette.surfaceContainerHigh,
                   },
                 }}
               >
@@ -245,12 +239,12 @@ export default function LinkPreviewCard({
                   height: 28,
                   pointerEvents: 'auto',
                   color: 'text.secondary',
-                  bgcolor: alpha(theme.palette.background.paper, 0.88),
+                  bgcolor: alpha(theme.palette.surfaceContainerHigh, 0.92),
                   backdropFilter: 'blur(6px)',
-                  border: `1px solid ${alpha(theme.palette.divider, 0.8)}`,
+                  border: `1px solid ${theme.palette.outlineVariant}`,
                   '&:hover': {
                     color: 'error.main',
-                    bgcolor: 'background.paper',
+                    bgcolor: theme.palette.surfaceContainerHigh,
                   },
                 }}
               >

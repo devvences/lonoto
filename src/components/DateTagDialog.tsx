@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
-  alpha,
   Box,
   Button,
   Dialog,
@@ -203,7 +202,7 @@ export default function DateTagDialog({
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
-      <DialogTitle sx={{ fontWeight: 800 }}>{title}</DialogTitle>
+      <DialogTitle>{title}</DialogTitle>
       <DialogContent>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
           {span === 'period'
@@ -226,7 +225,7 @@ export default function DateTagDialog({
               px: 1.5,
               py: 0.6,
               textTransform: 'none',
-              fontWeight: 650,
+              fontWeight: 500,
             },
           }}
         >
@@ -255,7 +254,7 @@ export default function DateTagDialog({
               px: 1.5,
               py: 0.6,
               textTransform: 'none',
-              fontWeight: 650,
+              fontWeight: 500,
             },
           }}
         >
@@ -380,10 +379,10 @@ export default function DateTagDialog({
         <Box
           sx={{
             mt: 2,
-            p: 1.25,
-            borderRadius: 2,
-            border: `1px dashed ${theme.palette.divider}`,
-            bgcolor: alpha(theme.palette.primary.main, 0.05),
+            p: 1.5,
+            borderRadius: '12px',
+            border: `1px solid ${theme.palette.outlineVariant}`,
+            bgcolor: theme.palette.surfaceContainerLow,
           }}
         >
           <Typography
@@ -395,7 +394,12 @@ export default function DateTagDialog({
           </Typography>
           <Typography
             component="code"
-            sx={{ fontFamily: 'monospace', fontSize: 14, fontWeight: 700 }}
+            sx={{
+              fontFamily: '"Roboto Mono", ui-monospace, monospace',
+              fontSize: 14,
+              fontWeight: 500,
+              color: 'primary.main',
+            }}
           >
             {tag || 'YYYY-MM-DD'}
           </Typography>

@@ -74,7 +74,7 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', resolved === 'dark' ? '#0b1320' : '#f6f2ea');
+      meta.setAttribute('content', resolved === 'dark' ? '#131314' : '#f8fafd');
     }
     document.documentElement.style.colorScheme = resolved;
   }, [resolved]);

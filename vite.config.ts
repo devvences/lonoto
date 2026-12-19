@@ -22,8 +22,8 @@ export default defineConfig(({ mode }) => {
           short_name: 'Workspace',
           description:
             'Offline-first notes with tags, checklists, images, code, links and lists.',
-          theme_color: '#0b1320',
-          background_color: '#0b1320',
+          theme_color: '#0b57d0',
+          background_color: '#f8fafd',
           display: 'standalone',
           orientation: 'any',
           categories: ['productivity', 'utilities'],
@@ -60,6 +60,26 @@ export default defineConfig(({ mode }) => {
         workbox: {
           globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff2}'],
           cleanupOutdatedCaches: true,
+          // Keep the Google Fonts requests working offline once loaded.
+          runtimeCaching: [
+            {
+              urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
+              handler: 'StaleWhileRevalidate',
+              options: { cacheName: 'google-fonts-stylesheets' },
+            },
+            {
+              urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'google-fonts-webfonts',
+                expiration: {
+                  maxEntries: 20,
+                  maxAgeSeconds: 60 * 60 * 24 * 365,
+                },
+                cacheableResponse: { statuses: [0, 200] },
+              },
+            },
+          ],
           clientsClaim: true,
           skipWaiting: false,
           // Reminder notifications are posted by the page (or by this worker on

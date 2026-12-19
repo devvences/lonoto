@@ -106,7 +106,7 @@ function PwaStatus() {
           severity="success"
           variant="filled"
           onClose={() => setOfflineReady(false)}
-          sx={{ borderRadius: 2 }}
+          sx={{ borderRadius: '8px' }}
         >
           Ready to work offline. The app is cached on this device.
         </Alert>
@@ -198,7 +198,7 @@ function ShareTargetStatus() {
         severity={toast?.severity ?? 'success'}
         variant="filled"
         onClose={() => setToast(null)}
-        sx={{ borderRadius: 2 }}
+        sx={{ borderRadius: '8px' }}
       >
         {toast?.message}
       </Alert>
@@ -416,7 +416,7 @@ function DatedNoteWatcher() {
               </Button>
             </>
           }
-          sx={{ borderRadius: 2 }}
+          sx={{ borderRadius: '8px' }}
         >
           {duePrompt ? `“${duePrompt.title}” is due. Mark it as done?` : ''}
         </Alert>
@@ -433,7 +433,7 @@ function DatedNoteWatcher() {
           severity="info"
           variant="filled"
           onClose={() => setToast(null)}
-          sx={{ borderRadius: 2 }}
+          sx={{ borderRadius: '8px' }}
         >
           {toast}
         </Alert>

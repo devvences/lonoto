@@ -73,8 +73,8 @@ export default function Header({
       position="sticky"
       elevation={0}
       sx={{
-        bgcolor: alpha(theme.palette.background.default, 0.78),
-        backdropFilter: 'blur(18px)',
+        bgcolor: alpha(theme.palette.background.default, 0.94),
+        backdropFilter: 'blur(16px)',
         borderBottom: `1px solid ${theme.palette.divider}`,
         color: 'text.primary',
       }}
@@ -83,7 +83,7 @@ export default function Header({
         sx={{
           gap: { xs: 1, md: 2 },
           rowGap: 1,
-          minHeight: { xs: 64, md: 78 },
+          minHeight: { xs: 64, md: 64 },
           px: { xs: 1.5, sm: 2.5, md: 4 },
           flexWrap: 'wrap',
           py: { xs: 1.25, md: 1 },
@@ -93,26 +93,25 @@ export default function Header({
           <Box
             aria-label={`My Workspace, ${countLabel}`}
             sx={{
-              width: { xs: 36, md: 42 },
-              height: { xs: 36, md: 42 },
-              borderRadius: 2.25,
-              background: 'linear-gradient(140deg, #ffd08a 0%, #ff9d3d 100%)',
-              color: '#241707',
+              width: { xs: 40, md: 42 },
+              height: { xs: 40, md: 42 },
+              borderRadius: '12px',
+              bgcolor: 'primaryContainer',
+              color: 'onPrimaryContainer',
               display: 'grid',
               placeItems: 'center',
-              boxShadow: '0 8px 20px rgba(255,157,61,0.22)',
               flex: '0 0 auto',
               order: 1,
             }}
           >
-            <StickyNote2RoundedIcon sx={{ fontSize: { xs: 22, md: 25 } }} />
+            <StickyNote2RoundedIcon sx={{ fontSize: { xs: 23, md: 25 } }} />
           </Box>
         </Tooltip>
 
         <Box
           sx={{
             flex: '1 1 320px',
-            maxWidth: { xs: '100%', md: 580 },
+            maxWidth: { xs: '100%', md: 620 },
             order: { xs: 3, md: 2 },
             minWidth: { xs: '100%', md: 220 },
           }}
@@ -160,7 +159,7 @@ export default function Header({
           <Tooltip title="Coming up">
             <IconButton aria-label="Coming up" onClick={onOpenReminders}>
               <Badge
-                color="primary"
+                color="error"
                 badgeContent={reminderCount}
                 max={9}
                 invisible={reminderCount === 0}
@@ -230,7 +229,7 @@ export default function Header({
             anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
             transformOrigin={{ vertical: 'top', horizontal: 'right' }}
             slotProps={{
-              paper: { sx: { mt: 1, minWidth: 248, borderRadius: 2 } },
+              paper: { sx: { minWidth: 248 } },
             }}
           >
             <MenuItem
@@ -278,9 +277,8 @@ export default function Header({
             sx={{
               ml: 1,
               display: { xs: 'none', sm: 'inline-flex' },
-              px: 2.25,
+              px: 2.5,
               py: 1,
-              boxShadow: '0 8px 22px rgba(255,157,61,0.25)',
             }}
           >
             New note
@@ -293,8 +291,11 @@ export default function Header({
                 display: { xs: 'inline-flex', sm: 'none' },
                 bgcolor: 'primary.main',
                 color: 'primary.contrastText',
+                borderRadius: '16px',
                 ml: 0.5,
-                '&:hover': { bgcolor: 'primary.dark' },
+                '&:hover': {
+                  bgcolor: 'primary.dark',
+                },
               }}
             >
               <AddRoundedIcon />

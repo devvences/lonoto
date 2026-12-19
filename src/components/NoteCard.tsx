@@ -149,12 +149,12 @@ export default function NoteCard({
         : 'Mark as done';
 
   const addChipSx = {
-    border: '1px dashed',
-    borderColor: alpha(theme.palette.text.primary, 0.24),
+    border: '1px solid',
+    borderColor: theme.palette.outlineVariant,
     bgcolor: 'transparent',
     color: 'text.secondary',
     fontWeight: 500,
-    '& .MuiChip-icon': { color: 'text.disabled' },
+    '& .MuiChip-icon': { color: 'text.secondary' },
     '&:hover': {
       borderColor: alpha(accent, 0.65),
       bgcolor: alpha(accent, 0.08),
@@ -252,53 +252,33 @@ export default function NoteCard({
       aria-label={note.title || 'Untitled note'}
       sx={{
         position: 'relative',
-        borderRadius: 0,
-        border: `1px solid ${
-          note.pinned ? alpha(accent, 0.42) : theme.palette.divider
-        }`,
+        borderRadius: '16px',
+        border: note.pinned
+          ? `1px solid ${alpha(accent, 0.36)}`
+          : `1px solid ${theme.palette.outlineVariant}`,
         bgcolor: note.pinned
-          ? alpha(accent, dark ? 0.055 : 0.04)
-          : 'background.paper',
-        // Pinned notes get a soft accent wash behind the header; normal notes
-        // stay flat and neutral so the board reads calm at a glance.
-        backgroundImage: note.pinned
-          ? `linear-gradient(180deg, ${alpha(
-              accent,
-              dark ? 0.16 : 0.11,
-            )} 0, transparent 110px)`
-          : 'none',
+          ? alpha(accent, dark ? 0.1 : 0.05)
+          : theme.palette.surfaceContainerLowest,
+        backgroundImage: 'none',
         overflow: 'visible',
         boxShadow: note.pinned
           ? dark
-            ? '0 18px 40px rgba(0,0,0,0.34)'
-            : '0 18px 38px rgba(150,90,10,0.16), 0 2px 6px rgba(30,40,60,0.05)'
+            ? '0 2px 6px 2px rgba(0,0,0,0.18), 0 1px 2px rgba(0,0,0,0.30)'
+            : '0 2px 6px 2px rgba(60,64,67,0.10), 0 1px 2px rgba(60,64,67,0.18)'
           : dark
-            ? '0 6px 18px rgba(0,0,0,0.16)'
-            : '0 4px 14px rgba(30,40,60,0.055)',
+            ? '0 1px 2px rgba(0,0,0,0.30), 0 1px 3px 1px rgba(0,0,0,0.15)'
+            : '0 1px 2px rgba(60,64,67,0.18), 0 1px 3px 1px rgba(60,64,67,0.08)',
         transition:
           'border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease',
-        // Thin accent strip along the top edge, like a tab on a pinned card.
-        '&::before': note.pinned
-          ? {
-              content: '""',
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              right: 0,
-              height: 3,
-              pointerEvents: 'none',
-              background: `linear-gradient(90deg, ${theme.palette.primary.dark}, ${accent} 45%, ${theme.palette.primary.light})`,
-            }
-          : undefined,
         '&:hover': {
-          borderColor: alpha(accent, 0.52),
+          borderColor: alpha(accent, 0.5),
           boxShadow: note.pinned
             ? dark
-              ? '0 24px 52px rgba(0,0,0,0.44)'
-              : '0 24px 48px rgba(150,90,10,0.22), 0 3px 8px rgba(30,40,60,0.07)'
+              ? '0 4px 8px 3px rgba(0,0,0,0.2), 0 1px 3px rgba(0,0,0,0.3)'
+              : '0 4px 8px 3px rgba(60,64,67,0.12), 0 1px 3px rgba(60,64,67,0.18)'
             : dark
-              ? '0 14px 32px rgba(0,0,0,0.26)'
-              : '0 12px 28px rgba(30,40,60,0.11)',
+              ? '0 1px 2px rgba(0,0,0,0.3), 0 2px 6px 2px rgba(0,0,0,0.15)'
+              : '0 1px 2px rgba(60,64,67,0.18), 0 2px 6px 2px rgba(60,64,67,0.10)',
         },
       }}
     >
@@ -322,14 +302,14 @@ export default function NoteCard({
         />
       ) : null}
 
-      <Box sx={{ p: { xs: 1.9, sm: 2.2 } }}>
+      <Box sx={{ p: { xs: 2, sm: 2.5 } }}>
         <Box
           sx={{
             display: 'flex',
             alignItems: 'center',
             gap: 0.5,
             height: 28,
-            mt: { xs: -1.9, sm: -2.2 },
+            mt: { xs: -2, sm: -2.5 },
             mb: 0.6,
           }}
         >
@@ -394,10 +374,10 @@ export default function NoteCard({
               width: '100%',
               mb: 1,
               color: note.pinned ? 'primary.main' : 'text.primary',
-              fontWeight: 800,
-              fontSize: { xs: 18.5, sm: 20 },
-              lineHeight: 1.28,
-              letterSpacing: '-0.02em',
+              fontWeight: 500,
+              fontSize: { xs: 17.5, sm: 19 },
+              lineHeight: 1.35,
+              letterSpacing: 0,
               overflowWrap: 'anywhere',
               cursor: 'pointer',
             }}
@@ -492,8 +472,8 @@ export default function NoteCard({
                 }
                 sx={{
                   color: 'warning.main',
-                  bgcolor: alpha(theme.palette.warning.main, 0.1),
-                  fontWeight: 600,
+                  bgcolor: alpha(theme.palette.warning.main, 0.14),
+                  fontWeight: 500,
                   '& .MuiChip-icon': { color: 'warning.main' },
                   '& .MuiChip-deleteIcon': {
                     color: 'warning.main',
@@ -646,19 +626,19 @@ export default function NoteCard({
               // so the title still gets the whole card width.
               '@media (hover: hover)': {
                 '.note-card:hover &, .note-card:focus-within &': {
-                  bgcolor: 'background.paper',
-                  borderColor: 'divider',
+                  bgcolor: theme.palette.surfaceContainerHigh,
+                  borderColor: 'transparent',
                   boxShadow: dark
-                    ? '0 8px 18px rgba(0,0,0,0.42)'
-                    : '0 6px 16px rgba(30,40,60,0.14)',
+                    ? '0 2px 6px rgba(0,0,0,0.45)'
+                    : '0 1px 3px rgba(60,64,67,0.24)',
                 },
               },
               '@media (hover: none)': {
-                bgcolor: 'background.paper',
-                borderColor: 'divider',
+                bgcolor: theme.palette.surfaceContainerHigh,
+                borderColor: 'transparent',
                 boxShadow: dark
-                  ? '0 8px 18px rgba(0,0,0,0.42)'
-                  : '0 6px 16px rgba(30,40,60,0.14)',
+                  ? '0 2px 6px rgba(0,0,0,0.45)'
+                  : '0 1px 3px rgba(60,64,67,0.24)',
               },
             }}
           >

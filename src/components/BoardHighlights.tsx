@@ -46,7 +46,7 @@ function DetailTooltip({
 }) {
   return (
     <Box sx={{ maxWidth: 280, py: 0.25 }}>
-      <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
+      <Typography variant="subtitle2" sx={{ fontWeight: 500 }}>
         {title}
       </Typography>
       <Typography variant="caption" color="inherit" sx={{ opacity: 0.8 }}>
@@ -90,7 +90,6 @@ export default function BoardHighlights({
 }: BoardHighlightsProps) {
   const theme = useTheme();
   const primary = theme.palette.primary.main;
-  const accent = alpha(primary, 0.24);
 
   // Suggestions wrap into a grid that shows two rows at a time. "More" adds
   // another two rows instead of making the whole strip scroll sideways.
@@ -142,16 +141,19 @@ export default function BoardHighlights({
   const cardSx = {
     boxSizing: 'border-box',
     flex: '0 0 auto',
-    px: 1,
-    py: 0.7,
-    borderRadius: 1.75,
-    border: `1px solid ${accent}`,
-    bgcolor: 'background.paper',
+    px: 1.25,
+    py: 0.85,
+    borderRadius: '12px',
+    border: `1px solid ${theme.palette.outlineVariant}`,
+    bgcolor: theme.palette.surfaceContainerLowest,
     cursor: 'pointer',
     transition: 'border-color 120ms ease, box-shadow 120ms ease',
     '&:hover': {
-      borderColor: alpha(primary, 0.6),
-      boxShadow: `0 3px 10px ${alpha(primary, 0.14)}`,
+      borderColor: alpha(primary, 0.55),
+      boxShadow:
+        theme.palette.mode === 'dark'
+          ? '0 2px 6px rgba(0,0,0,0.35)'
+          : '0 1px 3px rgba(60,64,67,0.2)',
     },
     '&:focus-visible': {
       outline: `2px solid ${primary}`,
@@ -167,12 +169,9 @@ export default function BoardHighlights({
         mb: 2,
         px: { xs: 1, sm: 1.25 },
         py: 1,
-        borderRadius: 2,
-        border: `1px solid ${alpha(primary, 0.18)}`,
-        background: `linear-gradient(135deg, ${alpha(primary, 0.06)} 0%, ${alpha(
-          theme.palette.secondary?.main ?? primary,
-          0.02,
-        )} 70%)`,
+        borderRadius: '16px',
+        border: `1px solid ${theme.palette.outlineVariant}`,
+        bgcolor: theme.palette.surfaceContainerLow,
       }}
     >
       {soon.length > 0 ? (
@@ -198,7 +197,6 @@ export default function BoardHighlights({
               justifyContent: 'center',
               gap: 0.15,
               textAlign: 'left',
-              borderStyle: 'dashed',
             }}
           >
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
@@ -207,7 +205,7 @@ export default function BoardHighlights({
               />
               <Typography
                 variant="caption"
-                sx={{ fontWeight: 800, lineHeight: 1.1 }}
+                sx={{ fontWeight: 500, lineHeight: 1.1 }}
                 noWrap
               >
                 Coming up
@@ -288,7 +286,7 @@ export default function BoardHighlights({
                       variant="caption"
                       sx={{
                         color: accentColor,
-                        fontWeight: 700,
+                        fontWeight: 500,
                         lineHeight: 1.1,
                       }}
                       noWrap
@@ -298,7 +296,7 @@ export default function BoardHighlights({
                   </Box>
                   <Typography
                     variant="body2"
-                    sx={{ fontWeight: 700, lineHeight: 1.25, mt: 0.15 }}
+                    sx={{ fontWeight: 500, lineHeight: 1.25, mt: 0.15 }}
                     noWrap
                   >
                     {title}
@@ -311,7 +309,7 @@ export default function BoardHighlights({
       ) : null}
 
       {soon.length > 0 && suggestions.length > 0 ? (
-        <Divider sx={{ my: 1, borderColor: alpha(primary, 0.14) }} />
+        <Divider sx={{ my: 1 }} />
       ) : null}
 
       {suggestions.length > 0 ? (
@@ -391,7 +389,7 @@ export default function BoardHighlights({
                           variant="caption"
                           sx={{
                             color: 'primary.main',
-                            fontWeight: 700,
+                            fontWeight: 500,
                             lineHeight: 1.1,
                           }}
                           noWrap
@@ -401,7 +399,7 @@ export default function BoardHighlights({
                       </Box>
                       <Typography
                         variant="body2"
-                        sx={{ fontWeight: 700, lineHeight: 1.25, mt: 0.15 }}
+                        sx={{ fontWeight: 500, lineHeight: 1.25, mt: 0.15 }}
                         noWrap
                       >
                         {title}

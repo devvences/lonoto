@@ -12,6 +12,7 @@ import {
   Stack,
   Tooltip,
   Typography,
+  useTheme,
 } from '@mui/material';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded';
@@ -54,6 +55,7 @@ export default function NoteLightbox({
   onClose,
   onAnnotate,
 }: NoteLightboxProps) {
+  const theme = useTheme();
   const [copied, setCopied] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState<Point>({ x: 0, y: 0 });
@@ -287,9 +289,9 @@ export default function NoteLightbox({
                   m: 2,
                 }
               : {
-                  bgcolor: 'background.paper',
+                  bgcolor: theme.palette.surfaceContainerHigh,
                   backgroundImage: 'none',
-                  borderRadius: 2,
+                  borderRadius: '24px',
                   overflow: 'hidden',
                 },
         },
@@ -378,7 +380,7 @@ export default function NoteLightbox({
                 width: 'auto',
                 height: 'auto',
                 objectFit: 'contain',
-                borderRadius: 1,
+                borderRadius: '12px',
                 bgcolor: 'background.paper',
                 boxShadow: '0 28px 90px rgba(0, 0, 0, 0.6)',
                 pointerEvents: 'none',
@@ -473,7 +475,7 @@ export default function NoteLightbox({
           >
             <Typography
               variant="subtitle2"
-              sx={{ fontWeight: 750, letterSpacing: '0.06em' }}
+              sx={{ fontWeight: 500, letterSpacing: '0.08em' }}
             >
               {language}
             </Typography>

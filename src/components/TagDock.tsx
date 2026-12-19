@@ -140,9 +140,9 @@ export default function TagDock({
         right: 0,
         bottom: 0,
         zIndex: theme.zIndex.appBar,
-        borderTop: `1px solid ${theme.palette.divider}`,
-        bgcolor: alpha(theme.palette.background.default, 0.9),
-        backdropFilter: 'blur(18px)',
+        borderTop: `1px solid ${theme.palette.outlineVariant}`,
+        bgcolor: theme.palette.surfaceContainer,
+        backdropFilter: 'blur(12px)',
         pb: 'env(safe-area-inset-bottom)',
       }}
     >
@@ -185,14 +185,14 @@ export default function TagDock({
                 flex: '0 0 auto',
                 whiteSpace: 'nowrap',
                 fontSize: 12,
-                fontWeight: 700,
-                px: 0.75,
+                fontWeight: 500,
+                px: 1,
                 py: 0.25,
                 minWidth: 0,
                 color: 'text.secondary',
                 '&:hover': {
                   color: 'text.primary',
-                  bgcolor: 'action.hover',
+                  bgcolor: alpha(theme.palette.onSurface, 0.08),
                 },
                 '& .MuiButton-startIcon': { mr: 0.5 },
                 '& .MuiButton-endIcon': { ml: 0.25 },
@@ -218,7 +218,7 @@ export default function TagDock({
             <LocalOfferOutlinedIcon sx={{ fontSize: 18 }} />
             <Typography
               variant="caption"
-              sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}
+              sx={{ fontWeight: 500, whiteSpace: 'nowrap' }}
             >
               Tags
               <Box

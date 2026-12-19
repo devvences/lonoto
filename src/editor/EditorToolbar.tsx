@@ -113,13 +113,19 @@ function ToolbarButton({
           sx={{
             width: { xs: 38, md: 34 },
             height: { xs: 38, md: 34 },
-            color: active ? 'primary.main' : 'text.secondary',
+            color: active
+              ? theme.palette.onSecondaryContainer
+              : theme.palette.onSurfaceVariant,
             bgcolor: active
-              ? alpha(theme.palette.primary.main, 0.14)
+              ? theme.palette.secondaryContainer
               : 'transparent',
             '&:hover': {
-              bgcolor: alpha(theme.palette.primary.main, active ? 0.2 : 0.08),
-              color: active ? 'primary.main' : 'text.primary',
+              bgcolor: active
+                ? theme.palette.secondaryContainer
+                : alpha(theme.palette.onSurface, 0.08),
+              color: active
+                ? theme.palette.onSecondaryContainer
+                : theme.palette.onSurface,
             },
           }}
         >
@@ -339,14 +345,14 @@ export default function EditorToolbar({ onNotify }: EditorToolbarProps) {
         gap: 0.35,
         p: 0.7,
         mb: 2,
-        borderRadius: 2.5,
-        border: `1px solid ${theme.palette.divider}`,
-        bgcolor: alpha(theme.palette.background.paper, 0.94),
-        backdropFilter: 'blur(14px)',
+        borderRadius: '12px',
+        border: `1px solid ${theme.palette.outlineVariant}`,
+        bgcolor: alpha(theme.palette.surfaceContainerLow, 0.96),
+        backdropFilter: 'blur(12px)',
         boxShadow:
           theme.palette.mode === 'dark'
-            ? '0 10px 26px rgba(0,0,0,0.2)'
-            : '0 8px 22px rgba(30,40,60,0.08)',
+            ? '0 1px 3px rgba(0,0,0,0.35)'
+            : '0 1px 2px rgba(60,64,67,0.18)',
       }}
     >
       <ToolbarButton
