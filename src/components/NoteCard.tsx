@@ -41,7 +41,7 @@ import {
   parseDateTag,
 } from '../lib/calendar';
 import { collectUpcomingReminders } from '../lib/reminders';
-import { isDoneTag, normalizeTags } from '../lib/tags';
+import { isDoneTag, normalizeTags, tagColor } from '../lib/tags';
 import { isMovieTag } from '../lib/movie';
 import { isCookedToday, isRecipeTag } from '../lib/recipe';
 import { normalizeUrl } from '../lib/url';
@@ -109,6 +109,25 @@ export default function NoteCard({
   const theme = useTheme();
   const dark = theme.palette.mode === 'dark';
   const accent = theme.palette.primary.main;
+  // The first tag gives the card its subtle tonal accent. Pinned cards keep
+  // their primary tint, but the accent bar still shows the tag color.
+  const accentTag = note.tags.find((tag) => !isDoneTag(tag));
+  const tagAccent = accentTag ? tagColor(accentTag) : null;
+  const cardBg = note.pinned
+    ? alpha(accent, dark ? 0.1 : 0.05)
+    : tagAccent
+      ? `color-mix(in srgb, ${tagAccent} ${dark ? 10 : 5}%, ${theme.palette.surfaceContainerLowest})`
+      : theme.palette.surfaceContainerLowest;
+  const cardBorder = note.pinned
+    ? `1px solid ${alpha(accent, 0.36)}`
+    : tagAccent
+      ? `1px solid ${alpha(tagAccent, dark ? 0.42 : 0.34)}`
+      : `1px solid ${theme.palette.outlineVariant}`;
+  const cardHoverBorder = note.pinned
+    ? alpha(accent, 0.5)
+    : tagAccent
+      ? alpha(tagAccent, dark ? 0.68 : 0.58)
+      : alpha(accent, 0.5);
   const done = note.tags.some(isDoneTag);
   const movie = note.tags.some(isMovieTag);
   const recipe = note.tags.some(isRecipeTag);
@@ -253,14 +272,24 @@ export default function NoteCard({
       sx={{
         position: 'relative',
         borderRadius: '16px',
-        border: note.pinned
-          ? `1px solid ${alpha(accent, 0.36)}`
-          : `1px solid ${theme.palette.outlineVariant}`,
-        bgcolor: note.pinned
-          ? alpha(accent, dark ? 0.1 : 0.05)
-          : theme.palette.surfaceContainerLowest,
+        border: cardBorder,
+        bgcolor: cardBg,
         backgroundImage: 'none',
         overflow: 'visible',
+        '&::before': tagAccent
+          ? {
+              content: '""',
+              position: 'absolute',
+              left: -1,
+              top: -1,
+              bottom: -1,
+              width: 4,
+              borderTopLeftRadius: 15,
+              borderBottomLeftRadius: 15,
+              bgcolor: tagAccent,
+              pointerEvents: 'none',
+            }
+          : undefined,
         boxShadow: note.pinned
           ? dark
             ? '0 2px 6px 2px rgba(0,0,0,0.18), 0 1px 2px rgba(0,0,0,0.30)'
@@ -271,7 +300,7 @@ export default function NoteCard({
         transition:
           'border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease',
         '&:hover': {
-          borderColor: alpha(accent, 0.5),
+          borderColor: cardHoverBorder,
           boxShadow: note.pinned
             ? dark
               ? '0 4px 8px 3px rgba(0,0,0,0.2), 0 1px 3px rgba(0,0,0,0.3)'
