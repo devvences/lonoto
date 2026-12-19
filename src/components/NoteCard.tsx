@@ -116,7 +116,7 @@ export default function NoteCard({
   const cardBg = note.pinned
     ? alpha(accent, dark ? 0.1 : 0.05)
     : tagAccent
-      ? `color-mix(in srgb, ${tagAccent} ${dark ? 10 : 5}%, ${theme.palette.surfaceContainerLowest})`
+      ? `color-mix(in srgb, ${tagAccent} ${dark ? 20 : 13}%, ${theme.palette.surfaceContainerLowest})`
       : theme.palette.surfaceContainerLowest;
   const cardBorder = note.pinned
     ? `1px solid ${alpha(accent, 0.36)}`
