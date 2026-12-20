@@ -27,7 +27,6 @@ import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlin
 import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
-import TodayRoundedIcon from '@mui/icons-material/TodayRounded';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { cleanupBlankNotes, createNote, db } from '../db/db';
@@ -144,7 +143,13 @@ export default function CalendarPage() {
           color: 'text.primary',
         }}
       >
-        <Toolbar sx={{ minHeight: 64, gap: 1, px: { xs: 1, sm: 2 } }}>
+        <Toolbar
+          sx={{
+            minHeight: 64,
+            gap: { xs: 0.25, sm: 0.75 },
+            px: { xs: 0.75, sm: 2 },
+          }}
+        >
           <Tooltip title="Back to board">
             <IconButton aria-label="Back to board" onClick={() => navigate('/')}>
               <ArrowBackRoundedIcon />
@@ -160,21 +165,44 @@ export default function CalendarPage() {
             </Typography>
             <Typography
               variant="body2"
-              sx={{ fontWeight: 500, lineHeight: 1.2 }}
+              sx={{
+                fontWeight: 600,
+                lineHeight: 1.2,
+                fontSize: { xs: 16, sm: 18 },
+              }}
               noWrap
             >
               {monthLabel}
             </Typography>
           </Box>
-          <Button
-            variant="outlined"
-            size="small"
-            startIcon={<TodayRoundedIcon />}
-            onClick={goToToday}
-            sx={{ display: { xs: 'none', sm: 'inline-flex' } }}
-          >
-            Today
-          </Button>
+          <Stack direction="row" alignItems="center" spacing={0.25}>
+            <Tooltip title="Previous month">
+              <IconButton
+                aria-label="Previous month"
+                size="small"
+                onClick={() => goToMonth(-1)}
+              >
+                <ChevronLeftRoundedIcon />
+              </IconButton>
+            </Tooltip>
+            <Button
+              variant="outlined"
+              size="small"
+              onClick={goToToday}
+              sx={{ minWidth: 0, px: { xs: 1.25, sm: 1.75 } }}
+            >
+              Today
+            </Button>
+            <Tooltip title="Next month">
+              <IconButton
+                aria-label="Next month"
+                size="small"
+                onClick={() => goToMonth(1)}
+              >
+                <ChevronRightRoundedIcon />
+              </IconButton>
+            </Tooltip>
+          </Stack>
         </Toolbar>
       </AppBar>
 
@@ -185,8 +213,8 @@ export default function CalendarPage() {
           display: 'flex',
           flexDirection: 'column',
           minHeight: 0,
-          px: { xs: 0, sm: 2.5, md: 4 },
-          pt: { xs: 1.25, sm: 2, md: 3 },
+          px: { xs: 0, sm: 2, md: 3 },
+          pt: { xs: 1, sm: 1.5, md: 2.25 },
         }}
       >
         {loading ? (
@@ -213,64 +241,30 @@ export default function CalendarPage() {
               </Alert>
             ) : null}
 
-            <Stack
-              direction="row"
-              alignItems="flex-end"
-              justifyContent="space-between"
-              spacing={1}
-              sx={{ mb: 1.5, px: { xs: 1.5, sm: 0 } }}
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              noWrap
+              sx={{
+                display: 'block',
+                mb: 0.75,
+                px: { xs: 1.5, sm: 0.5 },
+                fontWeight: 500,
+              }}
             >
-              <Box sx={{ minWidth: 0 }}>
-                <Typography
-                  variant="h4"
-                  sx={{
-                    fontWeight: 500,
-                    letterSpacing: 0,
-                    fontSize: { xs: 24, sm: 34 },
-                  }}
-                >
-                  {monthLabel}
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  {monthSummary.notes === 0
-                    ? 'No dated notes this month'
-                    : `${monthSummary.notes} dated ${
-                        monthSummary.notes === 1 ? 'note' : 'notes'
-                      } · ${monthSummary.entries} ${
-                        monthSummary.entries === 1 ? 'entry' : 'entries'
-                      }`}
-                </Typography>
-              </Box>
-              <Stack direction="row" alignItems="center" spacing={0.5}>
-                <Tooltip title="Previous month">
-                  <IconButton
-                    aria-label="Previous month"
-                    onClick={() => goToMonth(-1)}
-                  >
-                    <ChevronLeftRoundedIcon />
-                  </IconButton>
-                </Tooltip>
-                <Button
-                  size="small"
-                  onClick={goToToday}
-                  sx={{ display: { xs: 'inline-flex', sm: 'none' } }}
-                >
-                  Today
-                </Button>
-                <Tooltip title="Next month">
-                  <IconButton
-                    aria-label="Next month"
-                    onClick={() => goToMonth(1)}
-                  >
-                    <ChevronRightRoundedIcon />
-                  </IconButton>
-                </Tooltip>
-              </Stack>
-            </Stack>
+              {monthSummary.notes === 0
+                ? 'No dated notes this month'
+                : `${monthSummary.notes} dated ${
+                    monthSummary.notes === 1 ? 'note' : 'notes'
+                  } · ${monthSummary.entries} ${
+                    monthSummary.entries === 1 ? 'entry' : 'entries'
+                  }`}
+            </Typography>
 
             <Box
               sx={{
-                flex: { xs: 1, sm: 'none' },
+                flex: 1,
+                minHeight: 0,
                 display: 'flex',
                 flexDirection: 'column',
                 border: `1px solid ${theme.palette.outlineVariant}`,
@@ -321,7 +315,7 @@ export default function CalendarPage() {
                   gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
                   gridTemplateRows: {
                     xs: 'repeat(6, minmax(78px, 1fr))',
-                    sm: 'repeat(6, minmax(116px, auto))',
+                    sm: 'repeat(6, minmax(108px, 1fr))',
                   },
                   gap: '1px',
                   bgcolor: theme.palette.outlineVariant,
@@ -360,7 +354,7 @@ export default function CalendarPage() {
                       <Box
                         onClick={() => setSelectedDay(day)}
                         sx={{
-                          minHeight: { xs: 78, sm: 116 },
+                          minHeight: { xs: 78, sm: 108 },
                           p: { xs: 0.5, sm: 0.75 },
                           cursor: 'pointer',
                           bgcolor: cellBackground,
