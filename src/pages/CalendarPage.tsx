@@ -126,7 +126,14 @@ export default function CalendarPage() {
   const monthLabel = formatMonthYear(cursor);
 
   return (
-    <Box sx={{ minHeight: '100dvh', pb: { xs: 4, md: 7 } }}>
+    <Box
+      sx={{
+        minHeight: '100dvh',
+        display: 'flex',
+        flexDirection: 'column',
+        pb: { xs: 3, md: 7 },
+      }}
+    >
       <AppBar
         position="sticky"
         elevation={0}
@@ -174,8 +181,12 @@ export default function CalendarPage() {
       <Box
         component="main"
         sx={{
-          px: { xs: 1.5, sm: 2.5, md: 4 },
-          pt: { xs: 2, md: 3 },
+          flex: 1,
+          display: 'flex',
+          flexDirection: 'column',
+          minHeight: 0,
+          px: { xs: 0, sm: 2.5, md: 4 },
+          pt: { xs: 1.25, sm: 2, md: 3 },
         }}
       >
         {loading ? (
@@ -188,7 +199,11 @@ export default function CalendarPage() {
               <Alert
                 severity="info"
                 icon={<EventOutlinedIcon />}
-                sx={{ mb: 2, borderRadius: '12px' }}
+                sx={{
+                  mb: 2,
+                  mx: { xs: 1.5, sm: 0 },
+                  borderRadius: '12px',
+                }}
               >
                 No dated notes yet. Add a date tag to a note, for example{' '}
                 <code>2026-11-02</code>, <code>2026-11-02t17:00</code>, or{' '}
@@ -203,12 +218,16 @@ export default function CalendarPage() {
               alignItems="flex-end"
               justifyContent="space-between"
               spacing={1}
-              sx={{ mb: 1.5 }}
+              sx={{ mb: 1.5, px: { xs: 1.5, sm: 0 } }}
             >
               <Box sx={{ minWidth: 0 }}>
                 <Typography
                   variant="h4"
-                  sx={{ fontWeight: 500, letterSpacing: 0 }}
+                  sx={{
+                    fontWeight: 500,
+                    letterSpacing: 0,
+                    fontSize: { xs: 24, sm: 34 },
+                  }}
                 >
                   {monthLabel}
                 </Typography>
@@ -251,8 +270,12 @@ export default function CalendarPage() {
 
             <Box
               sx={{
+                flex: { xs: 1, sm: 'none' },
+                display: 'flex',
+                flexDirection: 'column',
                 border: `1px solid ${theme.palette.outlineVariant}`,
-                borderRadius: '24px',
+                borderWidth: { xs: '1px 0', sm: 1 },
+                borderRadius: { xs: 0, sm: '24px' },
                 overflow: 'hidden',
                 bgcolor: 'background.paper',
                 boxShadow:
@@ -276,9 +299,10 @@ export default function CalendarPage() {
                       key={weekday}
                       variant="caption"
                       sx={{
-                        py: 1.1,
+                        py: { xs: 1, sm: 1.1 },
                         textAlign: 'center',
-                        fontWeight: 500,
+                        fontSize: { xs: 12, sm: 12.5 },
+                        fontWeight: 600,
                         color: weekend ? 'secondary.main' : 'text.secondary',
                         bgcolor: 'transparent',
                       }}
@@ -291,8 +315,14 @@ export default function CalendarPage() {
 
               <Box
                 sx={{
+                  flex: 1,
+                  minHeight: 0,
                   display: 'grid',
                   gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
+                  gridTemplateRows: {
+                    xs: 'repeat(6, minmax(78px, 1fr))',
+                    sm: 'repeat(6, minmax(116px, auto))',
+                  },
                   gap: '1px',
                   bgcolor: theme.palette.outlineVariant,
                 }}
@@ -330,8 +360,8 @@ export default function CalendarPage() {
                       <Box
                         onClick={() => setSelectedDay(day)}
                         sx={{
-                          minHeight: { xs: 66, sm: 116 },
-                          p: { xs: 0.45, sm: 0.75 },
+                          minHeight: { xs: 78, sm: 116 },
+                          p: { xs: 0.5, sm: 0.75 },
                           cursor: 'pointer',
                           bgcolor: cellBackground,
                           opacity: inMonth ? 1 : 0.58,
@@ -366,8 +396,8 @@ export default function CalendarPage() {
                               setSelectedDay(day);
                             }}
                             sx={{
-                              width: 23,
-                              height: 23,
+                              width: { xs: 26, sm: 28 },
+                              height: { xs: 26, sm: 28 },
                               borderRadius: '50%',
                               bgcolor: today ? 'primary.main' : 'transparent',
                               color: today
@@ -379,8 +409,8 @@ export default function CalendarPage() {
                                     : weekend
                                       ? 'secondary.main'
                                       : 'text.primary',
-                              fontSize: { xs: 11, sm: 12.5 },
-                              fontWeight: today ? 700 : 500,
+                              fontSize: { xs: 12.5, sm: 13.5 },
+                              fontWeight: today ? 700 : 600,
                               '&:hover': {
                                 bgcolor: today
                                   ? 'primary.main'
@@ -407,9 +437,9 @@ export default function CalendarPage() {
                               display: 'block',
                               mb: 0.35,
                               px: '1px',
-                              fontSize: { xs: 8.5, sm: 10 },
+                              fontSize: { xs: 9.5, sm: 11 },
                               lineHeight: 1.25,
-                              fontWeight: 500,
+                              fontWeight: 600,
                               color: 'warning.main',
                               letterSpacing: 0,
                             }}
@@ -484,8 +514,8 @@ export default function CalendarPage() {
                                         component="span"
                                         sx={{
                                           flex: '0 0 auto',
-                                          fontSize: 10,
-                                          fontWeight: 500,
+                                          fontSize: 11.5,
+                                          fontWeight: 600,
                                           color: accent,
                                         }}
                                       >
@@ -497,9 +527,9 @@ export default function CalendarPage() {
                                       noWrap
                                       sx={{
                                         minWidth: 0,
-                                        fontSize: { xs: 8.5, sm: 10.5 },
-                                        lineHeight: { xs: 1.2, sm: 1.3 },
-                                        fontWeight: done ? 600 : 400,
+                                        fontSize: { xs: 10.5, sm: 12 },
+                                        lineHeight: { xs: 1.25, sm: 1.35 },
+                                        fontWeight: done ? 700 : 600,
                                         color: accent,
                                       }}
                                     >
@@ -530,9 +560,9 @@ export default function CalendarPage() {
                                     px: '1px',
                                     py: { xs: 0.05, sm: 0.1 },
                                     borderRadius: '4px',
-                                    fontSize: { xs: 8.5, sm: 10 },
-                                    lineHeight: 1.2,
-                                    fontWeight: 500,
+                                    fontSize: { xs: 10, sm: 11 },
+                                    lineHeight: 1.25,
+                                    fontWeight: 600,
                                     color: 'text.secondary',
                                     '&:hover': {
                                       color: 'secondary.main',
@@ -560,7 +590,7 @@ export default function CalendarPage() {
             <Typography
               variant="caption"
               color="text.secondary"
-              sx={{ display: 'block', mt: 1.5, px: 0.5 }}
+              sx={{ display: 'block', mt: 1.5, px: { xs: 1.5, sm: 0.5 } }}
             >
               Dates come from tags like <code>2026-11-02</code> (all day),{' '}
               <code>2026-11-02t17:00</code> (with a time), or{' '}
@@ -570,7 +600,7 @@ export default function CalendarPage() {
             <Typography
               variant="caption"
               color="text.secondary"
-              sx={{ display: 'block', mt: 0.5, px: 0.5 }}
+              sx={{ display: 'block', mt: 0.5, px: { xs: 1.5, sm: 0.5 } }}
             >
               Weekends are shaded blue. Public holidays from the{' '}
               {HOLIDAY_REGION_LABELS[holidayRegion]} calendar are marked in
@@ -585,6 +615,7 @@ export default function CalendarPage() {
         open={Boolean(selectedDay)}
         onClose={() => setSelectedDay(null)}
         fullWidth
+        fullScreen={!isDesktop}
         maxWidth="sm"
       >
         <DialogTitle>
@@ -644,8 +675,8 @@ export default function CalendarPage() {
                       flex: '0 0 auto',
                       minWidth: 58,
                       pt: 0.2,
-                      fontSize: 12,
-                      fontWeight: 500,
+                      fontSize: { xs: 13, sm: 12 },
+                      fontWeight: 600,
                       color: entry.info.hasTime
                         ? 'primary.main'
                         : 'text.secondary',
@@ -661,7 +692,7 @@ export default function CalendarPage() {
                     >
                       <Typography
                         noWrap
-                        sx={{ fontWeight: 500, minWidth: 0 }}
+                        sx={{ fontWeight: 600, minWidth: 0 }}
                       >
                         {entry.note.title || 'Untitled note'}
                       </Typography>
