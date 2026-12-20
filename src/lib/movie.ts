@@ -11,7 +11,14 @@ import { NOTE_NODES } from '../editor/nodes';
 import { $createImageNode } from '../editor/nodes/ImageNode';
 import { prepareImage } from './image';
 
-const MOVIE_API_ENDPOINT = '/api/movies';
+/**
+ * Absolute API base (e.g. the AWS Lambda Function URL + secret path token)
+ * when the frontend is hosted somewhere that cannot proxy /api to the Node
+ * server, such as GitHub Pages. Empty means same-origin /api/movies.
+ */
+const MOVIE_API_BASE = (import.meta.env.VITE_MOVIE_API_BASE || '')
+  .trim()
+  .replace(/\/+$/, '');
 const REQUEST_TIMEOUT = 12_000;
 
 export const MOVIE_TAG = 'movie';
@@ -55,6 +62,7 @@ export function isMovieTag(tag: string): boolean {
  * feature that cannot work there.
  */
 export function isMovieLookupEnabled(): boolean {
+  if (MOVIE_API_BASE) return true;
   const flag = import.meta.env.VITE_ENABLE_MOVIE_LOOKUP;
   return flag !== 'false' && flag !== '0';
 }
@@ -66,7 +74,9 @@ interface MovieApiError {
 async function movieApiRequest(
   params: Record<string, string>,
 ): Promise<Record<string, unknown>> {
-  const url = new URL(MOVIE_API_ENDPOINT, window.location.origin);
+  const url = MOVIE_API_BASE
+    ? new URL(`${MOVIE_API_BASE}/api/movies`)
+    : new URL('/api/movies', window.location.origin);
   for (const [name, value] of Object.entries(params)) {
     url.searchParams.set(name, value);
   }

@@ -20,13 +20,14 @@ class MovieApiError extends Error {
   }
 }
 
-function json(statusCode, body) {
+function json(statusCode, body, extraHeaders) {
   return {
     statusCode,
     headers: {
       'content-type': 'application/json; charset=utf-8',
       'cache-control': 'no-store',
       'x-content-type-options': 'nosniff',
+      ...extraHeaders,
     },
     body: JSON.stringify(body),
   };
@@ -154,11 +155,70 @@ async function details(apiKey, imdbID) {
   };
 }
 
+function requestPath(event) {
+  return (
+    event?.rawPath ||
+    event?.path ||
+    event?.requestContext?.http?.path ||
+    ''
+  );
+}
+
+/**
+ * CORS headers for the allowed browser origins. CORS only governs browser
+ * fetches; it is not an authentication check.
+ */
+function corsHeaders(event) {
+  const origin = header(event?.headers, 'origin').trim();
+  if (!origin) return {};
+  const allowed = (process.env.MOVIE_ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((value) => value.trim().toLowerCase())
+    .filter(Boolean);
+  if (allowed.length === 0) return {};
+  const permitted = allowed.some(
+    (entry) => entry === '*' || entry === origin.toLowerCase(),
+  );
+  if (!permitted) return {};
+  return {
+    'access-control-allow-origin': origin,
+    'access-control-allow-methods': 'GET, HEAD, OPTIONS',
+    'access-control-allow-headers': 'x-origin-secret',
+    'access-control-max-age': '600',
+    vary: 'Origin',
+  };
+}
+
 async function handle(event) {
   const method =
     event?.requestContext?.http?.method || event?.httpMethod || 'GET';
-  if (method !== 'GET') {
-    return json(405, { error: 'Method not allowed.' });
+  const cors = corsHeaders(event);
+  const respond = (status, body) => json(status, body, cors);
+
+  if (method === 'OPTIONS') {
+    return {
+      statusCode: Object.keys(cors).length > 0 ? 204 : 403,
+      headers: { 'cache-control': 'no-store', ...cors },
+      body: '',
+    };
+  }
+  if (method !== 'GET' && method !== 'HEAD') {
+    return respond(405, { error: 'Method not allowed.' });
+  }
+
+  // A secret path segment keeps the bare Function URL useless to scanners that
+  // guess paths. It is a speed bump, not authentication: the token ships in
+  // the static frontend bundle and can be read by anyone who looks for it.
+  const pathToken = (process.env.MOVIE_PATH_TOKEN || '').trim();
+  if (pathToken) {
+    const path = requestPath(event);
+    if (
+      path &&
+      path !== `/${pathToken}` &&
+      !path.startsWith(`/${pathToken}/`)
+    ) {
+      return respond(404, { error: 'Not found.' });
+    }
   }
 
   const expectedSecret = (process.env.MOVIE_ORIGIN_SECRET || '').trim();
@@ -166,12 +226,12 @@ async function handle(event) {
     expectedSecret &&
     header(event?.headers, 'x-origin-secret') !== expectedSecret
   ) {
-    return json(403, { error: 'Forbidden.' });
+    return respond(403, { error: 'Forbidden.' });
   }
 
   const apiKey = (process.env.OMDB_API_KEY || '').trim();
   if (!apiKey) {
-    return json(503, {
+    return respond(503, {
       error: 'Movie lookup is not configured on this server.',
     });
   }
@@ -181,26 +241,26 @@ async function handle(event) {
   const imdbID = String(params.id || '').trim();
 
   if (!query && !imdbID) {
-    return json(400, { error: 'Provide a movie query or IMDb id.' });
+    return respond(400, { error: 'Provide a movie query or IMDb id.' });
   }
   if (query.length > MAX_QUERY_LENGTH) {
-    return json(400, { error: 'That movie search is too long.' });
+    return respond(400, { error: 'That movie search is too long.' });
   }
   if (imdbID && !/^tt\d{5,10}$/i.test(imdbID)) {
-    return json(400, { error: 'That IMDb id is not valid.' });
+    return respond(400, { error: 'That IMDb id is not valid.' });
   }
 
   try {
     if (imdbID) {
-      return json(200, { movie: await details(apiKey, imdbID) });
+      return respond(200, { movie: await details(apiKey, imdbID) });
     }
-    return json(200, { results: await search(apiKey, query) });
+    return respond(200, { results: await search(apiKey, query) });
   } catch (error) {
     if (error instanceof MovieApiError) {
-      return json(error.status, { error: error.message });
+      return respond(error.status, { error: error.message });
     }
     console.error('Movie API failed', error?.message ?? error);
-    return json(500, { error: 'Movie lookup failed unexpectedly.' });
+    return respond(500, { error: 'Movie lookup failed unexpectedly.' });
   }
 }
 

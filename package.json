@@ -12,6 +12,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "deploy": "bash scripts/deploy.sh",
+    "deploy:movies": "bash scripts/deploy-movies.sh",
     "icons": "node scripts/gen-icons.mjs"
   },
   "dependencies": {

@@ -16,9 +16,10 @@ on:
           - minor
           - major
 
-# GitHub Pages only serves static files, so this build disables the movie
-# lookup proxy (it needs the Node server / AWS deployment) and keeps notes
-# fully local-first in the browser.
+# GitHub Pages only serves static files. Notes stay local-first in the
+# browser; movie lookup uses the AWS Lambda Function URL when the repository
+# variable MOVIE_API_BASE is set (see scripts/deploy-movies.sh), and is
+# hidden otherwise.
 permissions:
   contents: read
 
@@ -46,7 +47,9 @@ jobs:
         env:
           # Project Pages URL: https://devvences.github.io/lonoto/
           VITE_BASE_PATH: /lonoto/
-          VITE_ENABLE_MOVIE_LOOKUP: 'false'
+          # Repository variable, e.g. https://abc.lambda-url.us-east-2.on.aws/<token>
+          VITE_MOVIE_API_BASE: ${{ vars.MOVIE_API_BASE }}
+          VITE_ENABLE_MOVIE_LOOKUP: ${{ vars.MOVIE_API_BASE != '' && 'true' || 'false' }}
         run: npm run build
 
       # GitHub Pages runs Jekyll by default; skip it so Vite's assets are

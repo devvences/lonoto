@@ -201,6 +201,15 @@ Resources:
       Principal: '*'
       FunctionUrlAuthType: NONE
 
+  # A Function URL needs both lambda:InvokeFunctionUrl and lambda:InvokeFunction.
+  MovieApiFunctionUrlInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref MovieApiFunction
+      Principal: '*'
+      InvokedViaFunctionUrl: true
+
   Distribution:
     Type: AWS::CloudFront::Distribution
     Properties:

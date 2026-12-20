@@ -369,8 +369,9 @@ ACM public certificates are free; a Route 53 hosted zone is not.
 
 ### Costs to watch
 
-- CloudFront has a perpetual free tier (1 TB transfer and 10 million requests per
-  month at the time of writing). A personal notes app will not approach it.
+- CloudFront's free tier (1 TB transfer and 10 million requests per month) lasts
+  12 months from account creation; after that it is pay-as-you-go. The
+  Lambda-only deployment below avoids CloudFront entirely.
 - S3 storage for the static build is a few megabytes. Note data is not uploaded.
 - Lambda and function URLs have a monthly free tier; a personal notes app will
   not approach it. Movie searches are the only invocations.
@@ -389,6 +390,71 @@ aws cloudformation delete-stack --stack-name my-workspace --region us-east-1
 ```
 
 `BucketName` is printed by the deploy script and available in the stack outputs.
+
+## Deploy only the movie API (Lambda Function URL)
+
+If the frontend lives on GitHub Pages, you only need the movie proxy in AWS.
+`infra/movies.yaml` creates a single Lambda function behind a Function URL — no
+CloudFront, API Gateway or S3 — so the only billable dimensions are Lambda
+requests/compute (1M requests and 400,000 GB-seconds per month, always free) and
+CloudWatch Logs (retention is pinned to 7 days).
+
+```bash
+npm run deploy:movies
+# or: ./scripts/deploy-movies.sh --region us-east-2 --email you@example.com
+```
+
+The script renders `server/movies.cjs` into the template, deploys the stack
+(`lonoto-movies` by default) and prints two things:
+
+- `MovieApiEndpoint` — the full URL, e.g.
+  `https://<id>.lambda-url.us-east-2.on.aws/<token>/api/movies`
+- `MovieApiBase` — the same URL without `/api/movies`, for the frontend build
+
+It also generates a random `MOVIE_PATH_TOKEN`, saves it to `.env.local` and
+serves the API under that path segment. Requests to the bare function URL get a
+404, so path scanners find nothing.
+
+### Wiring the GitHub Pages build
+
+Set the repository variable `MOVIE_API_BASE` to the printed `MovieApiBase`
+value (**Settings → Secrets and variables → Actions → Variables**). The Pages
+workflow passes it to the build as `VITE_MOVIE_API_BASE` and enables movie
+lookup only when it is set. Locally, `npm run dev` keeps using the same-origin
+proxy, so nothing changes.
+
+### How far the URL is protected
+
+Be clear about the limit: the page is static, so anything it sends — the path
+token included — ships inside the JavaScript bundle and can be read by anyone
+who looks. The token stops scanners, bots and casual curl calls; it is not
+authentication. The real ceilings are:
+
+- **OMDb's own key limit** (1,000 requests/day on the free key), which caps
+  successful lookups upstream no matter who calls the API;
+- **the account's 10 concurrent-execution Lambda limit**, which bounds
+  throughput (this account cannot reserve concurrency — reserving any amount
+  leaves fewer than the 10 unreserved executions Lambda requires);
+- **CORS** limited to `https://devvences.github.io` and `http://localhost:5173`,
+  which only constrains browsers, not scripts;
+- **a $1 budget with a 1% alert** when `--email` is passed, which emails you on
+  the first cent of spend.
+
+For real access control you would need a login (Cognito) or a server that mints
+short-lived tokens — both out of scope for a personal notes app.
+
+### Staying at zero cost
+
+This account is on the **Free account plan**, where AWS does not charge for
+usage at all until you upgrade to a Paid plan. The plan ends after roughly six
+months or when the credits run out, and the account then closes. To keep it
+free: do not upgrade. If you ever do upgrade, the Lambda free tier is permanent,
+the budget alert fires on the first cent, and deleting the stack stops
+everything:
+
+```bash
+aws cloudformation delete-stack --stack-name lonoto-movies --region us-east-2
+```
 
 ## Deploy to GitHub Pages (static only)
 
