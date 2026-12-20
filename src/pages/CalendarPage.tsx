@@ -67,11 +67,27 @@ export default function CalendarPage() {
   const weeks = useMemo(() => getMonthGrid(cursor), [cursor]);
   // Holidays are computed locally from the browser's region; no network call.
   const holidayRegion = useMemo(() => detectHolidayRegion(), []);
-  const holidays = useMemo(
-    () =>
-      holidaysForMonth(cursor.getFullYear(), cursor.getMonth(), holidayRegion),
-    [cursor, holidayRegion],
-  );
+  const holidays = useMemo(() => {
+    // Include the trailing/leading days from neighbouring months so holidays
+    // on those cells are shown just like their dated notes.
+    const byDay = new Map<string, string>();
+    const months = new Set<string>();
+    for (const day of weeks) {
+      const year = day.getFullYear();
+      const month = day.getMonth();
+      const monthKey = `${year}-${month}`;
+      if (months.has(monthKey)) continue;
+      months.add(monthKey);
+      for (const [key, name] of holidaysForMonth(
+        year,
+        month,
+        holidayRegion,
+      )) {
+        byDay.set(key, name);
+      }
+    }
+    return byDay;
+  }, [weeks, holidayRegion]);
   const selectedHoliday = selectedDay
     ? holidays.get(dateKey(selectedDay))
     : undefined;
@@ -423,7 +439,6 @@ export default function CalendarPage() {
                         {holiday ? (
                           <Typography
                             variant="caption"
-                            noWrap
                             sx={{
                               display: 'block',
                               mb: 0.35,
@@ -433,6 +448,9 @@ export default function CalendarPage() {
                               fontWeight: 600,
                               color: 'warning.main',
                               letterSpacing: 0,
+                              whiteSpace: 'nowrap',
+                              overflow: 'hidden',
+                              textOverflow: 'clip',
                             }}
                           >
                             {holiday}
