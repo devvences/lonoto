@@ -18,6 +18,36 @@
     <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
     <link rel="apple-touch-icon" href="%BASE_URL%icons/apple-touch-icon.png" />
     <title>My Workspace — Notes</title>
+    <script>
+      // If a cached index.html points at a hashed script removed by a newer
+      // deployment, fetch the page again with a cache-busting query instead
+      // of leaving a blank screen. Guard against reload loops.
+      (function () {
+        function reloadOnce() {
+          try {
+            var key = 'my-workspace:boot-reload-at';
+            var last = Number(sessionStorage.getItem(key) || '0');
+            if (last && Date.now() - last < 15000) return;
+            sessionStorage.setItem(key, String(Date.now()));
+          } catch (e) {}
+          try {
+            var url = new URL(window.location.href);
+            url.searchParams.set('_r', String(Date.now()));
+            window.location.replace(url.toString());
+          } catch (e) {
+            window.location.reload();
+          }
+        }
+        window.addEventListener(
+          'error',
+          function (event) {
+            var target = event.target;
+            if (target && target.tagName === 'SCRIPT') reloadOnce();
+          },
+          true,
+        );
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

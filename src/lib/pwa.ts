@@ -54,6 +54,14 @@ export async function reloadFromNetwork(): Promise<void> {
       );
     }
   } finally {
-    window.location.reload();
+    // Add a unique query parameter so a stale copy of index.html in the HTTP
+    // cache cannot point the next load at removed hashed assets.
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('_r', String(Date.now()));
+      window.location.replace(url.toString());
+    } catch {
+      window.location.reload();
+    }
   }
 }
