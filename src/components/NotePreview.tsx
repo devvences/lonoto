@@ -415,20 +415,20 @@ export default function NotePreview({
   );
 
   const fallbackText = plain.replace(/\s+/g, ' ').trim();
-  const fallback = (
+  // Notes with no content (for example a title and a date tag only) should
+  // stay compact rather than showing a "no preview" placeholder line.
+  const fallback = fallbackText ? (
     <Typography
       variant="body2"
       color="text.secondary"
       className="note-preview-fallback"
       sx={{ whiteSpace: 'pre-wrap' }}
     >
-      {fallbackText
-        ? `${fallbackText.slice(0, 360).trimEnd()}${
-            fallbackText.length > 360 ? '…' : ''
-          }`
-        : 'This note has no preview.'}
+      {`${fallbackText.slice(0, 360).trimEnd()}${
+        fallbackText.length > 360 ? '…' : ''
+      }`}
     </Typography>
-  );
+  ) : null;
 
   if (!valid) return fallback;
 
