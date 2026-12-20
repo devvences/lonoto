@@ -13,9 +13,6 @@ import UndoRoundedIcon from '@mui/icons-material/UndoRounded';
 import RedoRoundedIcon from '@mui/icons-material/RedoRounded';
 import FormatBoldRoundedIcon from '@mui/icons-material/FormatBoldRounded';
 import FormatItalicRoundedIcon from '@mui/icons-material/FormatItalicRounded';
-import FormatUnderlinedRoundedIcon from '@mui/icons-material/FormatUnderlinedRounded';
-import StrikethroughSRoundedIcon from '@mui/icons-material/StrikethroughSRounded';
-import CodeRoundedIcon from '@mui/icons-material/CodeRounded';
 import FormatListBulletedRoundedIcon from '@mui/icons-material/FormatListBulletedRounded';
 import FormatListNumberedRoundedIcon from '@mui/icons-material/FormatListNumberedRounded';
 import ChecklistRoundedIcon from '@mui/icons-material/ChecklistRounded';
@@ -23,8 +20,6 @@ import ArrowUpwardRoundedIcon from '@mui/icons-material/ArrowUpwardRounded';
 import ArrowDownwardRoundedIcon from '@mui/icons-material/ArrowDownwardRounded';
 import LinkRoundedIcon from '@mui/icons-material/LinkRounded';
 import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined';
-import DataObjectRoundedIcon from '@mui/icons-material/DataObjectRounded';
-import FormatClearRoundedIcon from '@mui/icons-material/FormatClearRounded';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import {
@@ -67,9 +62,6 @@ type BlockType = 'paragraph' | 'h1' | 'h2' | 'h3' | 'quote' | 'code';
 interface ToolbarState {
   bold: boolean;
   italic: boolean;
-  underline: boolean;
-  strikethrough: boolean;
-  inlineCode: boolean;
   blockType: BlockType;
   listType: ListType | null;
   isLink: boolean;
@@ -80,9 +72,6 @@ interface ToolbarState {
 const INITIAL_STATE: ToolbarState = {
   bold: false,
   italic: false,
-  underline: false,
-  strikethrough: false,
-  inlineCode: false,
   blockType: 'paragraph',
   listType: null,
   isLink: false,
@@ -173,9 +162,6 @@ export default function EditorToolbar({ onNotify }: EditorToolbarProps) {
         setState({
           bold: selection.hasFormat('bold'),
           italic: selection.hasFormat('italic'),
-          underline: selection.hasFormat('underline'),
-          strikethrough: selection.hasFormat('strikethrough'),
-          inlineCode: selection.hasFormat('code'),
           blockType,
           listType: listNode ? listNode.getListType() : null,
           isLink: Boolean(link),
@@ -237,16 +223,6 @@ export default function EditorToolbar({ onNotify }: EditorToolbarProps) {
       const item = $selectedChecklistItem();
       if (item) $moveChecklistItem(item, direction);
     });
-  };
-
-  const clearFormatting = () => {
-    if (state.listType) editor.dispatchCommand(REMOVE_LIST_COMMAND, undefined);
-    if (state.blockType !== 'paragraph') applyBlockType('paragraph');
-    if (state.bold) format('bold');
-    if (state.italic) format('italic');
-    if (state.underline) format('underline');
-    if (state.strikethrough) format('strikethrough');
-    if (state.inlineCode) format('code');
   };
 
   const openLinkDialog = () => {
@@ -337,11 +313,7 @@ export default function EditorToolbar({ onNotify }: EditorToolbarProps) {
         zIndex: 4,
         display: 'flex',
         alignItems: 'center',
-        flexWrap: { xs: 'nowrap', md: 'wrap' },
-        overflowX: { xs: 'auto', md: 'visible' },
-        overflowY: 'hidden',
-        scrollbarWidth: 'none',
-        '&::-webkit-scrollbar': { display: 'none' },
+        flexWrap: 'wrap',
         gap: 0.35,
         p: 0.7,
         mb: 2,
@@ -406,27 +378,6 @@ export default function EditorToolbar({ onNotify }: EditorToolbarProps) {
       >
         <FormatItalicRoundedIcon fontSize="small" />
       </ToolbarButton>
-      <ToolbarButton
-        label="Underline (Ctrl/Cmd+U)"
-        active={state.underline}
-        onClick={() => format('underline')}
-      >
-        <FormatUnderlinedRoundedIcon fontSize="small" />
-      </ToolbarButton>
-      <ToolbarButton
-        label="Strikethrough"
-        active={state.strikethrough}
-        onClick={() => format('strikethrough')}
-      >
-        <StrikethroughSRoundedIcon fontSize="small" />
-      </ToolbarButton>
-      <ToolbarButton
-        label="Inline code"
-        active={state.inlineCode}
-        onClick={() => format('code')}
-      >
-        <CodeRoundedIcon fontSize="small" />
-      </ToolbarButton>
 
       <Divider orientation="vertical" flexItem sx={{ mx: 0.35, my: 0.5 }} />
 
@@ -480,18 +431,6 @@ export default function EditorToolbar({ onNotify }: EditorToolbarProps) {
       >
         <ImageOutlinedIcon fontSize="small" />
       </ToolbarButton>
-      <ToolbarButton
-        label={state.blockType === 'code' ? 'Turn code block into paragraph' : 'Insert code block'}
-        active={state.blockType === 'code'}
-        onClick={() =>
-          applyBlockType(state.blockType === 'code' ? 'paragraph' : 'code')
-        }
-      >
-        <DataObjectRoundedIcon fontSize="small" />
-      </ToolbarButton>
-      <ToolbarButton label="Clear formatting" onClick={clearFormatting}>
-        <FormatClearRoundedIcon fontSize="small" />
-      </ToolbarButton>
 
       {state.codeKey ? (
         <>
@@ -516,8 +455,6 @@ export default function EditorToolbar({ onNotify }: EditorToolbarProps) {
           </Select>
         </>
       ) : null}
-
-      <Box sx={{ flex: 1 }} />
 
       <input
         ref={imageInputRef}

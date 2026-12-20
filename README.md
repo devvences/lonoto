@@ -40,7 +40,12 @@ built on Lexical.
 - **Editing** — changes autosave after a short pause. The editor header has an
   explicit **Save** button that saves immediately and returns to the board;
   `Ctrl/Cmd + S` saves in place and confirms it. The back button also saves any
-  pending change before returning.
+  pending change before returning. The toolbar keeps the main formatting
+  controls (block style, bold/italic, lists, checklist, links and images) on
+  screen and wraps instead of scrolling sideways on small screens. Notes opened
+  for editing show the delete button and Mark as done action; while a new note
+  is still being created those actions stay hidden until it has been saved and
+  reopened.
 - **Tags** — add as many tags as you like per note. On the board, each card
   takes a tonal background from its first tag, while pinned notes keep the
   same tag background plus their primary border and elevation. The board filters by several
@@ -105,9 +110,10 @@ built on Lexical.
   tag and is not offered as a normal tag filter or suggestion. Any note that
   already has the `done` tag is treated the same way, except recipes, which
   always use the cooked action and stay on the board. While a brand-new note is
-  being created, the plain **Mark as done** action is hidden until the note is
-  saved and reopened, so an empty note cannot be filed away; recipe and movie
-  notes keep their Mark as cooked / seen action.
+  being created, the plain **Mark as done** and **Delete** actions are hidden
+  until the note is saved and reopened, so an empty note cannot be filed away
+  or deleted by mistake; recipe and movie notes keep their Mark as cooked /
+  seen action.
 - **Coming up** — the bell in the header lists notes with dates that are still
   ahead, grouped into today, tomorrow, the next seven days, and later, and shows
   a count for the next seven days. Notes happening today or tomorrow also appear
