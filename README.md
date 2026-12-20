@@ -16,7 +16,9 @@ built on Lexical.
   compressed to WebP/JPEG data URLs, then embedded in the note so a note is
   fully self-contained. Open an image to zoom and pan it in the viewer, or
   annotate it in place: draw with a brush, add text, then save the flattened
-  copy back into the note.
+  copy back into the note. When a note contains several images, the viewer has
+  previous/next controls (and arrow-key navigation) with an image counter;
+  clicking an image on the board only opens the viewer, not the note editor.
 - **Quick capture** — paste text, a link, or an image anywhere on the board to
   create a note. New cards — pasted or started with **New note** — are briefly
   highlighted and scrolled into view when you return to the board, so it is

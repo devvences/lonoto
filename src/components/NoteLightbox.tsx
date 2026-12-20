@@ -21,17 +21,27 @@ import EditRoundedIcon from '@mui/icons-material/EditRounded';
 import ZoomInRoundedIcon from '@mui/icons-material/ZoomInRounded';
 import ZoomOutRoundedIcon from '@mui/icons-material/ZoomOutRounded';
 import FitScreenRoundedIcon from '@mui/icons-material/FitScreenRounded';
+import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
+import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import { copyText } from '../lib/clipboard';
 
+export interface LightboxImage {
+  src: string;
+  alt: string;
+  occurrence: number;
+}
+
 export type LightboxMedia =
-  | { type: 'image'; src: string; alt: string; occurrence?: number }
+  | { type: 'image'; images: LightboxImage[]; index: number }
   | { type: 'code'; html: string; text: string; language?: string };
 
 interface NoteLightboxProps {
   media: LightboxMedia | null;
   onClose: () => void;
   /** Opens the annotator for the displayed image. */
-  onAnnotate?: (media: { src: string; alt: string; occurrence: number }) => void;
+  onAnnotate?: (media: LightboxImage) => void;
+  /** Moves to another image when the note contains several. */
+  onNavigate?: (index: number) => void;
 }
 
 const MIN_ZOOM = 1;
@@ -54,6 +64,7 @@ export default function NoteLightbox({
   media,
   onClose,
   onAnnotate,
+  onNavigate,
 }: NoteLightboxProps) {
   const theme = useTheme();
   const [copied, setCopied] = useState(false);
@@ -75,7 +86,11 @@ export default function NoteLightbox({
   const pinchRef = useRef<{ distance: number; zoom: number } | null>(null);
   const suppressDragRef = useRef(false);
 
-  const isImage = media?.type === 'image';
+  const images = media?.type === 'image' ? media.images : [];
+  const imageIndex = media?.type === 'image' ? media.index : 0;
+  const currentImage =
+    media?.type === 'image' ? (images[imageIndex] ?? null) : null;
+  const isImage = Boolean(currentImage);
 
   useEffect(() => {
     if (!media) setCopied(false);
@@ -126,6 +141,25 @@ export default function NoteLightbox({
       return x === value.x && y === value.y ? value : { x, y };
     });
   }, [zoom, isImage, imageReady]);
+
+  // Left/right arrows step through the images in the note.
+  useEffect(() => {
+    if (media?.type !== 'image' || media.images.length <= 1) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'ArrowLeft' && media.index > 0) {
+        event.preventDefault();
+        onNavigate?.(media.index - 1);
+      } else if (
+        event.key === 'ArrowRight' &&
+        media.index < media.images.length - 1
+      ) {
+        event.preventDefault();
+        onNavigate?.(media.index + 1);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [media, onNavigate]);
 
   // Wheel zooming needs a native listener so the page behind the modal does
   // not scroll while the pointer is over the viewer. The dialog content mounts
@@ -256,6 +290,10 @@ export default function NoteLightbox({
     }
   };
 
+  const canGoBack = imageIndex > 0;
+  const canGoNext = imageIndex < images.length - 1;
+  const showNav = media?.type === 'image' && images.length > 1;
+
   const copyCode = async () => {
     if (media?.type !== 'code') return;
     const copied = await copyText(media.text);
@@ -297,7 +335,7 @@ export default function NoteLightbox({
         },
       }}
     >
-      {media?.type === 'image' ? (
+      {media?.type === 'image' && currentImage ? (
         <>
           <Stack
             direction="row"
@@ -309,12 +347,7 @@ export default function NoteLightbox({
                 <IconButton
                   aria-label="Annotate image"
                   onClick={() => {
-                    if (media.type !== 'image') return;
-                    onAnnotate({
-                      src: media.src,
-                      alt: media.alt,
-                      occurrence: media.occurrence ?? 0,
-                    });
+                    onAnnotate(currentImage);
                   }}
                   sx={{
                     color: '#fff',
@@ -338,6 +371,61 @@ export default function NoteLightbox({
               <CloseRoundedIcon />
             </IconButton>
           </Stack>
+
+          {showNav ? (
+            <>
+              <Tooltip title="Previous image">
+                <span>
+                  <IconButton
+                    aria-label="Previous image"
+                    onClick={() => onNavigate?.(imageIndex - 1)}
+                    disabled={!canGoBack}
+                    sx={{
+                      position: 'fixed',
+                      left: { xs: 8, sm: 24 },
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      zIndex: 2,
+                      color: '#fff',
+                      bgcolor: 'rgba(8, 12, 20, 0.62)',
+                      '&:hover': { bgcolor: 'rgba(8, 12, 20, 0.85)' },
+                      '&.Mui-disabled': {
+                        color: 'rgba(255, 255, 255, 0.3)',
+                        bgcolor: 'rgba(8, 12, 20, 0.32)',
+                      },
+                    }}
+                  >
+                    <ChevronLeftRoundedIcon />
+                  </IconButton>
+                </span>
+              </Tooltip>
+              <Tooltip title="Next image">
+                <span>
+                  <IconButton
+                    aria-label="Next image"
+                    onClick={() => onNavigate?.(imageIndex + 1)}
+                    disabled={!canGoNext}
+                    sx={{
+                      position: 'fixed',
+                      right: { xs: 8, sm: 24 },
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      zIndex: 2,
+                      color: '#fff',
+                      bgcolor: 'rgba(8, 12, 20, 0.62)',
+                      '&:hover': { bgcolor: 'rgba(8, 12, 20, 0.85)' },
+                      '&.Mui-disabled': {
+                        color: 'rgba(255, 255, 255, 0.3)',
+                        bgcolor: 'rgba(8, 12, 20, 0.32)',
+                      },
+                    }}
+                  >
+                    <ChevronRightRoundedIcon />
+                  </IconButton>
+                </span>
+              </Tooltip>
+            </>
+          ) : null}
 
           <Box
             ref={setViewport}
@@ -369,8 +457,8 @@ export default function NoteLightbox({
             <Box
               component="img"
               ref={imageRef}
-              src={media.src}
-              alt={media.alt || 'Note image'}
+              src={currentImage.src}
+              alt={currentImage.alt || 'Note image'}
               draggable={false}
               onLoad={() => setImageReady(true)}
               sx={{
@@ -412,6 +500,18 @@ export default function NoteLightbox({
               },
             }}
           >
+            {showNav ? (
+              <Typography
+                variant="caption"
+                sx={{
+                  minWidth: 36,
+                  textAlign: 'center',
+                  fontVariantNumeric: 'tabular-nums',
+                }}
+              >
+                {imageIndex + 1} / {images.length}
+              </Typography>
+            ) : null}
             <Tooltip title="Zoom out">
               <span>
                 <IconButton

@@ -223,7 +223,7 @@ export default function NoteCard({
       if (!(target instanceof HTMLElement)) return;
       if (
         target.closest(
-          'button, a, input, textarea, select, [contenteditable="true"], .MuiChip, [role="button"], .note-card-actions, .note-preview-tools, .note-code-expand, .MuiAutocomplete-root, .MuiAutocomplete-popper',
+          'button, a, input, textarea, select, [contenteditable="true"], .MuiChip, [role="button"], .note-card-actions, .note-preview-tools, .note-code-expand, .editor-image-wrap, .MuiAutocomplete-root, .MuiAutocomplete-popper',
         )
       ) {
         return;

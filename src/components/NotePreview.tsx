@@ -368,17 +368,33 @@ export default function NotePreview({
 
     const imageWrap = target.closest('.editor-image-wrap');
     if (imageWrap) {
+      event.preventDefault();
       event.stopPropagation();
       const image = imageWrap.querySelector('img.editor-image');
       if (image instanceof HTMLImageElement) {
         const root = containerRef.current;
         const siblings = root
-          ? Array.from(root.querySelectorAll<HTMLImageElement>('img.editor-image'))
-          : [];
-        const occurrence = siblings
-          .slice(0, Math.max(0, siblings.indexOf(image)))
-          .filter((item) => item.src === image.src).length;
-        setMedia({ type: 'image', src: image.src, alt: image.alt, occurrence });
+          ? Array.from(
+              root.querySelectorAll<HTMLImageElement>('img.editor-image'),
+            )
+          : [image];
+        const images = siblings.map((item, index) => ({
+          src: item.src,
+          alt: item.alt,
+          occurrence: siblings
+            .slice(0, index)
+            .filter((candidate) => candidate.src === item.src).length,
+        }));
+        const index = Math.max(0, siblings.indexOf(image));
+        setMedia(
+          images.length > 0
+            ? { type: 'image', images, index }
+            : {
+                type: 'image',
+                images: [{ src: image.src, alt: image.alt, occurrence: 0 }],
+                index: 0,
+              },
+        );
       }
     }
   };
@@ -504,6 +520,19 @@ export default function NotePreview({
       <NoteLightbox
         media={media}
         onClose={() => setMedia(null)}
+        onNavigate={(index) => {
+          setMedia((current) =>
+            current?.type === 'image'
+              ? {
+                  ...current,
+                  index: Math.min(
+                    current.images.length - 1,
+                    Math.max(0, index),
+                  ),
+                }
+              : current,
+          );
+        }}
         onAnnotate={(image) => {
           setMedia(null);
           setAnnotating(image);
