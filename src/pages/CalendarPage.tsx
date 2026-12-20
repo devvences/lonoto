@@ -262,7 +262,6 @@ export default function CalendarPage() {
             <Box
               sx={{
                 flex: 1,
-                minHeight: 0,
                 display: 'flex',
                 flexDirection: 'column',
                 border: `1px solid ${theme.palette.outlineVariant}`,
@@ -308,13 +307,13 @@ export default function CalendarPage() {
               <Box
                 sx={{
                   flex: 1,
-                  minHeight: 0,
                   display: 'grid',
                   gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
                   gridTemplateRows: {
-                    xs: 'repeat(6, minmax(78px, 1fr))',
-                    sm: 'repeat(6, minmax(96px, 1fr))',
+                    xs: 'repeat(6, minmax(78px, auto))',
+                    sm: 'repeat(6, minmax(96px, auto))',
                   },
+                  alignContent: 'stretch',
                   gap: '1px',
                   bgcolor: theme.palette.outlineVariant,
                 }}
@@ -356,7 +355,6 @@ export default function CalendarPage() {
                           p: { xs: 0.5, sm: 0.75 },
                           cursor: 'pointer',
                           bgcolor: cellBackground,
-                          opacity: inMonth ? 1 : 0.58,
                           transition:
                             'background-color 120ms ease, background-image 120ms ease',
                           '&:hover': {
@@ -403,6 +401,7 @@ export default function CalendarPage() {
                                       : 'text.primary',
                               fontSize: { xs: 12.5, sm: 13.5 },
                               fontWeight: today ? 700 : 600,
+                              opacity: inMonth ? 1 : 0.65,
                               '&:hover': {
                                 bgcolor: today
                                   ? 'primary.main'
@@ -481,7 +480,7 @@ export default function CalendarPage() {
                                       gap: 0.45,
                                       width: '100%',
                                       minWidth: 0,
-                                      px: { xs: 0.6, sm: 0.85 },
+                                      px: { xs: 0.4, sm: 0.85 },
                                       py: { xs: 0.15, sm: 0.2 },
                                       borderRadius: '999px',
                                       bgcolor: alpha(accent, 0.12),
@@ -521,13 +520,16 @@ export default function CalendarPage() {
                                     ) : null}
                                     <Typography
                                       component="span"
-                                      noWrap
                                       sx={{
+                                        display: 'block',
                                         minWidth: 0,
+                                        flex: '0 1 auto',
                                         fontSize: { xs: 10.5, sm: 12 },
                                         lineHeight: { xs: 1.25, sm: 1.35 },
                                         fontWeight: done ? 700 : 600,
                                         color: accent,
+                                        whiteSpace: 'normal',
+                                        overflowWrap: 'anywhere',
                                       }}
                                     >
                                       {entry.note.title || 'Untitled note'}
