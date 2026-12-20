@@ -489,12 +489,17 @@ export default function CalendarPage() {
                                       gap: 0.45,
                                       width: '100%',
                                       minWidth: 0,
-                                      px: '1px',
-                                      py: { xs: 0.05, sm: 0.1 },
-                                      borderRadius: '4px',
+                                      px: { xs: 0.6, sm: 0.85 },
+                                      py: { xs: 0.15, sm: 0.2 },
+                                      borderRadius: '999px',
+                                      bgcolor: alpha(accent, 0.12),
+                                      boxShadow: `inset 0 0 0 1px ${alpha(accent, 0.18)}`,
                                       textAlign: 'left',
+                                      transition:
+                                        'background-color 120ms ease, box-shadow 120ms ease',
                                       '&:hover': {
-                                        bgcolor: alpha(accent, 0.1),
+                                        bgcolor: alpha(accent, 0.2),
+                                        boxShadow: `inset 0 0 0 1px ${alpha(accent, 0.32)}`,
                                       },
                                     }}
                                   >
@@ -503,8 +508,8 @@ export default function CalendarPage() {
                                       sx={{
                                         display: { xs: 'none', sm: 'block' },
                                         flex: '0 0 auto',
-                                        width: 4,
-                                        height: 4,
+                                        width: 5,
+                                        height: 5,
                                         borderRadius: '50%',
                                         bgcolor: accent,
                                       }}
