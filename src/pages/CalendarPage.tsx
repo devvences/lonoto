@@ -27,6 +27,7 @@ import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlin
 import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { cleanupBlankNotes, createNote, db } from '../db/db';
@@ -59,6 +60,7 @@ export default function CalendarPage() {
 
   const [cursor, setCursor] = useState(() => startOfMonth(new Date()));
   const [selectedDay, setSelectedDay] = useState<Date | null>(null);
+  const [infoOpen, setInfoOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   const collection = useMemo(() => collectDateEntries(notes ?? []), [notes]);
@@ -123,6 +125,12 @@ export default function CalendarPage() {
 
   const loading = notes === undefined;
   const monthLabel = formatMonthYear(cursor);
+  const datedNotesLabel =
+    monthSummary.notes === 0
+      ? 'No dated notes this month'
+      : `${monthSummary.notes} dated ${
+          monthSummary.notes === 1 ? 'note' : 'notes'
+        }`;
 
   return (
     <Box
@@ -130,7 +138,7 @@ export default function CalendarPage() {
         minHeight: '100dvh',
         display: 'flex',
         flexDirection: 'column',
-        pb: { xs: 3, md: 7 },
+        pb: { xs: 1, sm: 1.5, md: 2 },
       }}
     >
       <AppBar
@@ -160,8 +168,9 @@ export default function CalendarPage() {
               variant="caption"
               color="text.secondary"
               sx={{ display: 'block', lineHeight: 1.1 }}
+              noWrap
             >
-              Calendar
+              Calendar · {datedNotesLabel}
             </Typography>
             <Typography
               variant="body2"
@@ -176,6 +185,15 @@ export default function CalendarPage() {
             </Typography>
           </Box>
           <Stack direction="row" alignItems="center" spacing={0.25}>
+            <Tooltip title="Calendar information">
+              <IconButton
+                aria-label="Calendar information"
+                size="small"
+                onClick={() => setInfoOpen(true)}
+              >
+                <InfoOutlinedIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
             <Tooltip title="Previous month">
               <IconButton
                 aria-label="Previous month"
@@ -241,26 +259,6 @@ export default function CalendarPage() {
               </Alert>
             ) : null}
 
-            <Typography
-              variant="caption"
-              color="text.secondary"
-              noWrap
-              sx={{
-                display: 'block',
-                mb: 0.75,
-                px: { xs: 1.5, sm: 0.5 },
-                fontWeight: 500,
-              }}
-            >
-              {monthSummary.notes === 0
-                ? 'No dated notes this month'
-                : `${monthSummary.notes} dated ${
-                    monthSummary.notes === 1 ? 'note' : 'notes'
-                  } · ${monthSummary.entries} ${
-                    monthSummary.entries === 1 ? 'entry' : 'entries'
-                  }`}
-            </Typography>
-
             <Box
               sx={{
                 flex: 1,
@@ -315,7 +313,7 @@ export default function CalendarPage() {
                   gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
                   gridTemplateRows: {
                     xs: 'repeat(6, minmax(78px, 1fr))',
-                    sm: 'repeat(6, minmax(108px, 1fr))',
+                    sm: 'repeat(6, minmax(96px, 1fr))',
                   },
                   gap: '1px',
                   bgcolor: theme.palette.outlineVariant,
@@ -354,7 +352,7 @@ export default function CalendarPage() {
                       <Box
                         onClick={() => setSelectedDay(day)}
                         sx={{
-                          minHeight: { xs: 78, sm: 108 },
+                          minHeight: { xs: 78, sm: 96 },
                           p: { xs: 0.5, sm: 0.75 },
                           cursor: 'pointer',
                           bgcolor: cellBackground,
@@ -585,30 +583,37 @@ export default function CalendarPage() {
                 })}
               </Box>
             </Box>
+          </>
+        )}
+      </Box>
 
-            <Typography
-              variant="caption"
-              color="text.secondary"
-              sx={{ display: 'block', mt: 1.5, px: { xs: 1.5, sm: 0.5 } }}
-            >
+      <Dialog
+        open={infoOpen}
+        onClose={() => setInfoOpen(false)}
+        fullWidth
+        maxWidth="xs"
+      >
+        <DialogTitle>Calendar information</DialogTitle>
+        <DialogContent dividers>
+          <Stack spacing={1.5}>
+            <Typography variant="body2" color="text.secondary">
               Dates come from tags like <code>2026-11-02</code> (all day),{' '}
               <code>2026-11-02t17:00</code> (with a time), or{' '}
               <code>2026-11-02..2026-11-05</code> (a period). Click a day to see
               everything on it; done notes keep a check mark.
             </Typography>
-            <Typography
-              variant="caption"
-              color="text.secondary"
-              sx={{ display: 'block', mt: 0.5, px: { xs: 1.5, sm: 0.5 } }}
-            >
+            <Typography variant="body2" color="text.secondary">
               Weekends are shaded blue. Public holidays from the{' '}
               {HOLIDAY_REGION_LABELS[holidayRegion]} calendar are marked in
               amber. Note names are listed in blue (green once done), with a{' '}
               <code>+N</code> when a day has more notes than fit.
             </Typography>
-          </>
-        )}
-      </Box>
+          </Stack>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, py: 2 }}>
+          <Button onClick={() => setInfoOpen(false)}>Close</Button>
+        </DialogActions>
+      </Dialog>
 
       <Dialog
         open={Boolean(selectedDay)}
