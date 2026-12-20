@@ -528,8 +528,9 @@ export default function CalendarPage() {
                                         lineHeight: { xs: 1.25, sm: 1.35 },
                                         fontWeight: done ? 700 : 600,
                                         color: accent,
-                                        whiteSpace: 'normal',
-                                        overflowWrap: 'anywhere',
+                                        whiteSpace: 'nowrap',
+                                        overflow: 'hidden',
+                                        textOverflow: 'clip',
                                       }}
                                     >
                                       {entry.note.title || 'Untitled note'}
