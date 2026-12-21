@@ -450,11 +450,17 @@ body.is-reordering .note-card * {
 /* Images ------------------------------------------------------------ */
 
 .editor-image-node {
-  margin: 12px 0;
+  margin: 14px 0;
+  display: flex;
+  justify-content: center;
 }
 
+/* Images sit at their natural size, shrink to fit narrow cards, and stay
+   centered like a figure. Tall images are capped so they do not push all the
+   note text off screen. */
 .editor-image-wrap {
-  display: inline-block;
+  position: relative;
+  display: block;
   max-width: 100%;
   border-radius: 12px;
   overflow: hidden;
@@ -471,7 +477,7 @@ body.is-reordering .note-card * {
 .editor-image {
   display: block;
   max-width: 100%;
-  max-height: 520px;
+  max-height: 600px;
   width: auto;
   height: auto;
   object-fit: contain;
@@ -479,7 +485,7 @@ body.is-reordering .note-card * {
 }
 
 .note-preview .editor-image {
-  max-height: 330px;
+  max-height: 420px;
 }
 
 /* Material 3 surfaces keep media and code rounded inside cards too. */

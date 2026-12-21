@@ -55,7 +55,7 @@ function ImageComponent({
         event.stopPropagation();
         setSelected(!selected);
       }}
-      sx={{ position: 'relative', display: 'inline-block', maxWidth: '100%' }}
+      sx={{ position: 'relative' }}
     >
       <img
         className="editor-image"
