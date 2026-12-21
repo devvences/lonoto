@@ -338,6 +338,51 @@ export default function NoteCard({
         />
       ) : null}
 
+      {drag?.enabled ? (
+        <Box
+          className="note-card-drag-handle"
+          role="button"
+          tabIndex={0}
+          aria-label="Drag to reorder this note, or press the up and down arrow keys"
+          title="Drag to reorder"
+          onPointerDown={drag.onPointerDown}
+          onKeyDown={(event) => {
+            if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+              event.preventDefault();
+              drag.onMoveBy(event.key === 'ArrowUp' ? -1 : 1);
+            }
+          }}
+          sx={{
+            position: 'absolute',
+            top: { xs: 15, sm: 19 },
+            left: { xs: 0, sm: 2 },
+            zIndex: 2,
+            width: 15,
+            height: 24,
+            display: 'grid',
+            placeItems: 'center',
+            color: 'text.disabled',
+            cursor: 'grab',
+            touchAction: 'none',
+            userSelect: 'none',
+            transition: 'opacity 120ms ease, color 120ms ease',
+            '&::before': {
+              content: '""',
+              position: 'absolute',
+              inset: -6,
+            },
+            '&:hover': { color: 'primary.main' },
+            '&:active': { cursor: 'grabbing' },
+            '&:focus-visible': {
+              outline: `2px solid ${alpha(accent, 0.7)}`,
+              outlineOffset: 2,
+            },
+          }}
+        >
+          <DragIndicatorRoundedIcon sx={{ fontSize: 16 }} />
+        </Box>
+      ) : null}
+
       <Box sx={{ p: { xs: 2, sm: 2.5 } }}>
         <Box
           sx={{
@@ -368,6 +413,54 @@ export default function NoteCard({
           ) : (
             <Box sx={{ flex: 1, minWidth: 0 }} />
           )}
+          <Tooltip title={doneLabel}>
+            <IconButton
+              aria-label={doneLabel}
+              aria-pressed={recipe ? undefined : done}
+              onClick={(event) => {
+                event.stopPropagation();
+                onToggleDone(note);
+              }}
+              sx={{
+                ...actionButtonSx,
+                width: 30,
+                height: 30,
+                flex: '0 0 auto',
+                mt: -0.75,
+                color: recipe
+                  ? cookedToday
+                    ? 'warning.main'
+                    : 'text.secondary'
+                  : done
+                    ? 'success.main'
+                    : 'text.secondary',
+                '&:hover': {
+                  color: recipe
+                    ? cookedToday
+                      ? 'warning.main'
+                      : 'primary.main'
+                    : done
+                      ? 'success.main'
+                      : 'primary.main',
+                  bgcolor: recipe
+                    ? alpha(theme.palette.warning.main, 0.12)
+                    : done
+                      ? alpha(theme.palette.success.main, 0.12)
+                      : alpha(theme.palette.primary.main, 0.12),
+                },
+              }}
+            >
+              {recipe ? (
+                <RestaurantRoundedIcon />
+              ) : done ? (
+                <RestoreRoundedIcon />
+              ) : movie ? (
+                <VisibilityOutlinedIcon />
+              ) : (
+                <CheckRoundedIcon />
+              )}
+            </IconButton>
+          </Tooltip>
           <IconButton
             aria-label="Note options"
             aria-haspopup="menu"
@@ -569,52 +662,6 @@ export default function NoteCard({
             spacing={0.4}
             sx={{ color: 'text.secondary', minWidth: 0 }}
           >
-            {drag?.enabled ? (
-              <Box
-                className="note-card-drag-handle"
-                role="button"
-                tabIndex={0}
-                aria-label="Drag to reorder this note, or press the up and down arrow keys"
-                title="Drag to reorder"
-                onPointerDown={drag.onPointerDown}
-                onKeyDown={(event) => {
-                  if (
-                    event.key === 'ArrowUp' ||
-                    event.key === 'ArrowDown'
-                  ) {
-                    event.preventDefault();
-                    drag.onMoveBy(event.key === 'ArrowUp' ? -1 : 1);
-                  }
-                }}
-                sx={{
-                  position: 'relative',
-                  flex: '0 0 auto',
-                  width: 18,
-                  height: 24,
-                  ml: -0.5,
-                  display: 'grid',
-                  placeItems: 'center',
-                  color: 'text.disabled',
-                  cursor: 'grab',
-                  touchAction: 'none',
-                  userSelect: 'none',
-                  transition: 'opacity 120ms ease, color 120ms ease',
-                  '&::before': {
-                    content: '""',
-                    position: 'absolute',
-                    inset: -6,
-                  },
-                  '&:hover': { color: 'primary.main' },
-                  '&:active': { cursor: 'grabbing' },
-                  '&:focus-visible': {
-                    outline: `2px solid ${alpha(accent, 0.7)}`,
-                    outlineOffset: 2,
-                  },
-                }}
-              >
-                <DragIndicatorRoundedIcon sx={{ fontSize: 16 }} />
-              </Box>
-            ) : null}
             <ScheduleRoundedIcon sx={{ fontSize: 14, flex: '0 0 auto' }} />
             <Tooltip title={formatDateTime(note.updatedAt)}>
               <Typography
