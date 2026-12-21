@@ -9,10 +9,10 @@ import {
   useTheme,
   type SelectChangeEvent,
 } from '@mui/material';
-import UndoRoundedIcon from '@mui/icons-material/UndoRounded';
-import RedoRoundedIcon from '@mui/icons-material/RedoRounded';
 import FormatBoldRoundedIcon from '@mui/icons-material/FormatBoldRounded';
 import FormatItalicRoundedIcon from '@mui/icons-material/FormatItalicRounded';
+import FormatQuoteRoundedIcon from '@mui/icons-material/FormatQuoteRounded';
+import CodeRoundedIcon from '@mui/icons-material/CodeRounded';
 import FormatListBulletedRoundedIcon from '@mui/icons-material/FormatListBulletedRounded';
 import FormatListNumberedRoundedIcon from '@mui/icons-material/FormatListNumberedRounded';
 import ChecklistRoundedIcon from '@mui/icons-material/ChecklistRounded';
@@ -28,8 +28,6 @@ import {
   $getSelection,
   $isRangeSelection,
   FORMAT_TEXT_COMMAND,
-  REDO_COMMAND,
-  UNDO_COMMAND,
   type TextFormatType,
 } from 'lexical';
 import { $findMatchingParent, mergeRegister } from '@lexical/utils';
@@ -100,14 +98,17 @@ function ToolbarButton({
           aria-pressed={active}
           onClick={onClick}
           sx={{
-            width: { xs: 38, md: 34 },
-            height: { xs: 38, md: 34 },
+            width: { xs: 48, sm: 38 },
+            height: { xs: 48, sm: 38 },
             color: active
               ? theme.palette.onSecondaryContainer
               : theme.palette.onSurfaceVariant,
             bgcolor: active
               ? theme.palette.secondaryContainer
               : 'transparent',
+            '& .MuiSvgIcon-root': {
+              fontSize: { xs: 26, sm: 22 },
+            },
             '&:hover': {
               bgcolor: active
                 ? theme.palette.secondaryContainer
@@ -133,11 +134,39 @@ export default function EditorToolbar({ onNotify }: EditorToolbarProps) {
   const [editor] = useLexicalComposerContext();
   const theme = useTheme();
   const imageInputRef = useRef<HTMLInputElement>(null);
+  const toolbarRef = useRef<HTMLDivElement | null>(null);
   const [state, setState] = useState<ToolbarState>(INITIAL_STATE);
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
   const [linkText, setLinkText] = useState('');
   const [linkExisting, setLinkExisting] = useState(false);
+
+  // Publish the real toolbar height as the bottom toolbar can wrap to two (or
+  // three when editing code) rows on phones. The editor page reserves exactly
+  // that much room plus the safe-area inset so nothing hides behind it.
+  useEffect(() => {
+    const toolbar = toolbarRef.current;
+    if (!toolbar) return;
+    const publish = () => {
+      document.documentElement.style.setProperty(
+        '--editor-toolbar-height',
+        `${toolbar.offsetHeight}px`,
+      );
+    };
+    publish();
+    const observer = new ResizeObserver(publish);
+    observer.observe(toolbar);
+    return () => {
+      observer.disconnect();
+      document.documentElement.style.removeProperty('--editor-toolbar-height');
+    };
+  }, []);
+
+  const sectionDividerSx = {
+    display: { xs: 'none', sm: 'block' },
+    mx: { sm: 0.35 },
+    my: 0.5,
+  } as const;
 
   useEffect(() => {
     const refresh = (editorState = editor.getEditorState()) => {
@@ -307,12 +336,14 @@ export default function EditorToolbar({ onNotify }: EditorToolbarProps) {
 
   return (
     <Box
+      ref={toolbarRef}
       role="toolbar"
       aria-label="Formatting options"
-      className="editor-toolbar hide-scrollbar"
+      className="editor-toolbar"
       sx={{
         // Phones get a fixed bottom toolbar (like a bottom app bar) so the
         // formatting options stay in reach without pushing the note down.
+        // It wraps instead of scrolling so every tool is always visible.
         position: { xs: 'fixed', sm: 'sticky' },
         top: { xs: 'auto', sm: 64 },
         bottom: { xs: 0, sm: 'auto' },
@@ -321,10 +352,9 @@ export default function EditorToolbar({ onNotify }: EditorToolbarProps) {
         zIndex: { xs: theme.zIndex.appBar, sm: 4 },
         display: 'flex',
         alignItems: 'center',
-        flexWrap: { xs: 'nowrap', sm: 'wrap' },
-        overflowX: { xs: 'auto', sm: 'visible' },
-        overscrollBehaviorX: 'contain',
-        gap: { xs: 0.25, sm: 0.35 },
+        flexWrap: 'wrap',
+        overflowX: 'visible',
+        gap: { xs: 0.25, sm: 0.4 },
         p: { xs: 0.5, sm: 0.7 },
         pl: { xs: 'max(8px, env(safe-area-inset-left))', sm: 0.7 },
         pr: { xs: 'max(8px, env(safe-area-inset-right))', sm: 0.7 },
@@ -356,31 +386,16 @@ export default function EditorToolbar({ onNotify }: EditorToolbarProps) {
         },
       }}
     >
-      <ToolbarButton
-        label="Undo (Ctrl/Cmd+Z)"
-        onClick={() => editor.dispatchCommand(UNDO_COMMAND, undefined)}
-      >
-        <UndoRoundedIcon fontSize="small" />
-      </ToolbarButton>
-      <ToolbarButton
-        label="Redo (Ctrl/Cmd+Shift+Z)"
-        onClick={() => editor.dispatchCommand(REDO_COMMAND, undefined)}
-      >
-        <RedoRoundedIcon fontSize="small" />
-      </ToolbarButton>
-
-      <Divider orientation="vertical" flexItem sx={{ mx: 0.35, my: 0.5 }} />
-
       <Select
         size="small"
         value={state.blockType}
         onChange={(event) => applyBlockType(event.target.value as BlockType)}
         aria-label="Block type"
         sx={{
-          minWidth: 122,
-          height: 34,
-          fontSize: 13,
-          '& .MuiSelect-select': { py: 0.7 },
+          minWidth: { xs: 112, sm: 132 },
+          height: { xs: 48, sm: 38 },
+          fontSize: { xs: 14, sm: 13.5 },
+          '& .MuiSelect-select': { py: { xs: 1, sm: 0.8 } },
         }}
       >
         <MenuItem value="paragraph">Paragraph</MenuItem>
@@ -391,7 +406,7 @@ export default function EditorToolbar({ onNotify }: EditorToolbarProps) {
         <MenuItem value="code">Code block</MenuItem>
       </Select>
 
-      <Divider orientation="vertical" flexItem sx={{ mx: 0.35, my: 0.5 }} />
+      <Divider orientation="vertical" flexItem sx={sectionDividerSx} />
 
       <ToolbarButton
         label="Bold (Ctrl/Cmd+B)"
@@ -408,7 +423,28 @@ export default function EditorToolbar({ onNotify }: EditorToolbarProps) {
         <FormatItalicRoundedIcon fontSize="small" />
       </ToolbarButton>
 
-      <Divider orientation="vertical" flexItem sx={{ mx: 0.35, my: 0.5 }} />
+      <Divider orientation="vertical" flexItem sx={sectionDividerSx} />
+
+      <ToolbarButton
+        label="Quote"
+        active={state.blockType === 'quote'}
+        onClick={() =>
+          applyBlockType(state.blockType === 'quote' ? 'paragraph' : 'quote')
+        }
+      >
+        <FormatQuoteRoundedIcon fontSize="small" />
+      </ToolbarButton>
+      <ToolbarButton
+        label="Code block"
+        active={state.blockType === 'code'}
+        onClick={() =>
+          applyBlockType(state.blockType === 'code' ? 'paragraph' : 'code')
+        }
+      >
+        <CodeRoundedIcon fontSize="small" />
+      </ToolbarButton>
+
+      <Divider orientation="vertical" flexItem sx={sectionDividerSx} />
 
       <ToolbarButton
         label="Bulleted list"
@@ -449,7 +485,7 @@ export default function EditorToolbar({ onNotify }: EditorToolbarProps) {
         </>
       ) : null}
 
-      <Divider orientation="vertical" flexItem sx={{ mx: 0.35, my: 0.5 }} />
+      <Divider orientation="vertical" flexItem sx={sectionDividerSx} />
 
       <ToolbarButton label="Add link" active={state.isLink} onClick={openLinkDialog}>
         <LinkRoundedIcon fontSize="small" />
@@ -463,17 +499,17 @@ export default function EditorToolbar({ onNotify }: EditorToolbarProps) {
 
       {state.codeKey ? (
         <>
-          <Divider orientation="vertical" flexItem sx={{ mx: 0.35, my: 0.5 }} />
+          <Divider orientation="vertical" flexItem sx={sectionDividerSx} />
           <Select
             size="small"
             value={state.codeLanguage}
             onChange={changeCodeLanguage}
             aria-label="Code language"
             sx={{
-              minWidth: 142,
-              height: 34,
-              fontSize: 13,
-              '& .MuiSelect-select': { py: 0.7 },
+              minWidth: { xs: 132, sm: 142 },
+              height: { xs: 48, sm: 38 },
+              fontSize: { xs: 14, sm: 13.5 },
+              '& .MuiSelect-select': { py: { xs: 1, sm: 0.8 } },
             }}
           >
             {CODE_LANGUAGES.map((language) => (

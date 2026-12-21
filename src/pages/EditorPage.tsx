@@ -1032,9 +1032,9 @@ export default function EditorPage() {
         sx={{
           pt: { xs: 3, md: 4 },
           // On phones the formatting toolbar is fixed to the bottom edge, so
-          // leave room for it (and the safe-area inset) below the content.
+          // leave room for its measured height below the content.
           pb: {
-            xs: 'calc(84px + env(safe-area-inset-bottom))',
+            xs: 'calc(var(--editor-toolbar-height, 120px) + 24px)',
             sm: 6,
             md: 10,
           },
@@ -1416,7 +1416,7 @@ export default function EditorPage() {
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
         sx={{
           mb: {
-            xs: 'calc(60px + env(safe-area-inset-bottom))',
+            xs: 'calc(var(--editor-toolbar-height, 120px) + 12px)',
             sm: 0,
           },
         }}
