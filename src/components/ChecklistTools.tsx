@@ -7,6 +7,8 @@ import {
   Tooltip,
 } from '@mui/material';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
+import ExpandLessRoundedIcon from '@mui/icons-material/ExpandLessRounded';
+import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
 import RestartAltRoundedIcon from '@mui/icons-material/RestartAltRounded';
 import TaskAltRoundedIcon from '@mui/icons-material/TaskAltRounded';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
@@ -80,6 +82,9 @@ interface ChecklistToolsProps {
   onMarkDone?: () => void;
   done?: boolean;
   doneLabel?: string;
+  /** Board cards hide checked items by default to keep the card compact. */
+  checkedCollapsed?: boolean;
+  onToggleChecked?: () => void;
 }
 
 /**
@@ -92,6 +97,8 @@ export default function ChecklistTools({
   onMarkDone,
   done = false,
   doneLabel = 'Mark as done',
+  checkedCollapsed = false,
+  onToggleChecked,
 }: ChecklistToolsProps) {
   const [editor] = useLexicalComposerContext();
   const [info, setInfo] = useState<ChecklistInfo>(() =>
@@ -192,7 +199,9 @@ export default function ChecklistTools({
     <Stack
       direction="row"
       alignItems="center"
-      spacing={1}
+      flexWrap="wrap"
+      columnGap={1}
+      rowGap={0.5}
       onClick={(event) => event.stopPropagation()}
       sx={{ minHeight: { xs: 38, sm: 30 } }}
     >
@@ -228,8 +237,8 @@ export default function ChecklistTools({
           },
         }}
         sx={{
-          flex: 1,
-          minWidth: 0,
+          flex: '1 1 120px',
+          minWidth: 110,
           '& .MuiInputBase-root': { fontSize: { xs: 15, sm: 15 } },
           '& .MuiInputBase-input': {
             py: { xs: 0.75, sm: 0.25 },
@@ -258,6 +267,41 @@ export default function ChecklistTools({
               <AddRoundedIcon sx={{ fontSize: 18 }} />
             </IconButton>
           </span>
+        </Tooltip>
+      ) : null}
+
+      {info.checkedCount > 0 && onToggleChecked ? (
+        <Tooltip
+          title={
+            checkedCollapsed
+              ? 'Show completed checklist items'
+              : 'Hide completed checklist items'
+          }
+        >
+          <Button
+            size="small"
+            startIcon={
+              checkedCollapsed ? (
+                <ExpandMoreRoundedIcon sx={{ fontSize: 18 }} />
+              ) : (
+                <ExpandLessRoundedIcon sx={{ fontSize: 18 }} />
+              )
+            }
+            onClick={onToggleChecked}
+            sx={{
+              flex: '0 0 auto',
+              minWidth: 0,
+              px: 0.75,
+              fontSize: 12,
+              whiteSpace: 'nowrap',
+              color: 'text.secondary',
+              '&:hover': { color: 'primary.main' },
+            }}
+          >
+            {checkedCollapsed
+              ? `Show ${info.checkedCount} completed`
+              : 'Hide completed'}
+          </Button>
         </Tooltip>
       ) : null}
 

@@ -1034,7 +1034,7 @@ export default function EditorPage() {
           // On phones the formatting toolbar is fixed to the bottom edge, so
           // leave room for its measured height below the content.
           pb: {
-            xs: 'calc(var(--editor-toolbar-height, 120px) + 24px)',
+            xs: 'calc(var(--editor-toolbar-height, 120px) + 24px + var(--editor-keyboard-inset, 0px))',
             sm: 6,
             md: 10,
           },
@@ -1416,7 +1416,7 @@ export default function EditorPage() {
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
         sx={{
           mb: {
-            xs: 'calc(var(--editor-toolbar-height, 120px) + 12px)',
+            xs: 'calc(var(--editor-toolbar-height, 120px) + var(--editor-keyboard-inset, 0px) + 12px)',
             sm: 0,
           },
         }}

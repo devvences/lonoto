@@ -162,6 +162,43 @@ export default function EditorToolbar({ onNotify }: EditorToolbarProps) {
     };
   }, []);
 
+  // On browsers that do not resize the layout viewport for the virtual
+  // keyboard (notably iOS Safari), keep the fixed bottom toolbar above the
+  // keyboard by publishing the keyboard's height as a CSS variable.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    let frame = 0;
+    const publish = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const occluded = window.innerHeight - viewport.height - viewport.offsetTop;
+        // Ignore browser-chrome differences and pinch zoom changes; only a
+        // keyboard-sized occlusion should lift the toolbar.
+        const inset =
+          (viewport.scale ?? 1) <= 1.05 && occluded >= 100
+            ? Math.round(occluded)
+            : 0;
+        document.documentElement.style.setProperty(
+          '--editor-keyboard-inset',
+          `${inset}px`,
+        );
+      });
+    };
+    viewport.addEventListener('resize', publish);
+    viewport.addEventListener('scroll', publish);
+    window.addEventListener('resize', publish);
+    publish();
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      viewport.removeEventListener('resize', publish);
+      viewport.removeEventListener('scroll', publish);
+      window.removeEventListener('resize', publish);
+      document.documentElement.style.removeProperty('--editor-keyboard-inset');
+    };
+  }, []);
+
   const sectionDividerSx = {
     display: { xs: 'none', sm: 'block' },
     mx: { sm: 0.35 },
@@ -346,7 +383,10 @@ export default function EditorToolbar({ onNotify }: EditorToolbarProps) {
         // It wraps instead of scrolling so every tool is always visible.
         position: { xs: 'fixed', sm: 'sticky' },
         top: { xs: 'auto', sm: 64 },
-        bottom: { xs: 0, sm: 'auto' },
+        bottom: {
+          xs: 'var(--editor-keyboard-inset, 0px)',
+          sm: 'auto',
+        },
         left: { xs: 0, sm: 'auto' },
         right: { xs: 0, sm: 'auto' },
         zIndex: { xs: theme.zIndex.appBar, sm: 4 },

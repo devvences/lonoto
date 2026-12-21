@@ -416,6 +416,13 @@ body.is-reordering .note-card * {
   opacity: 0.78;
 }
 
+/* Completed items stay at the end of the list. On board cards they are
+   collapsed behind the "Show completed" control so long checklists stay
+   compact; the editor always shows every item. */
+.note-preview.is-checklist-collapsed .editor-checklist .editor-li-checked {
+  display: none;
+}
+
 /* The board preview is read-only, but checkboxes stay clickable. */
 .note-preview .editor-checklist .editor-li::before {
   cursor: pointer;

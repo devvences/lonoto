@@ -190,6 +190,8 @@ export default function NotePreview({
 }: NotePreviewProps) {
   const theme = useTheme();
   const valid = useMemo(() => isValidBody(body), [body]);
+  const [showChecked, setShowChecked] = useState(false);
+  const checkedCollapsed = !showChecked;
   const [media, setMedia] = useState<LightboxMedia | null>(null);
   const [annotating, setAnnotating] = useState<{
     src: string;
@@ -285,10 +287,14 @@ export default function NotePreview({
       list.style.paddingBottom = padding;
     }
 
-    const items = list.querySelectorAll<HTMLElement>(':scope > .editor-li');
-    const lastItem = items.length > 0 ? items[items.length - 1] : list;
-    const baseBottom = lastItem.getBoundingClientRect().bottom;
+    const items = Array.from(
+      list.querySelectorAll<HTMLElement>(':scope > .editor-li'),
+    ).filter((item) => item.getClientRects().length > 0);
+    const lastItem = items.length > 0 ? items[items.length - 1] : null;
     const listRect = list.getBoundingClientRect();
+    const baseBottom = lastItem
+      ? lastItem.getBoundingClientRect().bottom
+      : listRect.top;
 
     const next: ToolsBox = {
       top: Math.round((baseBottom - rootRect.top) * 2) / 2,
@@ -345,7 +351,7 @@ export default function NotePreview({
       window.removeEventListener('resize', schedule);
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [measureCode, valid]);
+  }, [measureCode, valid, showChecked]);
 
   const handlePreviewClick = (event: ReactMouseEvent<HTMLDivElement>) => {
     const target = event.target;
@@ -435,7 +441,9 @@ export default function NotePreview({
   return (
     <Box
       ref={containerRef}
-      className={`note-preview${recipe ? ' is-recipe' : ''}`}
+      className={`note-preview${recipe ? ' is-recipe' : ''}${
+        checkedCollapsed ? ' is-checklist-collapsed' : ''
+      }`}
       onClick={handlePreviewClick}
       sx={{
         position: 'relative',
@@ -478,6 +486,8 @@ export default function NotePreview({
                   onMarkDone={onMarkDone}
                   done={done}
                   doneLabel={doneLabel}
+                  checkedCollapsed={checkedCollapsed}
+                  onToggleChecked={() => setShowChecked((value) => !value)}
                 />
               </Box>
             </>
