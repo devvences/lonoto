@@ -4,7 +4,11 @@ import {
   Box,
   Card,
   Chip,
+  Divider,
   IconButton,
+  ListItemIcon,
+  Menu,
+  MenuItem,
   Stack,
   TextField,
   Tooltip,
@@ -13,11 +17,9 @@ import {
 } from '@mui/material';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded';
 import PushPinOutlinedIcon from '@mui/icons-material/PushPinOutlined';
 import PushPinRoundedIcon from '@mui/icons-material/PushPinRounded';
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import DragIndicatorRoundedIcon from '@mui/icons-material/DragIndicatorRounded';
 import ScheduleRoundedIcon from '@mui/icons-material/ScheduleRounded';
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
@@ -25,6 +27,8 @@ import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import RestoreRoundedIcon from '@mui/icons-material/RestoreRounded';
 import RestaurantRoundedIcon from '@mui/icons-material/RestaurantRounded';
 import LinkRoundedIcon from '@mui/icons-material/LinkRounded';
+import MoreHorizRoundedIcon from '@mui/icons-material/MoreHorizRounded';
+import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import {
   useCallback,
   useEffect,
@@ -157,6 +161,9 @@ export default function NoteCard({
     nextDateReminder && isReminderToday(nextDateReminder, now)
       ? nextDateReminder
       : null;
+  const todayEventLabel = todayEvent
+    ? formatReminderWhen(todayEvent, now)
+    : null;
   const doneLabel = recipe
     ? cookedToday
       ? `Mark as cooked again · last cooked ${formatRelative(cookedAt)}`
@@ -167,18 +174,24 @@ export default function NoteCard({
         ? 'Mark as seen'
         : 'Mark as done';
 
-  const addChipSx = {
-    border: '1px solid',
-    borderColor: theme.palette.outlineVariant,
-    bgcolor: 'transparent',
-    color: 'text.secondary',
+  const statusChipSx = {
+    pointerEvents: 'none',
+    height: 22,
+    maxWidth: '100%',
+    fontSize: 11.5,
     fontWeight: 500,
-    '& .MuiChip-icon': { color: 'text.secondary' },
-    '&:hover': {
-      borderColor: alpha(accent, 0.65),
-      bgcolor: alpha(accent, 0.08),
+    color: 'primary.main',
+    bgcolor: alpha(accent, 0.08),
+    border: `1px solid ${alpha(accent, 0.28)}`,
+    '& .MuiChip-label': {
+      px: 0.75,
+      overflow: 'hidden',
+      textOverflow: 'ellipsis',
+    },
+    '& .MuiChip-icon': {
+      ml: 0.75,
+      mr: -0.25,
       color: 'primary.main',
-      '& .MuiChip-icon': { color: 'primary.main' },
     },
   };
 
@@ -194,6 +207,7 @@ export default function NoteCard({
 
   const [addingTag, setAddingTag] = useState(false);
   const [tagDraft, setTagDraft] = useState('');
+  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const tagEditorRef = useRef<HTMLDivElement>(null);
   // Selecting a suggestion or pressing Escape must not also commit the typed
   // prefix from the delayed blur handler. Reset each time the editor opens.
@@ -203,6 +217,13 @@ export default function NoteCard({
     setAddingTag(false);
     setTagDraft('');
   }, []);
+
+  const handleMenuAction =
+    (action: () => void) => (event: ReactMouseEvent<HTMLLIElement>) => {
+      event.stopPropagation();
+      setMenuAnchor(null);
+      action();
+    };
 
   useEffect(() => {
     if (!addingTag) return;
@@ -229,7 +250,7 @@ export default function NoteCard({
       if (!(target instanceof HTMLElement)) return;
       if (
         target.closest(
-          'button, a, input, textarea, select, [contenteditable="true"], .MuiChip, [role="button"], .note-card-actions, .note-preview-tools, .note-code-expand, .editor-image-wrap, .MuiAutocomplete-root, .MuiAutocomplete-popper',
+          'button, a, input, textarea, select, [contenteditable="true"], .MuiChip, [role="button"], .note-preview-tools, .note-code-expand, .editor-image-wrap, .MuiAutocomplete-root, .MuiAutocomplete-popper',
         )
       ) {
         return;
@@ -321,113 +342,85 @@ export default function NoteCard({
         <Box
           sx={{
             display: 'flex',
-            alignItems: 'center',
+            alignItems: 'flex-start',
             gap: 0.5,
-            height: 28,
-            mt: { xs: -2, sm: -2.5 },
-            mb: 0.6,
           }}
         >
-          <Box
-            className="note-card-drag-handle"
-            role="button"
-            tabIndex={drag?.enabled ? 0 : -1}
-            aria-label="Drag to reorder this note, or press the up and down arrow keys"
-            aria-hidden={drag?.enabled ? undefined : true}
-            title={drag?.enabled ? 'Drag to reorder' : undefined}
-            onPointerDown={drag?.enabled ? drag.onPointerDown : undefined}
-            onKeyDown={
-              drag?.enabled
-                ? (event) => {
-                    if (
-                      event.key === 'ArrowUp' ||
-                      event.key === 'ArrowDown'
-                    ) {
-                      event.preventDefault();
-                      drag.onMoveBy(event.key === 'ArrowUp' ? -1 : 1);
-                    }
-                  }
-                : undefined
-            }
+          {showTitle ? (
+            <Typography
+              component="h2"
+              className="note-card-title"
+              sx={{
+                flex: 1,
+                minWidth: 0,
+                mb: todayEvent || note.pinned ? 0.5 : 1,
+                color: 'text.primary',
+                fontWeight: 500,
+                fontSize: { xs: 18, sm: 20 },
+                lineHeight: 1.35,
+                letterSpacing: 0,
+                overflowWrap: 'anywhere',
+                cursor: 'pointer',
+              }}
+            >
+              {note.title}
+            </Typography>
+          ) : (
+            <Box sx={{ flex: 1, minWidth: 0 }} />
+          )}
+          <IconButton
+            aria-label="Note options"
+            aria-haspopup="menu"
+            aria-expanded={Boolean(menuAnchor)}
+            onClick={(event) => {
+              event.stopPropagation();
+              setMenuAnchor(event.currentTarget);
+            }}
             sx={{
-              position: 'relative',
+              ...actionButtonSx,
+              width: 30,
+              height: 30,
               flex: '0 0 auto',
-              width: 15,
-              height: 22,
-              ml: -0.55,
-              display: 'grid',
-              placeItems: 'center',
-              color: 'text.disabled',
-              cursor: 'grab',
-              touchAction: 'none',
-              userSelect: 'none',
-              visibility: drag?.enabled ? 'visible' : 'hidden',
-              transition: 'opacity 120ms ease, color 120ms ease',
-              '&::before': {
-                content: '""',
-                position: 'absolute',
-                inset: -6,
-              },
-              '&:hover': { color: 'primary.main' },
-              '&:active': { cursor: 'grabbing' },
-              '&:focus-visible': {
-                outline: `2px solid ${alpha(accent, 0.7)}`,
-                outlineOffset: 2,
+              mt: -0.75,
+              mr: -1,
+              color: 'text.secondary',
+              '&:hover': {
+                color: 'text.primary',
+                bgcolor: alpha(theme.palette.onSurface, 0.08),
               },
             }}
           >
-            <DragIndicatorRoundedIcon sx={{ fontSize: 16 }} />
-          </Box>
-
-          {todayEvent ? (
-            <Chip
-              size="small"
-              icon={<EventOutlinedIcon sx={{ fontSize: 14 }} />}
-              label={formatReminderWhen(todayEvent, now)}
-              aria-label={`Happening ${formatReminderWhen(todayEvent, now)}`}
-              sx={{
-                pointerEvents: 'none',
-                height: 22,
-                maxWidth: '100%',
-                fontSize: 11.5,
-                fontWeight: 500,
-                color: 'primary.main',
-                bgcolor: alpha(accent, 0.08),
-                border: `1px solid ${alpha(accent, 0.28)}`,
-                '& .MuiChip-label': {
-                  px: 0.75,
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                },
-                '& .MuiChip-icon': {
-                  ml: 0.75,
-                  mr: -0.25,
-                  color: 'primary.main',
-                },
-              }}
-            />
-          ) : null}
-
+            <MoreHorizRoundedIcon sx={{ fontSize: 20 }} />
+          </IconButton>
         </Box>
 
-        {showTitle ? (
-          <Typography
-            component="h2"
-            className="note-card-title"
-            sx={{
-              width: '100%',
-              mb: 1,
-              color: note.pinned ? 'primary.main' : 'text.primary',
-              fontWeight: 500,
-              fontSize: { xs: 17.5, sm: 19 },
-              lineHeight: 1.35,
-              letterSpacing: 0,
-              overflowWrap: 'anywhere',
-              cursor: 'pointer',
-            }}
+        {todayEvent || note.pinned ? (
+          <Stack
+            direction="row"
+            flexWrap="wrap"
+            alignItems="center"
+            gap={0.6}
+            sx={{ mb: 1 }}
           >
-            {note.title}
-          </Typography>
+            {todayEvent ? (
+              <Chip
+                size="small"
+                icon={<EventOutlinedIcon sx={{ fontSize: 14 }} />}
+                label={todayEventLabel}
+                aria-label={`Happening ${todayEventLabel}`}
+                sx={statusChipSx}
+              />
+            ) : null}
+            {note.pinned ? (
+              <Chip
+                size="small"
+                icon={<PushPinRoundedIcon sx={{ fontSize: 14 }} />}
+                label="Pinned"
+                aria-label="Pinned note"
+                sx={statusChipSx}
+              />
+            ) : null}
+          </Stack>
         ) : null}
 
         <NotePreview
@@ -441,369 +434,313 @@ export default function NoteCard({
           doneLabel={recipe ? 'Mark as cooked' : undefined}
         />
 
-        <Stack
-          direction="row"
-          flexWrap="wrap"
-          alignItems="center"
-          gap={0.6}
-          sx={{ mt: 1.4 }}
-        >
-          {note.tags.map((tag) => {
-            const dateInfo = parseDateTag(tag);
-            const isNextDate =
-              nextDateReminder?.info.tag === tag &&
-              nextDateReminder.dayOffset <= 1;
-            return (
-              <TagChip
-                key={tag}
-                className="note-tag-chip"
-                tag={tag}
-                label={
-                  dateInfo
-                    ? dateInfo.periodLabel ?? formatDateTagLabel(dateInfo)
-                    : undefined
-                }
-                emphasis={isNextDate}
-                selected={isTagSelected(tag)}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onTagClick(tag);
-                }}
-                onDelete={(event) => {
-                  event.stopPropagation();
-                  handleTagsChange(
-                    note.tags.filter((item) => item !== tag),
-                  );
-                }}
-              />
-            );
-          })}
-
-          {note.tags.includes('link') && !hasPreview && onEditLink ? (
-            <Chip
-              className="note-tag-add"
-              size="small"
-              icon={<LinkRoundedIcon sx={{ fontSize: 14 }} />}
-              label="Link preview"
-              onClick={(event) => {
-                event.stopPropagation();
-                onEditLink(note);
-              }}
-              sx={addChipSx}
-            />
-          ) : null}
-
-          {cookedToday ? (
-            <Tooltip
-              title={
-                onClearCooked
-                  ? 'Remove the cooked mark'
-                  : `Cooked ${formatRelative(cookedAt)}`
-              }
-            >
-              <Chip
-                className="note-cooked-chip"
-                size="small"
-                icon={<RestaurantRoundedIcon sx={{ fontSize: 14 }} />}
-                label={`Cooked ${formatRelative(cookedAt)}`}
-                onDelete={
-                  onClearCooked
-                    ? (event) => {
-                        event.stopPropagation();
-                        onClearCooked(note);
-                      }
-                    : undefined
-                }
-                sx={{
-                  color: 'warning.main',
-                  bgcolor: alpha(theme.palette.warning.main, 0.14),
-                  fontWeight: 500,
-                  '& .MuiChip-icon': { color: 'warning.main' },
-                  '& .MuiChip-deleteIcon': {
-                    color: 'warning.main',
-                    opacity: 0.7,
-                    '&:hover': { color: 'warning.main', opacity: 1 },
-                  },
-                }}
-              />
-            </Tooltip>
-          ) : null}
-
-          {addingTag ? (
-            <Autocomplete
-              ref={tagEditorRef}
-              freeSolo
-              autoFocus
-              openOnFocus
-              disableClearable
-              forcePopupIcon={false}
-              size="small"
-              options={availableTags}
-              value={undefined}
-              inputValue={tagDraft}
-              onInputChange={(_, value, reason) => {
-                if (reason === 'reset') return;
-                setTagDraft(value);
-              }}
-              onChange={(_, value) => {
-                if (typeof value !== 'string') return;
-                skipBlurCommitRef.current = true;
-                handleTagsChange([...note.tags, value]);
-                closeTagEditor();
-              }}
-              onBlur={() => {
-                // Let a click on a suggestion finish before committing the
-                // typed draft and collapsing. If the blur was caused by
-                // leaving the field, keep the typed tag instead of losing it.
-                window.setTimeout(() => {
-                  if (skipBlurCommitRef.current) return;
-                  commitTagDraft();
-                  closeTagEditor();
-                }, 0);
-              }}
-              onKeyDown={(event) => {
-                if (event.key === 'Escape') {
-                  skipBlurCommitRef.current = true;
-                  event.preventDefault();
-                  closeTagEditor();
-                }
-              }}
-              renderInput={(params) => (
-                <TextField
-                  {...params}
-                  variant="standard"
-                  placeholder="Add tag…"
-                  slotProps={{
-                    htmlInput: {
-                      ...params.inputProps,
-                      'aria-label': 'Add tag',
-                    },
-                  }}
-                  sx={{
-                    '& .MuiInputBase-root': { p: 0 },
-                    '& .MuiInputBase-input': {
-                      fontSize: 12.5,
-                      p: 0,
-                      minWidth: 90,
-                    },
-                    '& .MuiInputBase-input::placeholder': {
-                      color: 'text.disabled',
-                      opacity: 1,
-                    },
+        {note.tags.length > 0 || cookedToday || addingTag ? (
+          <Stack
+            direction="row"
+            flexWrap="wrap"
+            alignItems="center"
+            gap={0.6}
+            sx={{ mt: 1.4 }}
+          >
+            {note.tags.map((tag) => {
+              const dateInfo = parseDateTag(tag);
+              const isNextDate =
+                nextDateReminder?.info.tag === tag &&
+                nextDateReminder.dayOffset <= 1;
+              return (
+                <TagChip
+                  key={tag}
+                  className="note-tag-chip"
+                  tag={tag}
+                  label={
+                    dateInfo
+                      ? dateInfo.periodLabel ?? formatDateTagLabel(dateInfo)
+                      : undefined
+                  }
+                  emphasis={isNextDate}
+                  selected={isTagSelected(tag)}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onTagClick(tag);
                   }}
                 />
-              )}
-              sx={{ width: 160 }}
-            />
-          ) : (
-            <Chip
-              className="note-tag-add"
-              size="small"
-              icon={<AddRoundedIcon sx={{ fontSize: 14 }} />}
-              label="Add tag"
-              onClick={(event) => {
-                event.stopPropagation();
-                skipBlurCommitRef.current = false;
-                setAddingTag(true);
-              }}
-              sx={addChipSx}
-            />
-          )}
+              );
+            })}
 
-          <Tooltip title="Add a date or date & time tag">
-            <Chip
-              className="note-tag-add"
-              size="small"
-              icon={<EventOutlinedIcon sx={{ fontSize: 14 }} />}
-              label="Date"
-              onClick={(event) => {
-                event.stopPropagation();
-                onAddDate(note);
-              }}
-              sx={addChipSx}
-            />
-          </Tooltip>
-        </Stack>
+            {cookedToday ? (
+              <Tooltip title={formatDateTime(cookedAt)}>
+                <Chip
+                  className="note-cooked-chip"
+                  size="small"
+                  icon={<RestaurantRoundedIcon sx={{ fontSize: 14 }} />}
+                  label={`Cooked ${formatRelative(cookedAt)}`}
+                  sx={{
+                    pointerEvents: 'none',
+                    color: 'warning.main',
+                    bgcolor: alpha(theme.palette.warning.main, 0.14),
+                    fontWeight: 500,
+                    '& .MuiChip-icon': { color: 'warning.main' },
+                  }}
+                />
+              </Tooltip>
+            ) : null}
+
+            {addingTag ? (
+              <Autocomplete
+                ref={tagEditorRef}
+                freeSolo
+                autoFocus
+                openOnFocus
+                disableClearable
+                forcePopupIcon={false}
+                size="small"
+                options={availableTags}
+                value={undefined}
+                inputValue={tagDraft}
+                onInputChange={(_, value, reason) => {
+                  if (reason === 'reset') return;
+                  setTagDraft(value);
+                }}
+                onChange={(_, value) => {
+                  if (typeof value !== 'string') return;
+                  skipBlurCommitRef.current = true;
+                  handleTagsChange([...note.tags, value]);
+                  closeTagEditor();
+                }}
+                onBlur={() => {
+                  // Let a click on a suggestion finish before committing the
+                  // typed draft and collapsing. If the blur was caused by
+                  // leaving the field, keep the typed tag instead of losing it.
+                  window.setTimeout(() => {
+                    if (skipBlurCommitRef.current) return;
+                    commitTagDraft();
+                    closeTagEditor();
+                  }, 0);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') {
+                    skipBlurCommitRef.current = true;
+                    event.preventDefault();
+                    closeTagEditor();
+                  }
+                }}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    variant="standard"
+                    placeholder="Add tag…"
+                    slotProps={{
+                      htmlInput: {
+                        ...params.inputProps,
+                        'aria-label': 'Add tag',
+                      },
+                    }}
+                    sx={{
+                      '& .MuiInputBase-root': { p: 0 },
+                      '& .MuiInputBase-input': {
+                        fontSize: 12.5,
+                        p: 0,
+                        minWidth: 90,
+                      },
+                      '& .MuiInputBase-input::placeholder': {
+                        color: 'text.disabled',
+                        opacity: 1,
+                      },
+                    }}
+                  />
+                )}
+                sx={{ width: 160 }}
+              />
+            ) : null}
+          </Stack>
+        ) : null}
 
         <Box
           sx={{
             display: 'flex',
             alignItems: 'center',
-            gap: 1,
+            gap: 0.75,
             mt: 1.1,
           }}
         >
           <Stack
             direction="row"
             alignItems="center"
-            spacing={0.6}
+            spacing={0.4}
             sx={{ color: 'text.secondary', minWidth: 0 }}
           >
+            {drag?.enabled ? (
+              <Box
+                className="note-card-drag-handle"
+                role="button"
+                tabIndex={0}
+                aria-label="Drag to reorder this note, or press the up and down arrow keys"
+                title="Drag to reorder"
+                onPointerDown={drag.onPointerDown}
+                onKeyDown={(event) => {
+                  if (
+                    event.key === 'ArrowUp' ||
+                    event.key === 'ArrowDown'
+                  ) {
+                    event.preventDefault();
+                    drag.onMoveBy(event.key === 'ArrowUp' ? -1 : 1);
+                  }
+                }}
+                sx={{
+                  position: 'relative',
+                  flex: '0 0 auto',
+                  width: 18,
+                  height: 24,
+                  ml: -0.5,
+                  display: 'grid',
+                  placeItems: 'center',
+                  color: 'text.disabled',
+                  cursor: 'grab',
+                  touchAction: 'none',
+                  userSelect: 'none',
+                  transition: 'opacity 120ms ease, color 120ms ease',
+                  '&::before': {
+                    content: '""',
+                    position: 'absolute',
+                    inset: -6,
+                  },
+                  '&:hover': { color: 'primary.main' },
+                  '&:active': { cursor: 'grabbing' },
+                  '&:focus-visible': {
+                    outline: `2px solid ${alpha(accent, 0.7)}`,
+                    outlineOffset: 2,
+                  },
+                }}
+              >
+                <DragIndicatorRoundedIcon sx={{ fontSize: 16 }} />
+              </Box>
+            ) : null}
             <ScheduleRoundedIcon sx={{ fontSize: 14, flex: '0 0 auto' }} />
             <Tooltip title={formatDateTime(note.updatedAt)}>
-              <Typography variant="caption" noWrap sx={{ fontSize: 11.5 }}>
+              <Typography
+                component="span"
+                variant="caption"
+                noWrap
+                sx={{ fontSize: 11.5 }}
+              >
                 {formatRelative(note.updatedAt)}
               </Typography>
             </Tooltip>
           </Stack>
-
-          <Box
-            className="note-card-actions"
-            sx={{
-              position: 'absolute',
-              top: 1,
-              right: 2,
-              zIndex: 3,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 0.1,
-              height: { xs: 32, sm: 28 },
-              px: 0.25,
-              flex: '0 0 auto',
-              borderRadius: '8px',
-              border: '1px solid transparent',
-              bgcolor: 'transparent',
-              pointerEvents: 'none',
-              transition:
-                'background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease',
-              // The toolbar sits inside the card's top edge, above the title,
-              // so the title still gets the whole card width.
-              '@media (hover: hover)': {
-                '.note-card:hover &, .note-card:focus-within &': {
-                  bgcolor: theme.palette.surfaceContainerHigh,
-                  borderColor: 'transparent',
-                  boxShadow: dark
-                    ? '0 2px 6px rgba(0,0,0,0.45)'
-                    : '0 1px 3px rgba(60,64,67,0.24)',
-                },
-              },
-              '@media (hover: none)': {
-                bgcolor: theme.palette.surfaceContainerHigh,
-                borderColor: 'transparent',
-                boxShadow: dark
-                  ? '0 2px 6px rgba(0,0,0,0.45)'
-                  : '0 1px 3px rgba(60,64,67,0.24)',
-              },
-            }}
-          >
-            <Tooltip title="Copy content">
-              <IconButton
-                aria-label="Copy note content"
-                onClick={() => onCopy(note)}
-                sx={{
-                  ...actionButtonSx,
-                  '&:hover': {
-                    color: 'primary.main',
-                    bgcolor: alpha(theme.palette.primary.main, 0.12),
-                  },
-                }}
-              >
-                <ContentCopyRoundedIcon />
-              </IconButton>
-            </Tooltip>
-
-            <Tooltip title="Edit note">
-              <IconButton
-                aria-label="Edit note"
-                onClick={() => onOpen(note.id)}
-                sx={{
-                  ...actionButtonSx,
-                  '&:hover': {
-                    color: 'primary.main',
-                    bgcolor: alpha(theme.palette.primary.main, 0.12),
-                  },
-                }}
-              >
-                <EditOutlinedIcon />
-              </IconButton>
-            </Tooltip>
-
-            <Tooltip title={note.pinned ? 'Unpin note' : 'Pin note'}>
-              <IconButton
-                aria-label={note.pinned ? 'Unpin note' : 'Pin note'}
-                onClick={() => onTogglePin(note)}
-                className={note.pinned ? 'is-pinned' : undefined}
-                sx={{
-                  ...actionButtonSx,
-                  color: note.pinned ? 'primary.main' : 'text.secondary',
-                  '&:hover': {
-                    color: 'primary.main',
-                    bgcolor: alpha(theme.palette.primary.main, 0.12),
-                  },
-                }}
-              >
-                {note.pinned ? (
-                  <PushPinRoundedIcon />
-                ) : (
-                  <PushPinOutlinedIcon sx={{ transform: 'rotate(35deg)' }} />
-                )}
-              </IconButton>
-            </Tooltip>
-
-            {/* The done/seen action stays visible on every card; the other
-                actions only fade in on hover. Keeping their layout space
-                means this button never shifts under the pointer. */}
-            <Tooltip title={doneLabel}>
-              <IconButton
-                aria-label={doneLabel}
-                aria-pressed={recipe ? undefined : done}
-                onClick={() => onToggleDone(note)}
-                className={`is-done-toggle${done && !recipe ? ' is-done' : ''}`}
-                sx={{
-                  ...actionButtonSx,
-                  color: recipe
-                    ? cookedToday
-                      ? 'warning.main'
-                      : 'text.secondary'
-                    : done
-                      ? 'success.main'
-                      : 'text.secondary',
-                  '&:hover': {
-                    color: recipe
-                      ? cookedToday
-                        ? 'warning.main'
-                        : 'primary.main'
-                      : done
-                        ? 'success.main'
-                        : 'primary.main',
-                    bgcolor: recipe
-                      ? alpha(theme.palette.warning.main, 0.12)
-                      : done
-                        ? alpha(theme.palette.success.main, 0.12)
-                        : alpha(theme.palette.primary.main, 0.12),
-                  },
-                }}
-              >
-                {recipe ? (
-                  <RestaurantRoundedIcon />
-                ) : done ? (
-                  <RestoreRoundedIcon />
-                ) : movie ? (
-                  <VisibilityOutlinedIcon />
-                ) : (
-                  <CheckRoundedIcon />
-                )}
-              </IconButton>
-            </Tooltip>
-
-            <Tooltip title="Delete note">
-              <IconButton
-                aria-label="Delete note"
-                onClick={() => onDelete(note)}
-                sx={{
-                  ...actionButtonSx,
-                  '&:hover': {
-                    color: 'error.main',
-                    bgcolor: alpha(theme.palette.error.main, 0.12),
-                  },
-                }}
-              >
-                <CloseRoundedIcon />
-              </IconButton>
-            </Tooltip>
-          </Box>
         </Box>
       </Box>
+
+      <Menu
+        anchorEl={menuAnchor}
+        open={Boolean(menuAnchor)}
+        onClose={() => setMenuAnchor(null)}
+        disableRestoreFocus
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+        slotProps={{
+          paper: {
+            sx: {
+              mt: 0.5,
+              minWidth: 200,
+              borderRadius: '12px',
+              border: `1px solid ${theme.palette.outlineVariant}`,
+              boxShadow: dark
+                ? '0 4px 12px 2px rgba(0,0,0,0.35), 0 1px 3px rgba(0,0,0,0.4)'
+                : '0 4px 12px 2px rgba(60,64,67,0.16), 0 1px 3px rgba(60,64,67,0.24)',
+              '& .MuiMenuItem-root': { fontSize: 14, py: 0.75 },
+              '& .MuiListItemIcon-root': {
+                minWidth: 32,
+                color: 'text.secondary',
+              },
+            },
+          },
+        }}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <MenuItem onClick={handleMenuAction(() => onToggleDone(note))}>
+          <ListItemIcon>
+            {recipe ? (
+              <RestaurantRoundedIcon fontSize="small" />
+            ) : done ? (
+              <RestoreRoundedIcon fontSize="small" />
+            ) : movie ? (
+              <VisibilityOutlinedIcon fontSize="small" />
+            ) : (
+              <CheckRoundedIcon fontSize="small" />
+            )}
+          </ListItemIcon>
+          {doneLabel}
+        </MenuItem>
+        <MenuItem onClick={handleMenuAction(() => onTogglePin(note))}>
+          <ListItemIcon>
+            {note.pinned ? (
+              <PushPinRoundedIcon fontSize="small" />
+            ) : (
+              <PushPinOutlinedIcon
+                fontSize="small"
+                sx={{ transform: 'rotate(35deg)' }}
+              />
+            )}
+          </ListItemIcon>
+          {note.pinned ? 'Unpin note' : 'Pin note'}
+        </MenuItem>
+        <MenuItem
+          onClick={handleMenuAction(() => {
+            skipBlurCommitRef.current = false;
+            setAddingTag(true);
+          })}
+        >
+          <ListItemIcon>
+            <AddRoundedIcon fontSize="small" />
+          </ListItemIcon>
+          Add tag
+        </MenuItem>
+        <MenuItem onClick={handleMenuAction(() => onAddDate(note))}>
+          <ListItemIcon>
+            <EventOutlinedIcon fontSize="small" />
+          </ListItemIcon>
+          Add date
+        </MenuItem>
+        <MenuItem onClick={handleMenuAction(() => onCopy(note))}>
+          <ListItemIcon>
+            <ContentCopyRoundedIcon fontSize="small" />
+          </ListItemIcon>
+          Copy content
+        </MenuItem>
+        {note.tags.includes('link') && !hasPreview && onEditLink ? (
+          <MenuItem
+            onClick={handleMenuAction(() => onEditLink(note))}
+          >
+            <ListItemIcon>
+              <LinkRoundedIcon fontSize="small" />
+            </ListItemIcon>
+            Add link preview
+          </MenuItem>
+        ) : null}
+        {cookedToday && onClearCooked ? (
+          <MenuItem
+            onClick={handleMenuAction(() => onClearCooked(note))}
+          >
+            <ListItemIcon>
+              <RestaurantRoundedIcon fontSize="small" />
+            </ListItemIcon>
+            Clear cooked mark
+          </MenuItem>
+        ) : null}
+        <Divider sx={{ my: 0.5 }} />
+        <MenuItem
+          onClick={handleMenuAction(() => onDelete(note))}
+          sx={{
+            color: 'error.main',
+            '& .MuiListItemIcon-root': { color: 'error.main' },
+          }}
+        >
+          <ListItemIcon>
+            <DeleteOutlineRoundedIcon fontSize="small" />
+          </ListItemIcon>
+          Delete note
+        </MenuItem>
+      </Menu>
     </Card>
   );
 }

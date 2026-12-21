@@ -51,49 +51,6 @@
   }
 }
 
-/* Card actions stay hidden until the card is hovered or contains focus. */
-.note-card-actions button {
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 120ms ease;
-}
-
-.note-card:hover .note-card-actions button,
-.note-card:focus-within .note-card-actions button,
-.note-card-actions button.is-pinned,
-/* Done/seen is the primary card action, so keep it visible at all times. */
-.note-card-actions button.is-done-toggle {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-@media (hover: none) {
-  .note-card-actions button {
-    opacity: 1;
-    pointer-events: auto;
-  }
-}
-
-/* Tag removal is part of the card's hover-reveal editing affordances. */
-.note-tag-chip .MuiChip-deleteIcon {
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 120ms ease;
-}
-
-.note-card:hover .note-tag-chip .MuiChip-deleteIcon,
-.note-card:focus-within .note-tag-chip .MuiChip-deleteIcon {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-@media (hover: none) {
-  .note-tag-chip .MuiChip-deleteIcon {
-    opacity: 1;
-    pointer-events: auto;
-  }
-}
-
 /* Tag dock pins: keep the favourite control visible but quiet until the chip
    is hovered, focused or already pinned. */
 .tag-dock-chip .MuiChip-deleteIcon {
