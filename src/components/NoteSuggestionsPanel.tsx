@@ -44,7 +44,11 @@ export default function NoteSuggestionsPanel({
 
   if (compact && !expanded) {
     return (
-      <Box component="section" aria-label="Suggested tags" sx={{ mt: 1 }}>
+      <Box
+        component="section"
+        aria-label="Suggested tags"
+        sx={{ display: 'flex', alignItems: 'center', alignSelf: 'center' }}
+      >
         <Button
           size="small"
           variant="text"
@@ -74,7 +78,9 @@ export default function NoteSuggestionsPanel({
       component="section"
       aria-label="Suggested tags"
       sx={{
-        mt: compact ? 1 : 2,
+        alignSelf: 'center',
+        maxWidth: '100%',
+        minWidth: 0,
         display: 'flex',
         alignItems: 'center',
         gap: 0.6,

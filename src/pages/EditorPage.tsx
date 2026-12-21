@@ -1222,6 +1222,12 @@ export default function EditorPage() {
                   Date
                 </Box>
               </Button>
+              {learning && !isDone && draftSuggestions.length > 0 ? (
+                <NoteSuggestionsPanel
+                  suggestions={draftSuggestions}
+                  onAddTag={(tag) => handleTagsChange([...tags, tag])}
+                />
+              ) : null}
               {tags.includes('link') ? (
                 <Button
                   variant="outlined"
@@ -1230,6 +1236,7 @@ export default function EditorPage() {
                   startIcon={<LinkRoundedIcon />}
                   sx={{
                     flex: '0 0 auto',
+                    alignSelf: 'center',
                     minHeight: 40,
                     borderRadius: 999,
                     px: { xs: 1.25, sm: 1.75 },
@@ -1252,13 +1259,6 @@ export default function EditorPage() {
                 </Button>
               ) : null}
             </Stack>
-
-            {learning && !isDone && draftSuggestions.length > 0 ? (
-              <NoteSuggestionsPanel
-                suggestions={draftSuggestions}
-                onAddTag={(tag) => handleTagsChange([...tags, tag])}
-              />
-            ) : null}
 
             <Paper
               elevation={0}

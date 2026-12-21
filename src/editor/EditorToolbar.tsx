@@ -386,28 +386,6 @@ export default function EditorToolbar({ onNotify }: EditorToolbarProps) {
         },
       }}
     >
-      <Select
-        size="small"
-        value={state.blockType}
-        onChange={(event) => applyBlockType(event.target.value as BlockType)}
-        aria-label="Block type"
-        sx={{
-          minWidth: { xs: 112, sm: 132 },
-          height: { xs: 48, sm: 38 },
-          fontSize: { xs: 14, sm: 13.5 },
-          '& .MuiSelect-select': { py: { xs: 1, sm: 0.8 } },
-        }}
-      >
-        <MenuItem value="paragraph">Paragraph</MenuItem>
-        <MenuItem value="h1">Heading 1</MenuItem>
-        <MenuItem value="h2">Heading 2</MenuItem>
-        <MenuItem value="h3">Heading 3</MenuItem>
-        <MenuItem value="quote">Quote</MenuItem>
-        <MenuItem value="code">Code block</MenuItem>
-      </Select>
-
-      <Divider orientation="vertical" flexItem sx={sectionDividerSx} />
-
       <ToolbarButton
         label="Bold (Ctrl/Cmd+B)"
         active={state.bold}
