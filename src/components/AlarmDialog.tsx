@@ -15,6 +15,7 @@ import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded';
 import type { AlarmEntry } from '../lib/alarm';
 import { formatAlarmTime } from '../lib/alarm';
 import { excerpt } from '../lib/text';
+import InfoHint from './InfoHint';
 
 interface AlarmDialogProps {
   alarm: AlarmEntry | null;
@@ -90,14 +91,16 @@ export default function AlarmDialog({
             >
               {formatAlarmTime(alarm.info)}
             </Typography>
-            <Typography variant="body2" color="text.secondary">
-              {dateLabel}
-            </Typography>
-            {!alarm.info.hasTime ? (
-              <Typography variant="caption" color="text.secondary">
-                Date-only alarm rings at 09:00.
+            <Stack direction="row" alignItems="center" spacing={0.25}>
+              <Typography variant="body2" color="text.secondary">
+                {dateLabel}
               </Typography>
-            ) : null}
+              {!alarm.info.hasTime ? (
+                <InfoHint label="About date-only alarms">
+                  Date-only alarm rings at 09:00.
+                </InfoHint>
+              ) : null}
+            </Stack>
             <Typography
               variant="h6"
               component="div"

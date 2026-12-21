@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import InfoHint from './InfoHint';
 import {
   Alert,
   Box,
@@ -200,18 +201,22 @@ export default function DateTagDialog({
         ? 'Edit date'
         : 'Add a date';
 
+  const description =
+    span === 'period'
+      ? 'The period becomes one tag and appears on every day it covers.'
+      : editing
+        ? 'Change the date, or switch to Date & time to add a time.'
+        : 'The date becomes a tag on this note and shows up in the calendar.';
+
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
-      <DialogTitle>{title}</DialogTitle>
+      <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 0.25 }}>
+        <Box sx={{ flex: 1, minWidth: 0 }}>{title}</Box>
+        <InfoHint label="About date tags" title={title}>
+          {description}
+        </InfoHint>
+      </DialogTitle>
       <DialogContent>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          {span === 'period'
-            ? 'The period becomes one tag and appears on every day it covers.'
-            : editing
-              ? 'Change the date, or switch to Date & time to add a time.'
-              : 'The date becomes a tag on this note and shows up in the calendar.'}
-        </Typography>
-
         <ToggleButtonGroup
           exclusive
           size="small"

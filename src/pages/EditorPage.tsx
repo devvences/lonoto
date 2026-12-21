@@ -120,6 +120,7 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import MovieLookupDialog from '../components/MovieLookupDialog';
 import LinkPreviewDialog from '../components/LinkPreviewDialog';
 import DateTagDialog from '../components/DateTagDialog';
+import InfoHint from '../components/InfoHint';
 import NoteSuggestionsPanel from '../components/NoteSuggestionsPanel';
 
 function EditorRefPlugin({
@@ -1028,7 +1029,16 @@ export default function EditorPage() {
 
       <Container
         maxWidth="md"
-        sx={{ pt: { xs: 3, md: 4 }, pb: { xs: 6, md: 10 } }}
+        sx={{
+          pt: { xs: 3, md: 4 },
+          // On phones the formatting toolbar is fixed to the bottom edge, so
+          // leave room for it (and the safe-area inset) below the content.
+          pb: {
+            xs: 'calc(84px + env(safe-area-inset-bottom))',
+            sm: 6,
+            md: 10,
+          },
+        }}
       >
         {note === undefined ? (
           <Box>
@@ -1293,10 +1303,7 @@ export default function EditorPage() {
                       />
                     }
                     placeholder={
-                      <div className="editor-placeholder">
-                        Start writing… Use the toolbar for checklists, code,
-                        images and links.
-                      </div>
+                      <div className="editor-placeholder">Start writing…</div>
                     }
                     ErrorBoundary={LexicalErrorBoundary}
                   />
@@ -1351,8 +1358,9 @@ export default function EditorPage() {
             </Paper>
 
             <Stack
-              direction={{ xs: 'column', sm: 'row' }}
-              alignItems={{ xs: 'flex-start', sm: 'center' }}
+              direction="row"
+              alignItems="center"
+              flexWrap="wrap"
               justifyContent="space-between"
               spacing={0.75}
               sx={{ mt: 2, px: 0.5, color: 'text.secondary' }}
@@ -1392,9 +1400,10 @@ export default function EditorPage() {
                   </Tooltip>
                 ) : null}
               </Stack>
-              <Typography variant="caption">
-                Autosaved in this browser · Back up from Settings
-              </Typography>
+              <InfoHint label="About saving and backups">
+                Changes are autosaved in this browser. Back up your notes from
+                Settings.
+              </InfoHint>
             </Stack>
           </>
         )}
@@ -1405,6 +1414,12 @@ export default function EditorPage() {
         autoHideDuration={4500}
         onClose={() => setToast((current) => ({ ...current, open: false }))}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        sx={{
+          mb: {
+            xs: 'calc(60px + env(safe-area-inset-bottom))',
+            sm: 0,
+          },
+        }}
       >
         <Alert
           severity={toast.severity}

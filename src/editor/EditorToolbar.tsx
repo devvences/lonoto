@@ -307,24 +307,53 @@ export default function EditorToolbar({ onNotify }: EditorToolbarProps) {
 
   return (
     <Box
+      role="toolbar"
+      aria-label="Formatting options"
+      className="editor-toolbar hide-scrollbar"
       sx={{
-        position: 'sticky',
-        top: 64,
-        zIndex: 4,
+        // Phones get a fixed bottom toolbar (like a bottom app bar) so the
+        // formatting options stay in reach without pushing the note down.
+        position: { xs: 'fixed', sm: 'sticky' },
+        top: { xs: 'auto', sm: 64 },
+        bottom: { xs: 0, sm: 'auto' },
+        left: { xs: 0, sm: 'auto' },
+        right: { xs: 0, sm: 'auto' },
+        zIndex: { xs: theme.zIndex.appBar, sm: 4 },
         display: 'flex',
         alignItems: 'center',
-        flexWrap: 'wrap',
-        gap: 0.35,
-        p: 0.7,
-        mb: 2,
-        borderRadius: '12px',
-        border: `1px solid ${theme.palette.outlineVariant}`,
-        bgcolor: alpha(theme.palette.surfaceContainerLow, 0.96),
+        flexWrap: { xs: 'nowrap', sm: 'wrap' },
+        overflowX: { xs: 'auto', sm: 'visible' },
+        overscrollBehaviorX: 'contain',
+        gap: { xs: 0.25, sm: 0.35 },
+        p: { xs: 0.5, sm: 0.7 },
+        pl: { xs: 'max(8px, env(safe-area-inset-left))', sm: 0.7 },
+        pr: { xs: 'max(8px, env(safe-area-inset-right))', sm: 0.7 },
+        pb: { xs: 'calc(4px + env(safe-area-inset-bottom))', sm: 0.7 },
+        mb: { xs: 0, sm: 2 },
+        borderRadius: { xs: 0, sm: '12px' },
+        border: {
+          xs: 'none',
+          sm: `1px solid ${theme.palette.outlineVariant}`,
+        },
+        borderTop: {
+          xs: `1px solid ${theme.palette.outlineVariant}`,
+          sm: `1px solid ${theme.palette.outlineVariant}`,
+        },
+        bgcolor: {
+          xs: alpha(theme.palette.surfaceContainer, 0.98),
+          sm: alpha(theme.palette.surfaceContainerLow, 0.96),
+        },
         backdropFilter: 'blur(12px)',
-        boxShadow:
-          theme.palette.mode === 'dark'
-            ? '0 1px 3px rgba(0,0,0,0.35)'
-            : '0 1px 2px rgba(60,64,67,0.18)',
+        boxShadow: {
+          xs:
+            theme.palette.mode === 'dark'
+              ? '0 -1px 3px rgba(0,0,0,0.35)'
+              : '0 -1px 2px rgba(60,64,67,0.18)',
+          sm:
+            theme.palette.mode === 'dark'
+              ? '0 1px 3px rgba(0,0,0,0.35)'
+              : '0 1px 2px rgba(60,64,67,0.18)',
+        },
       }}
     >
       <ToolbarButton

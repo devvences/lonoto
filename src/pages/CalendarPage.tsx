@@ -33,6 +33,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { cleanupBlankNotes, createNote, db } from '../db/db';
 import { isDoneNote } from '../lib/tags';
 import { excerpt } from '../lib/text';
+import InfoHint from '../components/InfoHint';
 import {
   addMonths,
   collectDateEntries,
@@ -258,21 +259,25 @@ export default function CalendarPage() {
         ) : (
           <>
             {collection.datedNotes === 0 ? (
-              <Alert
-                severity="info"
-                icon={<EventOutlinedIcon />}
+              <Box
                 sx={{
-                  mb: 2,
+                  mb: 1.5,
                   mx: { xs: 1.5, sm: 0 },
-                  borderRadius: '12px',
+                  display: 'flex',
+                  justifyContent: 'flex-end',
                 }}
               >
-                No dated notes yet. Add a date tag to a note, for example{' '}
-                <code>2026-11-02</code>, <code>2026-11-02t17:00</code>, or{' '}
-                <code>2026-11-02..2026-11-05</code>, or use{' '}
-                <strong>Add date</strong> in the editor or on a card. Dated
-                notes appear here automatically.
-              </Alert>
+                <InfoHint
+                  label="How to add dates"
+                  title="No dated notes yet"
+                >
+                  Add a date tag to a note, for example{' '}
+                  <code>2026-11-02</code>, <code>2026-11-02t17:00</code>, or{' '}
+                  <code>2026-11-02..2026-11-05</code>, or use{' '}
+                  <strong>Add date</strong> in the editor or on a card. Dated
+                  notes appear here automatically.
+                </InfoHint>
+              </Box>
             ) : null}
 
             <Box

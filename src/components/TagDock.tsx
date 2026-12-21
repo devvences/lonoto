@@ -17,6 +17,7 @@ import KeyboardArrowDownRoundedIcon from '@mui/icons-material/KeyboardArrowDownR
 import type { TagMatchMode } from '../types';
 import type { TagStat } from '../lib/tags';
 import { usePinnedTags } from '../hooks/usePinnedTags';
+import InfoHint from './InfoHint';
 import TagChip from './TagChip';
 
 interface TagDockProps {
@@ -111,9 +112,9 @@ export default function TagDock({
 
   const chips =
     display.length === 0 ? (
-      <Typography variant="caption" color="text.secondary">
+      <InfoHint label="About tags" title="Tags">
         Add tags to a note and they will show up here.
-      </Typography>
+      </InfoHint>
     ) : (
       display.map((stat) => (
         <Box key={stat.tag} sx={{ flex: '0 0 auto' }}>
@@ -186,7 +187,7 @@ export default function TagDock({
                 whiteSpace: 'nowrap',
                 fontSize: 12,
                 fontWeight: 500,
-                px: 1,
+                px: { xs: 0.75, sm: 1 },
                 py: 0.25,
                 minWidth: 0,
                 color: 'text.secondary',
@@ -194,17 +195,16 @@ export default function TagDock({
                   color: 'text.primary',
                   bgcolor: alpha(theme.palette.onSurface, 0.08),
                 },
-                '& .MuiButton-startIcon': { mr: 0.5 },
+                '& .MuiButton-startIcon': { mr: { xs: 0, sm: 0.5 } },
                 '& .MuiButton-endIcon': { ml: 0.25 },
               }}
             >
-              Tags
               <Box
                 component="span"
                 sx={{ display: { xs: 'none', sm: 'inline' } }}
               >
-                {' '}
-                ({stats.length})
+                Tags
+                <Box component="span"> ({stats.length})</Box>
               </Box>
             </Button>
           </Tooltip>
@@ -218,16 +218,13 @@ export default function TagDock({
             <LocalOfferOutlinedIcon sx={{ fontSize: 18 }} />
             <Typography
               variant="caption"
-              sx={{ fontWeight: 500, whiteSpace: 'nowrap' }}
+              sx={{
+                display: { xs: 'none', sm: 'block' },
+                fontWeight: 500,
+                whiteSpace: 'nowrap',
+              }}
             >
-              Tags
-              <Box
-                component="span"
-                sx={{ display: { xs: 'none', sm: 'inline' } }}
-              >
-                {' '}
-                ({stats.length})
-              </Box>
+              Tags ({stats.length})
             </Typography>
           </Stack>
         )}

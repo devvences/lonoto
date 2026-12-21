@@ -1,5 +1,4 @@
 import {
-  Alert,
   Box,
   Button,
   Chip,
@@ -55,6 +54,7 @@ import { ensurePersistentStorage } from '../db/db';
 import { seedSamples } from '../db/seed';
 import { db } from '../db/db';
 import ConfirmDialog from './ConfirmDialog';
+import InfoHint from './InfoHint';
 
 interface SettingsDialogProps {
   open: boolean;
@@ -275,11 +275,26 @@ export default function SettingsDialog({
             <Divider />
 
             <Box>
-              <Typography variant="overline" color="text.secondary">
-                Suggestions
-              </Typography>
+              <Stack direction="row" alignItems="center" spacing={0.25}>
+                <Typography variant="overline" color="text.secondary">
+                  Suggestions
+                </Typography>
+                <InfoHint label="About suggestions" title="Suggestions">
+                  <p>
+                    Suggests tags for the note you are writing (including tags
+                    you usually add together) and useful notes on the board. A
+                    small TF-IDF model runs in this browser; no note leaves the
+                    device.
+                  </p>
+                  <p>
+                    {learning
+                      ? 'Suggestions are on and appear above the board and beside the editor.'
+                      : 'Suggestions are off. Your notes are unchanged.'}
+                  </p>
+                </InfoHint>
+              </Stack>
               <FormControlLabel
-                sx={{ mt: 0.5, alignItems: 'flex-start', ml: 0 }}
+                sx={{ mt: 0.25, ml: 0 }}
                 control={
                   <Switch
                     checked={learning}
@@ -287,71 +302,52 @@ export default function SettingsDialog({
                       setLearningEnabled(event.target.checked)
                     }
                     size="small"
-                    sx={{ mt: -0.4 }}
                   />
                 }
                 label={
-                  <Box>
-                    <Typography variant="body2">
-                      Learn from my notes on this device
-                    </Typography>
-                    <Typography
-                      variant="caption"
-                      color="text.secondary"
-                      sx={{ display: 'block' }}
-                    >
-                      Suggests tags for the note you are writing (including
-                      tags you usually add together) and useful notes on the
-                      board. A small TF-IDF model runs in this browser; no note
-                      leaves the device.
-                    </Typography>
-                  </Box>
+                  <Typography variant="body2">
+                    Learn from my notes on this device
+                  </Typography>
                 }
               />
-              <Stack
-                direction="row"
-                spacing={1}
-                flexWrap="wrap"
-                alignItems="center"
-                sx={{ mt: 0.5 }}
-              >
+              <Box sx={{ mt: 0.5 }}>
                 <Button
                   size="small"
                   startIcon={<AutoAwesomeOutlinedIcon />}
                   onClick={() => void handleForgetLearning()}
                   disabled={busy}
-                  sx={{ px: 0 }}
+                  sx={{ px: 1.25 }}
                 >
                   Forget learning
                 </Button>
-                <Typography variant="caption" color="text.secondary">
-                  {learning
-                    ? 'Suggestions appear above the board and beside the editor.'
-                    : 'Suggestions are off. Your notes are unchanged.'}
-                </Typography>
-              </Stack>
+              </Box>
             </Box>
 
             <Divider />
 
             <Box>
-              <Typography variant="overline" color="text.secondary">
-                Your data
-              </Typography>
-              <Alert
-                severity="warning"
-                variant="outlined"
-                sx={{ mt: 0.75, borderRadius: '12px' }}
-              >
-                Notes live only in this browser. Clearing site data deletes them,
-                so export a backup regularly. Images are stored inside the note.
-              </Alert>
+              <Stack direction="row" alignItems="center" spacing={0.25}>
+                <Typography variant="overline" color="text.secondary">
+                  Your data
+                </Typography>
+                <InfoHint label="About your data" title="Your data">
+                  <p>
+                    Notes live only in this browser. Clearing site data deletes
+                    them, so export a backup regularly. Images are stored inside
+                    the note.
+                  </p>
+                  <p>
+                    Backups are plain JSON files and can be imported on another
+                    device or browser.
+                  </p>
+                </InfoHint>
+              </Stack>
               <Stack
                 direction={{ xs: 'column', sm: 'row' }}
                 spacing={1}
                 useFlexGap
                 flexWrap="wrap"
-                sx={{ mt: 1.5 }}
+                sx={{ mt: 1 }}
               >
                 <Button
                   variant="outlined"
@@ -399,22 +395,24 @@ export default function SettingsDialog({
                   event.target.value = '';
                 }}
               />
-              <Typography
-                variant="caption"
-                color="text.secondary"
-                sx={{ display: 'block', mt: 1 }}
-              >
-                Backups are plain JSON files and can be imported on another
-                device or browser.
-              </Typography>
             </Box>
 
             <Divider />
 
             <Box>
-              <Typography variant="overline" color="text.secondary">
-                Storage & offline
-              </Typography>
+              <Stack direction="row" alignItems="center" spacing={0.25}>
+                <Typography variant="overline" color="text.secondary">
+                  Storage &amp; offline
+                </Typography>
+                <InfoHint
+                  label="About storage and offline mode"
+                  title="Storage &amp; offline"
+                >
+                  Notes and images are saved in IndexedDB. The app shell is
+                  cached by a service worker, so it keeps working without a
+                  connection.
+                </InfoHint>
+              </Stack>
               <Box
                 sx={{
                   display: 'flex',
@@ -489,14 +487,6 @@ export default function SettingsDialog({
                     bgcolor: theme.palette.surfaceContainerHighest,
                   }}
                 />
-                <Typography
-                  variant="caption"
-                  color="text.secondary"
-                  sx={{ display: 'block', mt: 0.75 }}
-                >
-                  Notes and images are saved in IndexedDB. The app shell is cached
-                  by a service worker, so it keeps working without a connection.
-                </Typography>
                 <Stack direction="row" spacing={1} flexWrap="wrap" sx={{ mt: 0.5 }}>
                   {!storage?.persisted ? (
                     <Button
@@ -549,16 +539,25 @@ export default function SettingsDialog({
 
             <Divider />
             <Box>
-              <Typography variant="overline" color="text.secondary">
-                About
-              </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>
-                My Workspace 1.0 · local-first notes. No account and no
-                tracking. Notes stay in this browser.{' '}
-                {isMovieLookupEnabled()
-                  ? "Movie lookup goes through the app's server only when you use it."
-                  : 'Movie lookup is unavailable in this static build.'}{' '}
-                Built with React, Material UI, Lexical and IndexedDB.
+              <Stack direction="row" alignItems="center" spacing={0.25}>
+                <Typography variant="overline" color="text.secondary">
+                  About
+                </Typography>
+                <InfoHint label="About My Workspace" title="About">
+                  <p>
+                    My Workspace 1.0 · local-first notes. No account and no
+                    tracking. Notes stay in this browser.
+                  </p>
+                  <p>
+                    {isMovieLookupEnabled()
+                      ? "Movie lookup goes through the app's server only when you use it."
+                      : 'Movie lookup is unavailable in this static build.'}{' '}
+                    Built with React, Material UI, Lexical and IndexedDB.
+                  </p>
+                </InfoHint>
+              </Stack>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                My Workspace 1.0
               </Typography>
             </Box>
           </Stack>

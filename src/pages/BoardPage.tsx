@@ -108,6 +108,7 @@ import LinkPreviewDialog from '../components/LinkPreviewDialog';
 import DateTagDialog from '../components/DateTagDialog';
 import RemindersDialog from '../components/RemindersDialog';
 import ConfirmDialog from '../components/ConfirmDialog';
+import InfoHint from '../components/InfoHint';
 
 interface Toast {
   open: boolean;
@@ -1400,15 +1401,14 @@ export default function BoardPage() {
               sx={{ fontSize: 22, flex: '0 0 auto' }}
             />
             <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 500 }}>
-                Done notes
-              </Typography>
-              <Typography
-                variant="caption"
-                sx={{ color: 'inherit', opacity: 0.8 }}
-              >
-                Hidden from the board. Restore a note to bring it back.
-              </Typography>
+              <Stack direction="row" alignItems="center" spacing={0.25}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 500 }}>
+                  Done notes
+                </Typography>
+                <InfoHint label="About done notes" title="Done notes">
+                  Hidden from the board. Restore a note to bring it back.
+                </InfoHint>
+              </Stack>
             </Box>
             <Button
               size="small"
@@ -1466,14 +1466,16 @@ export default function BoardPage() {
               >
                 <Inventory2OutlinedIcon sx={{ fontSize: 36 }} />
               </Box>
-              <Typography variant="h4">
-                Nothing in Done
-              </Typography>
-              <Typography color="text.secondary" sx={{ maxWidth: 460 }}>
-                Notes you mark as done or seen are kept here, hidden from the
-                board. Mark a note from the board to clear it without deleting
-                it.
-              </Typography>
+              <Stack direction="row" alignItems="center" spacing={0.25}>
+                <Typography variant="h4">
+                  Nothing in Done
+                </Typography>
+                <InfoHint label="About done notes" title="Done notes">
+                  Notes you mark as done or seen are kept here, hidden from the
+                  board. Mark a note from the board to clear it without
+                  deleting it.
+                </InfoHint>
+              </Stack>
               <Button
                 variant="contained"
                 startIcon={<ArrowBackRoundedIcon />}
@@ -1501,13 +1503,15 @@ export default function BoardPage() {
               >
                 <CheckCircleOutlineRoundedIcon sx={{ fontSize: 36 }} />
               </Box>
-              <Typography variant="h4">
-                Board is clear
-              </Typography>
-              <Typography color="text.secondary" sx={{ maxWidth: 460 }}>
-                Every note is tucked away in Done. They are still saved and can
-                be restored whenever you need them.
-              </Typography>
+              <Stack direction="row" alignItems="center" spacing={0.25}>
+                <Typography variant="h4">
+                  Board is clear
+                </Typography>
+                <InfoHint label="About the clear board" title="Board is clear">
+                  Every note is tucked away in Done. They are still saved and
+                  can be restored whenever you need them.
+                </InfoHint>
+              </Stack>
               <Stack
                 direction={{ xs: 'column', sm: 'row' }}
                 spacing={1.25}
@@ -1548,14 +1552,23 @@ export default function BoardPage() {
               >
                 <StickyNote2OutlinedIcon sx={{ fontSize: 36 }} />
               </Box>
-              <Typography variant="h4">
-                Your workspace is empty
-              </Typography>
-              <Typography color="text.secondary" sx={{ maxWidth: 460 }}>
-                Capture recipes, tickets, snippets or anything else. Add tags to
-                group notes, and use the toolbar for checklists, images, code and
-                links.
-              </Typography>
+              <Stack direction="row" alignItems="center" spacing={0.25}>
+                <Typography variant="h4">
+                  Your workspace is empty
+                </Typography>
+                <InfoHint label="About this workspace" title="Your workspace">
+                  <p>
+                    Capture recipes, tickets, snippets or anything else. Add
+                    tags to group notes, and use the toolbar for checklists,
+                    images, code and links.
+                  </p>
+                  <p>
+                    Everything is saved in this browser and works offline. Tip:
+                    paste text, a link, or an image anywhere on the board to
+                    create a note.
+                  </p>
+                </InfoHint>
+              </Stack>
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.25} sx={{ pt: 1 }}>
                 <Button
                   variant="contained"
@@ -1573,13 +1586,6 @@ export default function BoardPage() {
                   {seeding ? 'Adding samples…' : 'Load sample notes'}
                 </Button>
               </Stack>
-              <Typography variant="caption" color="text.secondary" sx={{ pt: 1 }}>
-                Everything is saved in this browser and works offline.
-              </Typography>
-              <Typography variant="caption" color="text.secondary" sx={{ pt: 0.25 }}>
-                Tip: paste text, a link, or an image anywhere on the board to
-                create a note.
-              </Typography>
             </Stack>
           )
         ) : filteredNotes.length === 0 ? (
@@ -1591,13 +1597,15 @@ export default function BoardPage() {
             <SearchOffRoundedIcon
               sx={{ fontSize: 54, color: 'text.secondary', opacity: 0.7 }}
             />
-            <Typography variant="h5">
-              No notes match
-            </Typography>
-            <Typography color="text.secondary" sx={{ maxWidth: 420 }}>
-              Try a different search, remove a tag filter, or switch the tag
-              matching mode.
-            </Typography>
+            <Stack direction="row" alignItems="center" spacing={0.25}>
+              <Typography variant="h5">
+                No notes match
+              </Typography>
+              <InfoHint label="About empty search results" title="No notes match">
+                Try a different search, remove a tag filter, or switch the tag
+                matching mode.
+              </InfoHint>
+            </Stack>
             <Button variant="outlined" onClick={clearFilters}>
               Clear search and filters
             </Button>

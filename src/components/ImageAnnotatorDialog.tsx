@@ -26,6 +26,7 @@ import ZoomInRoundedIcon from '@mui/icons-material/ZoomInRounded';
 import ZoomOutRoundedIcon from '@mui/icons-material/ZoomOutRounded';
 import FitScreenRoundedIcon from '@mui/icons-material/FitScreenRounded';
 import SaveRoundedIcon from '@mui/icons-material/SaveRounded';
+import InfoHint from './InfoHint';
 import {
   useCallback,
   useEffect,
@@ -528,12 +529,24 @@ export default function ImageAnnotatorDialog({
         sx={{ display: 'flex', alignItems: 'center', gap: 1, pr: 1 }}
       >
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography variant="h6" sx={{ fontWeight: 500, lineHeight: 1.2 }}>
-            Annotate image
-          </Typography>
-          <Typography variant="caption" color="text.secondary">
-            Draw or write directly on the image, then save the flattened copy.
-          </Typography>
+          <Stack direction="row" alignItems="center" spacing={0.25}>
+            <Typography variant="h6" sx={{ fontWeight: 500, lineHeight: 1.2 }}>
+              Annotate image
+            </Typography>
+            <InfoHint label="About annotating images" title="Annotate image">
+              <p>
+                Draw or write directly on the image, then save the flattened
+                copy.
+              </p>
+              <p>
+                {tool === 'draw'
+                  ? 'Drag on the image to draw.'
+                  : 'Click the image, type, then press Enter.'}{' '}
+                Use Ctrl/⌘ + scroll or the zoom buttons to zoom; scroll to pan.
+                On a touch screen, drag with two fingers to pan.
+              </p>
+            </InfoHint>
+          </Stack>
         </Box>
         <IconButton aria-label="Close image annotation" onClick={onClose}>
           <CloseRoundedIcon />
@@ -833,18 +846,6 @@ export default function ImageAnnotatorDialog({
             </Box>
           ) : null}
         </Box>
-
-        <Typography
-          variant="caption"
-          color="text.secondary"
-          sx={{ display: 'block', mt: 1 }}
-        >
-          {tool === 'draw'
-            ? 'Drag on the image to draw. '
-            : 'Click the image, type, then press Enter. '}
-          Use Ctrl/⌘ + scroll or the zoom buttons to zoom; scroll to pan. On a
-          touch screen, drag with two fingers to pan.
-        </Typography>
       </DialogContent>
 
       <DialogActions sx={{ px: 3, pb: 2.5 }}>

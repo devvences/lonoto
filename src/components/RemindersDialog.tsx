@@ -26,9 +26,9 @@ import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
 import NotificationsActiveRoundedIcon from '@mui/icons-material/NotificationsActiveRounded';
 import NotificationsOffRoundedIcon from '@mui/icons-material/NotificationsOffRounded';
 import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
-import TaskAltOutlinedIcon from '@mui/icons-material/TaskAltOutlined';
 import type { Note } from '../types';
 import { excerpt } from '../lib/text';
+import InfoHint from './InfoHint';
 import {
   collectUpcomingReminders,
   formatReminderWhen,
@@ -148,23 +148,30 @@ export default function RemindersDialog({
       <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
         <EventOutlinedIcon sx={{ color: 'primary.main' }} />
         <Box sx={{ flex: 1, minWidth: 0 }}>Coming up</Box>
+        <InfoHint label="About reminders" title="Reminders">
+          <p>
+            Dated notes that are still ahead, soonest first. Notes for today
+            and tomorrow also appear above the board.
+          </p>
+          <p>
+            When a timed note reaches its date and time you get a reminder and
+            a “Mark done” prompt; it is moved to Done automatically the next
+            day. Notes you write about a date that already passed stay on the
+            board.
+          </p>
+        </InfoHint>
         <IconButton aria-label="Close reminders" size="small" onClick={onClose}>
           <CloseRoundedIcon />
         </IconButton>
       </DialogTitle>
       <DialogContent sx={{ pb: 1 }}>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          Dated notes that are still ahead, soonest first. Notes for today and
-          tomorrow also appear above the board.
-        </Typography>
-
         {notificationsSupported() ? (
           <Box
             sx={{
               display: 'flex',
               alignItems: 'center',
               gap: 1.25,
-              p: 1.25,
+              p: { xs: 0.75, sm: 1.25 },
               mb: 2,
               borderRadius: '16px',
               bgcolor: theme.palette.surfaceContainerLow,
@@ -177,7 +184,7 @@ export default function RemindersDialog({
                 height: 36,
                 borderRadius: '12px',
                 flex: '0 0 auto',
-                display: 'grid',
+                display: { xs: 'none', sm: 'grid' },
                 placeItems: 'center',
                 color: enabled ? 'onSecondaryContainer' : 'text.secondary',
                 bgcolor: enabled
@@ -191,15 +198,25 @@ export default function RemindersDialog({
                 <NotificationsOffRoundedIcon sx={{ fontSize: 20 }} />
               )}
             </Box>
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                Browser reminders
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                The evening before, the morning of, and 30 minutes before a
-                timed note, while the app is open.
-              </Typography>
-            </Box>
+            <Typography
+              variant="body2"
+              sx={{
+                flex: 1,
+                minWidth: 0,
+                fontWeight: 500,
+                display: { xs: 'none', sm: 'block' },
+              }}
+            >
+              Browser reminders
+            </Typography>
+            <InfoHint
+              label="About browser reminders"
+              title="Browser reminders"
+              sx={{ mr: { xs: 'auto', sm: 0 } }}
+            >
+              The evening before, the morning of, and 30 minutes before a timed
+              note, while the app is open.
+            </InfoHint>
             <Tooltip
               title={
                 permission === 'denied'
@@ -232,10 +249,17 @@ export default function RemindersDialog({
             <EventOutlinedIcon
               sx={{ fontSize: 40, color: 'text.disabled', mb: 1 }}
             />
-            <Typography variant="subtitle2">Nothing coming up</Typography>
-            <Typography variant="body2" color="text.secondary">
-              Add a date tag to a note, or create one from the calendar.
-            </Typography>
+            <Stack
+              direction="row"
+              alignItems="center"
+              spacing={0.25}
+              justifyContent="center"
+            >
+              <Typography variant="subtitle2">Nothing coming up</Typography>
+              <InfoHint label="About coming up" title="Coming up">
+                Add a date tag to a note, or create one from the calendar.
+              </InfoHint>
+            </Stack>
             <Button
               sx={{ mt: 1.5 }}
               size="small"
@@ -336,28 +360,6 @@ export default function RemindersDialog({
             ))}
           </Stack>
         )}
-
-        <Box
-          sx={{
-            display: 'flex',
-            gap: 1,
-            alignItems: 'flex-start',
-            mt: 2.5,
-            p: 1.5,
-            borderRadius: '12px',
-            bgcolor: theme.palette.surfaceContainerLow,
-          }}
-        >
-          <TaskAltOutlinedIcon
-            sx={{ fontSize: 18, color: 'text.secondary', mt: '1px' }}
-          />
-          <Typography variant="caption" color="text.secondary">
-            When a timed note reaches its date and time you get a reminder and
-            a “Mark done” prompt; it is moved to Done automatically the next
-            day. Notes you write about a date that already passed stay on the
-            board.
-          </Typography>
-        </Box>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2.5 }}>
         <Button onClick={onOpenCalendar} startIcon={<CalendarMonthOutlinedIcon />}>
