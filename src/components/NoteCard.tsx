@@ -704,20 +704,6 @@ export default function NoteCard({
         }}
         onClick={(event) => event.stopPropagation()}
       >
-        <MenuItem onClick={handleMenuAction(() => onToggleDone(note))}>
-          <ListItemIcon>
-            {recipe ? (
-              <RestaurantRoundedIcon fontSize="small" />
-            ) : done ? (
-              <RestoreRoundedIcon fontSize="small" />
-            ) : movie ? (
-              <VisibilityOutlinedIcon fontSize="small" />
-            ) : (
-              <CheckRoundedIcon fontSize="small" />
-            )}
-          </ListItemIcon>
-          {doneLabel}
-        </MenuItem>
         <MenuItem onClick={handleMenuAction(() => onTogglePin(note))}>
           <ListItemIcon>
             {note.pinned ? (

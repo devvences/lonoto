@@ -46,6 +46,9 @@ interface NoteLightboxProps {
 
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 8;
+const SWIPE_NAV_DISTANCE = 56;
+const SWIPE_FLICK_DISTANCE = 24;
+const SWIPE_FLICK_MS = 320;
 
 interface Point {
   x: number;
@@ -72,6 +75,7 @@ export default function NoteLightbox({
   const [pan, setPan] = useState<Point>({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
   const [imageReady, setImageReady] = useState(false);
+  const [swipeOffset, setSwipeOffset] = useState(0);
 
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
@@ -84,6 +88,12 @@ export default function NoteLightbox({
   } | null>(null);
   const touchRef = useRef(new Map<number, Point>());
   const pinchRef = useRef<{ distance: number; zoom: number } | null>(null);
+  const swipeRef = useRef<{
+    id: number;
+    startX: number;
+    startY: number;
+    startedAt: number;
+  } | null>(null);
   const suppressDragRef = useRef(false);
 
   const images = media?.type === 'image' ? media.images : [];
@@ -108,9 +118,11 @@ export default function NoteLightbox({
     setPan({ x: 0, y: 0 });
     setDragging(false);
     setImageReady(false);
+    setSwipeOffset(0);
     dragRef.current = null;
     touchRef.current.clear();
     pinchRef.current = null;
+    swipeRef.current = null;
     suppressDragRef.current = false;
   }, [media]);
 
@@ -212,6 +224,8 @@ export default function NoteLightbox({
           zoom,
         };
         dragRef.current = null;
+        swipeRef.current = null;
+        setSwipeOffset(0);
         setDragging(false);
         suppressDragRef.current = true;
         return;
@@ -219,7 +233,24 @@ export default function NoteLightbox({
       if (suppressDragRef.current) return;
     }
 
-    if (zoom <= MIN_ZOOM) return;
+    if (zoom <= MIN_ZOOM) {
+      if (images.length > 1 && onNavigate) {
+        if (event.pointerType !== 'touch') {
+          try {
+            event.currentTarget.setPointerCapture(event.pointerId);
+          } catch {
+            // Without capture the swipe still works inside the viewport.
+          }
+        }
+        swipeRef.current = {
+          id: event.pointerId,
+          startX: event.clientX,
+          startY: event.clientY,
+          startedAt: performance.now(),
+        };
+      }
+      return;
+    }
     try {
       event.currentTarget.setPointerCapture(event.pointerId);
     } catch {
@@ -251,6 +282,23 @@ export default function NoteLightbox({
       return;
     }
 
+    const swipe = swipeRef.current;
+    if (swipe && swipe.id === event.pointerId) {
+      const dx = event.clientX - swipe.startX;
+      const dy = event.clientY - swipe.startY;
+      const canMove =
+        (dx < 0 && imageIndex < images.length - 1) ||
+        (dx > 0 && imageIndex > 0);
+      if (Math.abs(dx) > Math.abs(dy) && canMove) {
+        // Let the image follow the finger a little, with resistance at the
+        // edges, before deciding whether the swipe should switch images.
+        setSwipeOffset(clamp(dx * 0.8, -140, 140));
+      } else {
+        setSwipeOffset(0);
+      }
+      return;
+    }
+
     const drag = dragRef.current;
     if (!drag || drag.id !== event.pointerId) return;
     const viewport = viewportRef.current;
@@ -271,6 +319,28 @@ export default function NoteLightbox({
   };
 
   const releasePointer = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const swipe =
+      swipeRef.current?.id === event.pointerId ? swipeRef.current : null;
+    if (swipe) {
+      swipeRef.current = null;
+      setSwipeOffset(0);
+      if (event.type === 'pointerup') {
+        const dx = event.clientX - swipe.startX;
+        const dy = event.clientY - swipe.startY;
+        const elapsed = performance.now() - swipe.startedAt;
+        const horizontal = Math.abs(dx) > Math.abs(dy) * 1.4;
+        const farEnough =
+          Math.abs(dx) >= SWIPE_NAV_DISTANCE ||
+          (Math.abs(dx) >= SWIPE_FLICK_DISTANCE && elapsed <= SWIPE_FLICK_MS);
+        if (horizontal && farEnough) {
+          if (dx < 0 && imageIndex < images.length - 1) {
+            onNavigate?.(imageIndex + 1);
+          } else if (dx > 0 && imageIndex > 0) {
+            onNavigate?.(imageIndex - 1);
+          }
+        }
+      }
+    }
     if (event.pointerType === 'touch') {
       touchRef.current.delete(event.pointerId);
       if (touchRef.current.size < 2) pinchRef.current = null;
@@ -472,8 +542,12 @@ export default function NoteLightbox({
                 bgcolor: 'background.paper',
                 boxShadow: '0 28px 90px rgba(0, 0, 0, 0.6)',
                 pointerEvents: 'none',
-                transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
-                willChange: 'transform',
+                transform: `translate(${pan.x + (zoom <= MIN_ZOOM ? swipeOffset : 0)}px, ${pan.y}px) scale(${zoom})`,
+                opacity:
+                  zoom <= MIN_ZOOM
+                    ? Math.max(0.55, 1 - Math.abs(swipeOffset) / 360)
+                    : 1,
+                willChange: 'transform, opacity',
               }}
             />
           </Box>
