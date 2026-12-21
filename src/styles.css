@@ -78,23 +78,6 @@
   }
 }
 
-/* Drag handle: only a reorder affordance, so it stays out of the action row. */
-.note-card-drag-handle {
-  opacity: 0;
-}
-
-.note-card:hover .note-card-drag-handle,
-.note-card:focus-within .note-card-drag-handle,
-.note-card-drag-handle:focus-visible {
-  opacity: 1;
-}
-
-@media (hover: none) {
-  .note-card-drag-handle {
-    opacity: 1;
-  }
-}
-
 .note-card.is-dragging {
   opacity: 0.5;
 }

@@ -365,7 +365,7 @@ export default function NoteCard({
             cursor: 'grab',
             touchAction: 'none',
             userSelect: 'none',
-            transition: 'opacity 120ms ease, color 120ms ease',
+            transition: 'color 120ms ease',
             '&::before': {
               content: '""',
               position: 'absolute',
@@ -391,28 +391,55 @@ export default function NoteCard({
             gap: 0.5,
           }}
         >
-          {showTitle ? (
-            <Typography
-              component="h2"
-              className="note-card-title"
-              sx={{
-                flex: 1,
-                minWidth: 0,
-                mb: todayEvent || note.pinned ? 0.5 : 1,
-                color: 'text.primary',
-                fontWeight: 500,
-                fontSize: { xs: 18, sm: 20 },
-                lineHeight: 1.35,
-                letterSpacing: 0,
-                overflowWrap: 'anywhere',
-                cursor: 'pointer',
-              }}
-            >
-              {note.title}
-            </Typography>
-          ) : (
-            <Box sx={{ flex: 1, minWidth: 0 }} />
-          )}
+          <Box
+            sx={{
+              flex: 1,
+              minWidth: 0,
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              columnGap: 0.75,
+              rowGap: 0.5,
+              mb: 1,
+            }}
+          >
+            {showTitle ? (
+              <Typography
+                component="h2"
+                className="note-card-title"
+                sx={{
+                  minWidth: 0,
+                  color: 'text.primary',
+                  fontWeight: 500,
+                  fontSize: { xs: 18, sm: 20 },
+                  lineHeight: 1.35,
+                  letterSpacing: 0,
+                  overflowWrap: 'anywhere',
+                  cursor: 'pointer',
+                }}
+              >
+                {note.title}
+              </Typography>
+            ) : null}
+            {todayEvent ? (
+              <Chip
+                size="small"
+                icon={<EventOutlinedIcon sx={{ fontSize: 14 }} />}
+                label={todayEventLabel}
+                aria-label={`Happening ${todayEventLabel}`}
+                sx={statusChipSx}
+              />
+            ) : null}
+            {note.pinned ? (
+              <Chip
+                size="small"
+                icon={<PushPinRoundedIcon sx={{ fontSize: 14 }} />}
+                label="Pinned"
+                aria-label="Pinned note"
+                sx={statusChipSx}
+              />
+            ) : null}
+          </Box>
           <Tooltip title={doneLabel}>
             <IconButton
               aria-label={doneLabel}
@@ -486,35 +513,6 @@ export default function NoteCard({
             <MoreHorizRoundedIcon sx={{ fontSize: 20 }} />
           </IconButton>
         </Box>
-
-        {todayEvent || note.pinned ? (
-          <Stack
-            direction="row"
-            flexWrap="wrap"
-            alignItems="center"
-            gap={0.6}
-            sx={{ mb: 1 }}
-          >
-            {todayEvent ? (
-              <Chip
-                size="small"
-                icon={<EventOutlinedIcon sx={{ fontSize: 14 }} />}
-                label={todayEventLabel}
-                aria-label={`Happening ${todayEventLabel}`}
-                sx={statusChipSx}
-              />
-            ) : null}
-            {note.pinned ? (
-              <Chip
-                size="small"
-                icon={<PushPinRoundedIcon sx={{ fontSize: 14 }} />}
-                label="Pinned"
-                aria-label="Pinned note"
-                sx={statusChipSx}
-              />
-            ) : null}
-          </Stack>
-        ) : null}
 
         <NotePreview
           body={note.body}
