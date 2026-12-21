@@ -40,7 +40,7 @@ import {
   formatDateTagLabel,
   parseDateTag,
 } from '../lib/calendar';
-import { collectUpcomingReminders } from '../lib/reminders';
+import { collectUpcomingReminders, formatReminderWhen, isReminderToday } from '../lib/reminders';
 import { isDoneTag, normalizeTags, tagColor } from '../lib/tags';
 import { isMovieTag } from '../lib/movie';
 import { isCookedToday, isRecipeTag } from '../lib/recipe';
@@ -151,6 +151,12 @@ export default function NoteCard({
     () => collectUpcomingReminders([note])[0] ?? null,
     [note],
   );
+  // Today's events are lifted above pinned notes on the board. Label the card
+  // so that temporary position is clear, while pinned cards keep their pin.
+  const todayEvent =
+    nextDateReminder && isReminderToday(nextDateReminder, now)
+      ? nextDateReminder
+      : null;
   const doneLabel = recipe
     ? cookedToday
       ? `Mark as cooked again · last cooked ${formatRelative(cookedAt)}`
@@ -372,6 +378,35 @@ export default function NoteCard({
           >
             <DragIndicatorRoundedIcon sx={{ fontSize: 16 }} />
           </Box>
+
+          {todayEvent ? (
+            <Chip
+              size="small"
+              icon={<EventOutlinedIcon sx={{ fontSize: 14 }} />}
+              label={formatReminderWhen(todayEvent, now)}
+              aria-label={`Happening ${formatReminderWhen(todayEvent, now)}`}
+              sx={{
+                pointerEvents: 'none',
+                height: 22,
+                maxWidth: '100%',
+                fontSize: 11.5,
+                fontWeight: 500,
+                color: 'primary.main',
+                bgcolor: alpha(accent, 0.08),
+                border: `1px solid ${alpha(accent, 0.28)}`,
+                '& .MuiChip-label': {
+                  px: 0.75,
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                },
+                '& .MuiChip-icon': {
+                  ml: 0.75,
+                  mr: -0.25,
+                  color: 'primary.main',
+                },
+              }}
+            />
+          ) : null}
 
         </Box>
 
