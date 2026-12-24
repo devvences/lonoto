@@ -1,4 +1,5 @@
 import type { Note } from '../types';
+import { isTypeTag } from './noteTypes';
 import { isDoneTag } from './tags';
 import { isBlankNote } from './text';
 
@@ -154,7 +155,9 @@ export function isContentlessNote(note: Note): boolean {
   return (
     !note.title.trim() &&
     !note.plain.trim() &&
-    note.tags.every((tag) => isDateTag(tag) || isDoneTag(tag))
+    note.tags.every(
+      (tag) => isDateTag(tag) || isDoneTag(tag) || isTypeTag(tag),
+    )
   );
 }
 

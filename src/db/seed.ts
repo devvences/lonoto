@@ -17,6 +17,7 @@ import { ORDER_STEP, db } from './db';
 import { $createImageNode } from '../editor/nodes/ImageNode';
 import { NOTE_NODES } from '../editor/nodes';
 import { uid } from '../lib/id';
+import { addMissingTypeTags } from '../lib/noteTypes';
 
 function paragraph(...parts: Array<string | ReturnType<typeof $createLinkNode>>) {
   const node = $createParagraphNode();
@@ -419,7 +420,7 @@ export async function seedSamples(): Promise<number> {
       title: sample.title,
       body,
       plain,
-      tags: sample.tags,
+      tags: addMissingTypeTags(sample.tags, body),
       pinned: Boolean(sample.pinned),
       order: maxOrder + (index + 1) * ORDER_STEP,
       createdAt,

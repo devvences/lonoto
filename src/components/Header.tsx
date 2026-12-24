@@ -15,6 +15,7 @@ import {
 } from '@mui/material';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import PhotoCameraRoundedIcon from '@mui/icons-material/PhotoCameraRounded';
+import ChecklistRoundedIcon from '@mui/icons-material/ChecklistRounded';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import LightModeRoundedIcon from '@mui/icons-material/LightModeRounded';
 import DarkModeRoundedIcon from '@mui/icons-material/DarkModeRounded';
@@ -35,6 +36,7 @@ interface HeaderProps {
   filteredCount: number;
   onOpenSettings: () => void;
   onNewNote: () => void;
+  onNewChecklist: () => void;
   onNewPhotoNote: () => void;
   searchRef: RefObject<HTMLInputElement | null>;
   online: boolean;
@@ -52,6 +54,7 @@ export default function Header({
   filteredCount,
   onOpenSettings,
   onNewNote,
+  onNewChecklist,
   onNewPhotoNote,
   searchRef,
   online,
@@ -65,6 +68,8 @@ export default function Header({
   const { resolved, toggle } = useThemeMode();
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const closeMenu = () => setMenuAnchor(null);
+  const [createAnchor, setCreateAnchor] = useState<HTMLElement | null>(null);
+  const closeCreateMenu = () => setCreateAnchor(null);
 
   const filtered = filteredCount !== totalCount;
   const countLabel = filtered
@@ -272,44 +277,33 @@ export default function Header({
             </MenuItem>
           </Menu>
 
-          <Tooltip title="New note from photo">
-            <IconButton
-              aria-label="New note from photo"
-              onClick={onNewPhotoNote}
+          <Tooltip title="New note, checklist or photo">
+            <Button
+              variant="contained"
+              color="primary"
+              aria-label="New note, checklist or photo"
+              aria-haspopup="menu"
+              aria-expanded={Boolean(createAnchor)}
+              aria-controls={createAnchor ? 'header-create-menu' : undefined}
+              startIcon={<AddRoundedIcon />}
+              onClick={(event) => setCreateAnchor(event.currentTarget)}
               sx={{
                 ml: { xs: 0.5, sm: 1 },
-                flex: '0 0 auto',
-                width: 40,
-                height: 40,
-                borderRadius: '16px',
-                color: 'primary.main',
-                bgcolor: alpha(theme.palette.primary.main, 0.1),
-                '&:hover': {
-                  bgcolor: alpha(theme.palette.primary.main, 0.16),
-                },
+                display: { xs: 'none', sm: 'inline-flex' },
+                px: 2.5,
+                py: 1,
               }}
             >
-              <PhotoCameraRoundedIcon />
-            </IconButton>
+              New
+            </Button>
           </Tooltip>
-          <Button
-            variant="contained"
-            color="primary"
-            startIcon={<AddRoundedIcon />}
-            onClick={onNewNote}
-            sx={{
-              ml: { xs: 0.5, sm: 1 },
-              display: { xs: 'none', sm: 'inline-flex' },
-              px: 2.5,
-              py: 1,
-            }}
-          >
-            New note
-          </Button>
-          <Tooltip title="New note">
+          <Tooltip title="New note, checklist or photo">
             <IconButton
-              aria-label="New note"
-              onClick={onNewNote}
+              aria-label="New note, checklist or photo"
+              aria-haspopup="menu"
+              aria-expanded={Boolean(createAnchor)}
+              aria-controls={createAnchor ? 'header-create-menu' : undefined}
+              onClick={(event) => setCreateAnchor(event.currentTarget)}
               sx={{
                 display: { xs: 'inline-flex', sm: 'none' },
                 bgcolor: 'primary.main',
@@ -324,6 +318,60 @@ export default function Header({
               <AddRoundedIcon />
             </IconButton>
           </Tooltip>
+          <Menu
+            id="header-create-menu"
+            anchorEl={createAnchor}
+            open={Boolean(createAnchor)}
+            onClose={closeCreateMenu}
+            anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+            transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+            slotProps={{
+              paper: { sx: { minWidth: 272, mt: 0.75 } },
+            }}
+          >
+            <MenuItem
+              onClick={() => {
+                closeCreateMenu();
+                onNewNote();
+              }}
+            >
+              <ListItemIcon>
+                <StickyNote2RoundedIcon fontSize="small" />
+              </ListItemIcon>
+              <ListItemText
+                primary="New note"
+                secondary="Rich note with text, images and checklists"
+              />
+            </MenuItem>
+            <MenuItem
+              onClick={() => {
+                closeCreateMenu();
+                onNewChecklist();
+              }}
+            >
+              <ListItemIcon>
+                <ChecklistRoundedIcon fontSize="small" />
+              </ListItemIcon>
+              <ListItemText
+                primary="New checklist"
+                secondary="Roomier checklist-only editor"
+              />
+            </MenuItem>
+            <MenuItem
+              onClick={() => {
+                closeCreateMenu();
+                onNewPhotoNote();
+              }}
+            >
+              <ListItemIcon>
+                <PhotoCameraRoundedIcon fontSize="small" />
+              </ListItemIcon>
+              <ListItemText
+                primary="Photo note"
+                secondary="Take or choose a photo"
+              />
+            </MenuItem>
+          </Menu>
         </Box>
       </Toolbar>
     </AppBar>

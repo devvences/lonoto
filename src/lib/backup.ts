@@ -2,6 +2,7 @@ import type { LinkPreview, Note } from '../types';
 import { ORDER_STEP, db } from '../db/db';
 import { uid } from './id';
 import { normalizeTags } from './tags';
+import { addMissingTypeTags, sameTags } from './noteTypes';
 import { noteLinkPreviews } from './linkPreview';
 import { appendLinkPreviews } from './linkPreviewNodes';
 
@@ -198,7 +199,13 @@ export async function importBackup(
   mode: ImportMode,
 ): Promise<ImportResult> {
   const result: ImportResult = { added: 0, updated: 0, skipped: 0 };
-  const prepared = notes.map(withLinkPreviewNodes);
+  const prepared = notes.map((note) => {
+    const withPreview = withLinkPreviewNodes(note);
+    const tags = addMissingTypeTags(withPreview.tags, withPreview.body);
+    return sameTags(tags, withPreview.tags)
+      ? withPreview
+      : { ...withPreview, tags };
+  });
 
   await db.transaction('rw', db.notes, db.usage, async () => {
     if (mode === 'replace') {

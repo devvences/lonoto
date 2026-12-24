@@ -13,7 +13,7 @@ import {
   Zoom,
 } from '@mui/material';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
-import PhotoCameraRoundedIcon from '@mui/icons-material/PhotoCameraRounded';
+import ChecklistRoundedIcon from '@mui/icons-material/ChecklistRounded';
 import ArrowUpwardRoundedIcon from '@mui/icons-material/ArrowUpwardRounded';
 import StickyNote2OutlinedIcon from '@mui/icons-material/StickyNote2Outlined';
 import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
@@ -86,6 +86,12 @@ import {
 import { domainOf, normalizeUrl } from '../lib/url';
 import { collectImageSources } from '../lib/image';
 import { detectImageTags } from '../lib/imageClassifier';
+import {
+  CHECKLIST_TAG,
+  sameTags,
+  serializeChecklistBody,
+  syncTypeTags,
+} from '../lib/noteTypes';
 import {
   extractLinkUrl,
   extractLinkUrls,
@@ -795,6 +801,30 @@ export default function BoardPage() {
     }
   };
 
+  const handleNewChecklist = async () => {
+    try {
+      await cleanupBlankNotes(0);
+      const created = await createNote({
+        body: serializeChecklistBody([]),
+        plain: '',
+        tags: [CHECKLIST_TAG],
+      });
+      navigate(`/n/${created.id}`, {
+        state: {
+          from: boardUrl,
+          createdNoteId: created.id,
+          checklistMode: true,
+        },
+      });
+    } catch (error) {
+      console.error('Could not create checklist', error);
+      notify(
+        'Could not create a checklist. Is browser storage available?',
+        'error',
+      );
+    }
+  };
+
   const handleTakePhoto = () => {
     cameraInputRef.current?.click();
   };
@@ -946,7 +976,12 @@ export default function BoardPage() {
   const handleContentChange = useCallback(
     async (id: string, body: string, plain: string) => {
       try {
-        await db.notes.update(id, { body, plain });
+        const latest = await db.notes.get(id);
+        if (!latest) return;
+        const nextTags = syncTypeTags(latest.tags, body);
+        const patch: Partial<Note> = { body, plain };
+        if (!sameTags(nextTags, latest.tags)) patch.tags = nextTags;
+        await db.notes.update(id, patch);
         recordNoteEdit(id);
       } catch (error) {
         console.error('Could not save the checklist change', error);
@@ -977,6 +1012,7 @@ export default function BoardPage() {
           const template = buildRecipeTemplate();
           patch.body = template.body;
           patch.plain = template.plain;
+          patch.tags = syncTypeTags(next, template.body);
           patch.updatedAt = Date.now();
           if (!existing.title.trim()) patch.title = 'New recipe';
         }
@@ -1037,11 +1073,14 @@ export default function BoardPage() {
         const latest = await db.notes.get(target.id);
         if (!latest) throw new Error('That note no longer exists.');
         const result = buildMovieBody(latest.body, payload);
-        await db.notes.update(target.id, {
+        const nextTags = syncTypeTags(latest.tags, result.body);
+        const patch: Partial<Note> = {
           body: result.body,
           plain: result.plain,
           updatedAt: Date.now(),
-        });
+        };
+        if (!sameTags(nextTags, latest.tags)) patch.tags = nextTags;
+        await db.notes.update(target.id, patch);
         notify(
           payload.details.poster && !payload.posterDataUrl
             ? 'Movie info added. The poster could not be embedded, so it was skipped.'
@@ -1422,6 +1461,7 @@ export default function BoardPage() {
         filteredCount={filteredNotes.length}
         onOpenSettings={() => setSettingsOpen(true)}
         onNewNote={() => void handleNewNote()}
+        onNewChecklist={() => void handleNewChecklist()}
         onNewPhotoNote={handleTakePhoto}
         searchRef={searchRef}
         online={online}
@@ -1595,10 +1635,10 @@ export default function BoardPage() {
                 </Button>
                 <Button
                   variant="outlined"
-                  startIcon={<PhotoCameraRoundedIcon />}
-                  onClick={handleTakePhoto}
+                  startIcon={<ChecklistRoundedIcon />}
+                  onClick={() => void handleNewChecklist()}
                 >
-                  Take photo
+                  New checklist
                 </Button>
                 <Button
                   variant="outlined"
@@ -1639,9 +1679,8 @@ export default function BoardPage() {
                     images, code and links.
                   </p>
                   <p>
-                    Everything is saved in this browser and works offline. Tip:
-                    take a photo, or paste text, a link, or an image anywhere
-                    on the board to create a note.
+                    Use the + button to create a note, checklist or photo note,
+                    or paste text, a link or an image anywhere on the board.
                   </p>
                 </InfoHint>
               </Stack>
@@ -1655,10 +1694,10 @@ export default function BoardPage() {
                 </Button>
                 <Button
                   variant="outlined"
-                  startIcon={<PhotoCameraRoundedIcon />}
-                  onClick={handleTakePhoto}
+                  startIcon={<ChecklistRoundedIcon />}
+                  onClick={() => void handleNewChecklist()}
                 >
-                  Take photo
+                  New checklist
                 </Button>
                 <Button
                   variant="outlined"

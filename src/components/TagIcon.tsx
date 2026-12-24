@@ -25,6 +25,7 @@ import FavoriteBorderRoundedIcon from '@mui/icons-material/FavoriteBorderRounded
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import LinkRoundedIcon from '@mui/icons-material/LinkRounded';
 import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined';
+import ChecklistRoundedIcon from '@mui/icons-material/ChecklistRounded';
 import AlarmRoundedIcon from '@mui/icons-material/AlarmRounded';
 import TaskAltOutlinedIcon from '@mui/icons-material/TaskAltOutlined';
 import type { SvgIconProps } from '@mui/material';
@@ -73,6 +74,8 @@ const ICONS: Record<string, ElementType<SvgIconProps>> = {
   links: LinkRoundedIcon,
   alarm: AlarmRoundedIcon,
   alarms: AlarmRoundedIcon,
+  checklist: ChecklistRoundedIcon,
+  checklists: ChecklistRoundedIcon,
   image: ImageOutlinedIcon,
   images: ImageOutlinedIcon,
 };

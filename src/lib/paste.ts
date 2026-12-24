@@ -9,6 +9,7 @@ import { $createImageNode } from '../editor/nodes/ImageNode';
 import { $createLinkPreviewNode } from '../editor/nodes/LinkPreviewNode';
 import { prepareImage, type CompressedImage } from './image';
 import { domainOf, normalizeUrl } from './url';
+import { IMAGE_TAG } from './noteTypes';
 
 /** A note payload built from something the user pasted. */
 export interface PastedNote {
@@ -178,7 +179,7 @@ export async function buildImageNote(
     title,
     body: bodyJson,
     plain: images.map((image) => image.alt).filter(Boolean).join('\n'),
-    tags: [],
+    tags: [IMAGE_TAG],
   };
 }
 

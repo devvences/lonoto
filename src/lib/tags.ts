@@ -84,6 +84,8 @@ const TAG_PALETTE = [
 /** Tags whose meaning should stand out from the hashed palette. */
 const TAG_COLOR_OVERRIDES: Record<string, string> = {
   alarm: '#ea4335',
+  checklist: '#00a173',
+  image: '#12b5cb',
 };
 
 export function tagColor(tag: string): string {

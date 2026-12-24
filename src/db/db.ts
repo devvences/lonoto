@@ -2,6 +2,7 @@ import Dexie, { type EntityTable } from 'dexie';
 import type { Note, NoteUsage } from '../types';
 import { uid } from '../lib/id';
 import { isContentlessNote } from '../lib/calendar';
+import { addMissingTypeTags, sameTags } from '../lib/noteTypes';
 import { noteLinkPreviews } from '../lib/linkPreview';
 import { appendLinkPreviews } from '../lib/linkPreviewNodes';
 
@@ -66,6 +67,23 @@ class WorkspaceDatabase extends Dexie {
             link: undefined,
             links: undefined,
           });
+        }
+      });
+    // v5 tags notes by their content type (`checklist`, `image`) so existing
+    // notes can be found in the tag dock right away.
+    this.version(5)
+      .stores({
+        notes: 'id, updatedAt, createdAt, pinned, order, *tags',
+        usage: 'noteId, lastOpenedAt, lastEditedAt, dismissedUntil, updatedAt',
+      })
+      .upgrade(async (tx) => {
+        const table = tx.table<Note, string>('notes');
+        const all = await table.toArray();
+        for (const note of all) {
+          const tags = addMissingTypeTags(note.tags, note.body);
+          if (!sameTags(tags, note.tags)) {
+            await table.update(note.id, { tags });
+          }
         }
       });
   }

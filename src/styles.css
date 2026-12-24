@@ -441,6 +441,21 @@ body.is-reordering .note-card * {
   list-style: circle;
 }
 
+/* Dedicated checklist-only editor ---------------------------------- */
+
+body.is-reordering-checklist {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.checklist-editor .checklist-drag-handle {
+  touch-action: none;
+}
+
+.checklist-editor .checklist-row.is-dragging {
+  border-style: dashed;
+}
+
 /* Inline checklist tools render just below the last checklist; the preview
    positions the row and the list reserves the matching space. */
 .note-preview-tools {

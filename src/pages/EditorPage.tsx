@@ -116,7 +116,16 @@ import {
 } from '../editor/plugins/LinkPreviewPlugin';
 import { AUTO_LINK_MATCHERS } from '../editor/plugins/autoLinkMatchers';
 import { type ChecklistProgress, $collectChecklistItems } from '../lib/checklist';
+import {
+  checklistPlain,
+  parseChecklistOnly,
+  sameTags,
+  serializeChecklistBody,
+  syncTypeTags,
+  type ChecklistItem,
+} from '../lib/noteTypes';
 import TagChip from '../components/TagChip';
+import ChecklistEditor from '../components/ChecklistEditor';
 import ConfirmDialog from '../components/ConfirmDialog';
 import MovieLookupDialog from '../components/MovieLookupDialog';
 import LinkPreviewDialog from '../components/LinkPreviewDialog';
@@ -127,11 +136,12 @@ import NoteSuggestionsPanel from '../components/NoteSuggestionsPanel';
 function EditorRefPlugin({
   onReady,
 }: {
-  onReady: (editor: LexicalEditor) => void;
+  onReady: (editor: LexicalEditor | null) => void;
 }) {
   const [editor] = useLexicalComposerContext();
   useEffect(() => {
     onReady(editor);
+    return () => onReady(null);
   }, [editor, onReady]);
   return null;
 }
@@ -185,6 +195,9 @@ export default function EditorPage() {
     focusChecklistIndexState >= 0
       ? focusChecklistIndexState
       : null;
+  const startChecklistMode =
+    (location.state as { checklistMode?: unknown } | null)?.checklistMode ===
+    true;
 
   const [note, setNote] = useState<Note | null | undefined>(undefined);
   const [title, setTitle] = useState('');
@@ -196,10 +209,14 @@ export default function EditorPage() {
   const [tagDraft, setTagDraft] = useState('');
   const [pinned, setPinned] = useState(false);
   const [status, setStatus] = useState<SaveStatus>('saved');
-  const [checklistProgress, setChecklistProgress] = useState<ChecklistProgress>({
-    total: 0,
-    checked: 0,
-  });
+  const [lexicalChecklistProgress, setLexicalChecklistProgress] =
+    useState<ChecklistProgress>({
+      total: 0,
+      checked: 0,
+    });
+  // Checklist-only notes use a dedicated roomy editor instead of Lexical.
+  const [checklistMode, setChecklistMode] = useState(false);
+  const [checklistItems, setChecklistItems] = useState<ChecklistItem[]>([]);
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -282,6 +299,8 @@ export default function EditorPage() {
       setNote(null);
       setTagDraft('');
       setDraftPlain('');
+      setChecklistMode(false);
+      setChecklistItems([]);
       return;
     }
     setNote(undefined);
@@ -290,24 +309,42 @@ export default function EditorPage() {
       if (!found) {
         setNote(null);
         setDraftPlain('');
+        setChecklistMode(false);
+        setChecklistItems([]);
         return;
       }
-      noteRef.current = found;
-      setNote(found);
-      setTitle(found.title);
-      setHasBody(Boolean(found.plain.trim()));
-      setDraftPlain(found.plain);
-      setTags(found.tags);
+      const parsedChecklist = parseChecklistOnly(found.body);
+      const useChecklistEditor =
+        parsedChecklist !== null ||
+        (startChecklistMode && isBlankNoteBody(found.body));
+      const initialChecklistBody = serializeChecklistBody([]);
+      const prepared =
+        useChecklistEditor && !found.body.trim()
+          ? {
+              ...found,
+              body: initialChecklistBody,
+              tags: syncTypeTags(found.tags, initialChecklistBody),
+            }
+          : found;
+      noteRef.current = prepared;
+      setNote(prepared);
+      setTitle(prepared.title);
+      setHasBody(Boolean(prepared.plain.trim()));
+      setDraftPlain(prepared.plain);
+      setTags(prepared.tags);
       setTagDraft('');
-      setPinned(found.pinned);
+      setPinned(prepared.pinned);
       setStatus('saved');
-      setSavedAt(found.updatedAt);
+      setSavedAt(prepared.updatedAt);
+      setChecklistMode(useChecklistEditor);
+      setChecklistItems(useChecklistEditor ? (parsedChecklist ?? []) : []);
+      setLexicalChecklistProgress({ total: 0, checked: 0 });
       recordNoteOpen(found.id);
     });
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [id, startChecklistMode]);
 
   const flush = useCallback(async (): Promise<'saved' | 'empty' | 'error'> => {
     const current = noteRef.current;
@@ -454,7 +491,39 @@ export default function EditorPage() {
       const nextHasBody = plain.length > 0;
       setHasBody((previous) => (previous === nextHasBody ? previous : nextHasBody));
       setDraftPlain(plain);
-      updateLocal({ body, plain });
+      const current = noteRef.current;
+      if (!current) {
+        updateLocal({ body, plain });
+        return;
+      }
+      const nextTags = syncTypeTags(current.tags, body);
+      if (!sameTags(nextTags, current.tags)) {
+        setTags(nextTags);
+        updateLocal({ body, plain, tags: nextTags });
+      } else {
+        updateLocal({ body, plain });
+      }
+    },
+    [updateLocal],
+  );
+
+  const handleChecklistItemsChange = useCallback(
+    (items: ChecklistItem[]) => {
+      setChecklistItems(items);
+      const body = serializeChecklistBody(items);
+      const plain = checklistPlain(items);
+      const nextHasBody = plain.length > 0;
+      setHasBody((previous) => (previous === nextHasBody ? previous : nextHasBody));
+      setDraftPlain(plain);
+      const current = noteRef.current;
+      if (!current) return;
+      const nextTags = syncTypeTags(current.tags, body);
+      if (!sameTags(nextTags, current.tags)) {
+        setTags(nextTags);
+        updateLocal({ body, plain, tags: nextTags });
+      } else {
+        updateLocal({ body, plain });
+      }
     },
     [updateLocal],
   );
@@ -468,7 +537,8 @@ export default function EditorPage() {
       if (!mountedRef.current || detected.length === 0) return;
       const current = noteRef.current;
       if (!current || current.id !== targetId) return;
-      const merged = normalizeTags([...current.tags, ...detected]);
+      const baseTags = syncTypeTags(current.tags, current.body);
+      const merged = normalizeTags([...baseTags, ...detected]);
       const added = merged.filter((tag) => !current.tags.includes(tag));
       if (added.length === 0) return;
       setTags(merged);
@@ -484,9 +554,10 @@ export default function EditorPage() {
   };
 
   const handleEditorReady = useCallback(
-    (editor: LexicalEditor) => {
+    (editor: LexicalEditor | null) => {
       editorRef.current = editor;
       if (
+        !editor ||
         focusChecklistIndex === null ||
         focusedChecklistRef.current
       ) {
@@ -890,6 +961,16 @@ export default function EditorPage() {
 
   const isDone = tags.some(isDoneTag);
   const isRecipe = tags.some(isRecipeTag);
+  const customChecklistProgress = useMemo(
+    () => ({
+      total: checklistItems.length,
+      checked: checklistItems.filter((item) => item.checked).length,
+    }),
+    [checklistItems],
+  );
+  const checklistProgress = checklistMode
+    ? customChecklistProgress
+    : lexicalChecklistProgress;
   // A note that was just created is still being written. Hide the plain Mark as
   // done and Delete actions while creating; they appear once the note has been
   // saved and reopened. Recipe and movie actions are specialised, so they stay.
@@ -934,14 +1015,21 @@ export default function EditorPage() {
               color="text.secondary"
               sx={{ display: 'block', lineHeight: 1.1 }}
             >
-              {isCreating ? 'New note' : 'Note'}
+              {isCreating
+                ? checklistMode
+                  ? 'New checklist'
+                  : 'New note'
+                : checklistMode
+                  ? 'Checklist'
+                  : 'Note'}
             </Typography>
             <Typography
               variant="body2"
               sx={{ fontWeight: 500, lineHeight: 1.2 }}
               noWrap
             >
-              {title || 'Untitled note'}
+              {title ||
+                (checklistMode ? 'Untitled checklist' : 'Untitled note')}
             </Typography>
           </Box>
 
@@ -1056,16 +1144,19 @@ export default function EditorPage() {
       </AppBar>
 
       <Container
-        maxWidth="md"
+        maxWidth={checklistMode ? 'lg' : 'md'}
         sx={{
           pt: { xs: 3, md: 4 },
           // On phones the formatting toolbar is fixed to the bottom edge, so
-          // leave room for its measured height below the content.
-          pb: {
-            xs: 'calc(var(--editor-toolbar-height, 120px) + 24px + var(--editor-keyboard-inset, 0px))',
-            sm: 6,
-            md: 10,
-          },
+          // leave room for its measured height below the content. The custom
+          // checklist surface has no toolbar and keeps a normal bottom margin.
+          pb: checklistMode
+            ? { xs: 4, sm: 6 }
+            : {
+                xs: 'calc(var(--editor-toolbar-height, 120px) + 24px + var(--editor-keyboard-inset, 0px))',
+                sm: 6,
+                md: 10,
+              },
         }}
       >
         {note === undefined ? (
@@ -1095,11 +1186,19 @@ export default function EditorPage() {
             <TextField
               value={title}
               onChange={(event) => handleTitleChange(event.target.value)}
-              placeholder="Untitled note"
+              placeholder={
+                checklistMode ? 'Untitled checklist' : 'Untitled note'
+              }
               variant="standard"
               fullWidth
-              autoFocus={!title}
-              slotProps={{ htmlInput: { 'aria-label': 'Note title' } }}
+              autoFocus={!title && !checklistMode}
+              slotProps={{
+                htmlInput: {
+                  'aria-label': checklistMode
+                    ? 'Checklist title'
+                    : 'Note title',
+                },
+              }}
               InputProps={{ disableUnderline: true }}
               sx={{
                 '& .MuiInputBase-input': {
@@ -1292,71 +1391,84 @@ export default function EditorPage() {
               elevation={0}
               sx={{
                 mt: 3,
-                p: { xs: 1.5, md: 2.5 },
+                p: checklistMode
+                  ? { xs: 1.25, sm: 2, md: 2.5 }
+                  : { xs: 1.5, md: 2.5 },
                 borderRadius: '24px',
                 border: `1px solid ${theme.palette.outlineVariant}`,
                 bgcolor: 'background.paper',
               }}
             >
-              <LexicalComposer key={note.id} initialConfig={initialConfig}>
-                <EditorRefPlugin onReady={handleEditorReady} />
-                <LinkPreviewLoaderPlugin />
-                <LinkPreviewEditPlugin onEdit={handleEditLinkPreview} />
-                <EditorToolbar
-                  onNotify={notify}
-                  onImagesInserted={autoTagImages}
+              {checklistMode ? (
+                <ChecklistEditor
+                  items={checklistItems}
+                  onChange={handleChecklistItemsChange}
+                  autoFocus={checklistItems.length === 0}
+                  focusIndex={focusChecklistIndex}
                 />
-                <Box
-                  className={`editor-shell${isRecipe ? ' is-recipe' : ''}`}
-                  onPaste={handleEditorPaste}
-                  onClick={(event) => {
-                    const target = event.target;
-                    // Opening a preview is real usage of this link note, just
-                    // like opening it from the board card.
-                    if (
-                      note?.id &&
-                      target instanceof HTMLElement &&
-                      target.closest('.note-link-preview a')
-                    ) {
-                      recordLinkClick(note.id);
-                    }
-                  }}
-                  sx={{
-                    '--note-accent': theme.palette.primary.main,
-                    '--note-check-border': theme.palette.outline,
-                  }}
-                >
-                  <RichTextPlugin
-                    contentEditable={
-                      <ContentEditable
-                        className="note-content editor-content"
-                        aria-label="Note body"
-                      />
-                    }
-                    placeholder={
-                      <div className="editor-placeholder">Start writing…</div>
-                    }
-                    ErrorBoundary={LexicalErrorBoundary}
-                  />
-                  <OnChangePlugin
-                    onChange={handleBodyChange}
-                    ignoreSelectionChange
-                  />
-                  <HistoryPlugin />
-                  <ListPlugin />
-                  <ChecklistBehaviorPlugin onProgress={setChecklistProgress} />
-                  <CheckListPlugin />
-                  <LinkPlugin validateUrl={isValidUrl} />
-                  <AutoLinkPlugin matchers={AUTO_LINK_MATCHERS} />
-                  <CodeHighlightPlugin />
-                  <MarkdownShortcutPlugin transformers={TRANSFORMERS} />
-                  <TabIndentationPlugin />
-                  <ImagesPlugin
-                    onError={(message) => notify(message, 'error')}
+              ) : (
+                <LexicalComposer key={note.id} initialConfig={initialConfig}>
+                  <EditorRefPlugin onReady={handleEditorReady} />
+                  <LinkPreviewLoaderPlugin />
+                  <LinkPreviewEditPlugin onEdit={handleEditLinkPreview} />
+                  <EditorToolbar
+                    onNotify={notify}
                     onImagesInserted={autoTagImages}
                   />
-                </Box>
-              </LexicalComposer>
+                  <Box
+                    className={`editor-shell${isRecipe ? ' is-recipe' : ''}`}
+                    onPaste={handleEditorPaste}
+                    onClick={(event) => {
+                      const target = event.target;
+                      // Opening a preview is real usage of this link note, just
+                      // like opening it from the board card.
+                      if (
+                        note?.id &&
+                        target instanceof HTMLElement &&
+                        target.closest('.note-link-preview a')
+                      ) {
+                        recordLinkClick(note.id);
+                      }
+                    }}
+                    sx={{
+                      '--note-accent': theme.palette.primary.main,
+                      '--note-check-border': theme.palette.outline,
+                    }}
+                  >
+                    <RichTextPlugin
+                      contentEditable={
+                        <ContentEditable
+                          className="note-content editor-content"
+                          aria-label="Note body"
+                        />
+                      }
+                      placeholder={
+                        <div className="editor-placeholder">Start writing…</div>
+                      }
+                      ErrorBoundary={LexicalErrorBoundary}
+                    />
+                    <OnChangePlugin
+                      onChange={handleBodyChange}
+                      ignoreSelectionChange
+                    />
+                    <HistoryPlugin />
+                    <ListPlugin />
+                    <ChecklistBehaviorPlugin
+                      onProgress={setLexicalChecklistProgress}
+                    />
+                    <CheckListPlugin />
+                    <LinkPlugin validateUrl={isValidUrl} />
+                    <AutoLinkPlugin matchers={AUTO_LINK_MATCHERS} />
+                    <CodeHighlightPlugin />
+                    <MarkdownShortcutPlugin transformers={TRANSFORMERS} />
+                    <TabIndentationPlugin />
+                    <ImagesPlugin
+                      onError={(message) => notify(message, 'error')}
+                      onImagesInserted={autoTagImages}
+                    />
+                  </Box>
+                </LexicalComposer>
+              )}
 
               {!isDone &&
               checklistProgress.total > 0 &&
@@ -1447,10 +1559,12 @@ export default function EditorPage() {
         onClose={() => setToast((current) => ({ ...current, open: false }))}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
         sx={{
-          mb: {
-            xs: 'calc(var(--editor-toolbar-height, 120px) + var(--editor-keyboard-inset, 0px) + 12px)',
-            sm: 0,
-          },
+          mb: checklistMode
+            ? 0
+            : {
+                xs: 'calc(var(--editor-toolbar-height, 120px) + var(--editor-keyboard-inset, 0px) + 12px)',
+                sm: 0,
+              },
         }}
       >
         <Alert
