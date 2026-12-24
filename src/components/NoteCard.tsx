@@ -248,20 +248,24 @@ export default function NoteCard({
       if (event.defaultPrevented) return;
       const target = event.target;
       if (!(target instanceof HTMLElement)) return;
+
+      // A text selection is not a request to open the note.
+      const selection = window.getSelection();
+      if (selection && selection.toString().trim()) return;
+
+      // Tapping checklist text opens the editor with the caret already on
+      // that item, so fixing a todo takes one tap from the board. This has to
+      // run before the contenteditable exclusion because Lexical wraps each
+      // checklist item in its read-only contenteditable root.
+      const item = target.closest<HTMLElement>('.editor-checklist > .editor-li');
       if (
+        !item &&
         target.closest(
           'button, a, input, textarea, select, [contenteditable="true"], .MuiChip, [role="button"], .note-preview-tools, .note-code-expand, .editor-image-wrap, .MuiAutocomplete-root, .MuiAutocomplete-popper',
         )
       ) {
         return;
       }
-      // A text selection is not a request to open the note.
-      const selection = window.getSelection();
-      if (selection && selection.toString().trim()) return;
-
-      // Tapping checklist text opens the editor with the caret already on
-      // that item, so fixing a todo takes one tap from the board.
-      const item = target.closest<HTMLElement>('.editor-checklist > .editor-li');
       let focusIndex: number | undefined;
       if (item) {
         const card = target.closest<HTMLElement>('.note-card');

@@ -25,13 +25,14 @@ built on Lexical.
   or `laptop`) and merged with any tags already on the note. Recognition runs
   in the browser with no upload, works offline once the app is installed, and
   adds at most a few specific tags; edit or remove them like any other tag.
-- **Quick capture** — paste text, a link, or an image anywhere on the board to
-  create a note, or use the camera button in the header to take a picture and
-  create a photo note right away (phones open the rear camera; desktops and
-  devices without a camera fall back to choosing an image). The same **Take
-  photo** action is offered on an empty board. Generic camera filenames such
-  as `image.jpg` become a **Photo** note. New cards — pasted, photographed, or
-  started with **New note** — are briefly
+- **Quick capture** — the **+** button in the header opens a menu with **New
+  note**, **New checklist**, and **Photo note**. Photo note takes a picture
+  right away (phones open the rear camera; desktops and devices without a
+  camera fall back to choosing an image). You can also paste text, a link, or
+  an image anywhere on the board to create a note. The empty board offers the
+  same **New note** and **New checklist** actions. Generic camera filenames
+  such as `image.jpg` become a **Photo** note. New cards — pasted,
+  photographed, checklists, or started with **New note** — are briefly
   highlighted and scrolled into view when you return to the board, so it is
   easy to find. A pasted link becomes a `link` note and its preview is
   built automatically: the page title, description, site name and banner are
@@ -53,12 +54,12 @@ built on Lexical.
 - **Editing** — changes autosave after a short pause. The editor header has an
   explicit **Save** button that saves immediately and returns to the board;
   `Ctrl/Cmd + S` saves in place and confirms it. The back button also saves any
-  pending change before returning. The toolbar keeps the main formatting
-  controls (block style, bold/italic, lists, checklist, links and images) on
-  screen and wraps instead of scrolling sideways on small screens. Notes opened
-  for editing show the delete button and Mark as done action; while a new note
-  is still being created those actions stay hidden until it has been saved and
-  reopened.
+  pending change before returning. Rich notes use the Lexical toolbar, which
+  keeps the main formatting controls (block style, bold/italic, lists,
+  checklist, links and images) on screen and wraps instead of scrolling
+  sideways on small screens. Notes opened for editing show the delete button
+  and Mark as done action; while a new note is still being created those
+  actions stay hidden until it has been saved and reopened.
 - **Tags** — add as many tags as you like per note. On the board, each card
   takes a tonal background from its first tag, while pinned notes keep the
   same tag background plus their primary border and elevation. The board filters by several
@@ -195,10 +196,21 @@ built on Lexical.
   top-right of a code block; the code view has a copy button. Drag the grip at
   the top-left of a card to reorder it; the order is saved, and moving a note
   above the pinned notes pins it automatically.
-- **Checklists** — tick items on the board or in the editor. Checked items always
-  drop below unchecked ones, the editor toolbar arrows (or `Alt + ↑`/`↓`) move
-  the current item up and down, and when every item is checked the app offers to
-  mark the note as done (or as cooked for a recipe).
+- **Checklists** — create a checklist from **+ → New checklist** to open the
+  dedicated checklist-only editor, with roomier touch targets for ticking and
+  editing items, a one-line add row, drag handles, move up/down buttons (or
+  `Alt + ↑`/`↓` while editing), delete controls, and live progress. Checklist
+  items can also be ticked right on the board, and any note whose body is only
+  a checklist opens in the roomier editor automatically; mixed notes keep the
+  full rich-text editor. Checked items always drop below unchecked ones, and
+  when every item is checked the app offers to mark the note as done (or as
+  cooked for a recipe).
+- **Automatic content tags** — notes are tagged by what they contain:
+  `checklist` is added to notes with a checklist and `image` to notes with an
+  embedded image, then kept in sync as the body changes. Existing notes get the
+  tags once on upgrade, so filtering by `checklist` or `image` finds them right
+  away. Empty notes that only carry these automatic tags are still cleaned up
+  when you back out without adding content.
   Reordering is available while the full board is visible (no search or tag
   filter). Pinned notes stay on top and get a light tonal accent surface, accent
   border and a deeper shadow; the rest stay flat. Notes with an event happening today
@@ -222,7 +234,7 @@ built on Lexical.
 | Layer | Choice |
 | --- | --- |
 | UI | React 19 + TypeScript, Material UI v7 with a Material 3 theme |
-| Editor | Lexical 0.38 with lists, check lists, links, code, images |
+| Editor | Lexical 0.38 with lists, check lists, links, code, images, plus a dedicated checklist-only editor |
 | Storage | Dexie 4 over IndexedDB |
 | Suggestions | On-device TF-IDF + interaction + weekday/hour rhythms (no external service) |
 | Image recognition | On-device TensorFlow.js MobileNet v2 (bundled; Apache-2.0) |
