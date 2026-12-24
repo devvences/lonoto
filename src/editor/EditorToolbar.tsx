@@ -49,7 +49,7 @@ import { $createCodeNode, $isCodeNode } from '@lexical/code';
 import { $createLinkNode, $isLinkNode, TOGGLE_LINK_COMMAND } from '@lexical/link';
 import { $setBlocksType } from '@lexical/selection';
 import { $getNodeByKey } from 'lexical';
-import { INSERT_IMAGE_COMMAND } from './plugins/ImagesPlugin';
+import { INSERT_IMAGE_COMMAND, type InsertedImage } from './plugins/ImagesPlugin';
 import { prepareImage } from '../lib/image';
 import LinkDialog from './LinkDialog';
 import { CODE_LANGUAGES } from './codeLanguages';
@@ -128,9 +128,13 @@ function ToolbarButton({
 
 interface EditorToolbarProps {
   onNotify: (message: string, severity?: 'success' | 'error' | 'info') => void;
+  onImagesInserted?: (images: InsertedImage[]) => void;
 }
 
-export default function EditorToolbar({ onNotify }: EditorToolbarProps) {
+export default function EditorToolbar({
+  onNotify,
+  onImagesInserted,
+}: EditorToolbarProps) {
   const [editor] = useLexicalComposerContext();
   const theme = useTheme();
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -346,13 +350,13 @@ export default function EditorToolbar({ onNotify }: EditorToolbarProps) {
 
   const handleImageFiles = async (files: File[]) => {
     if (files.length === 0) return;
+    const inserted: InsertedImage[] = [];
     for (const file of files) {
       try {
         const prepared = await prepareImage(file);
-        editor.dispatchCommand(INSERT_IMAGE_COMMAND, {
-          src: prepared.src,
-          alt: prepared.alt,
-        });
+        const image = { src: prepared.src, alt: prepared.alt };
+        editor.dispatchCommand(INSERT_IMAGE_COMMAND, image);
+        inserted.push(image);
       } catch (error) {
         onNotify(
           error instanceof Error ? error.message : 'Could not add that image.',
@@ -360,6 +364,7 @@ export default function EditorToolbar({ onNotify }: EditorToolbarProps) {
         );
       }
     }
+    if (inserted.length > 0) onImagesInserted?.(inserted);
   };
 
   const changeCodeLanguage = (event: SelectChangeEvent) => {

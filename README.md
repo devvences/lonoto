@@ -19,6 +19,12 @@ built on Lexical.
   copy back into the note. When a note contains several images, the viewer has
   previous/next controls (and arrow-key navigation) with an image counter;
   clicking an image on the board only opens the viewer, not the note editor.
+- **Automatic image tags** — new photo and pasted-image notes, plus images
+  inserted while editing, are recognized on-device with a bundled MobileNet
+  model. Confident detections are added as tags (for example `dog`, `pizza`,
+  or `laptop`) and merged with any tags already on the note. Recognition runs
+  in the browser with no upload, works offline once the app is installed, and
+  adds at most a few specific tags; edit or remove them like any other tag.
 - **Quick capture** — paste text, a link, or an image anywhere on the board to
   create a note, or use the camera button in the header to take a picture and
   create a photo note right away (phones open the rear camera; desktops and
@@ -219,6 +225,7 @@ built on Lexical.
 | Editor | Lexical 0.38 with lists, check lists, links, code, images |
 | Storage | Dexie 4 over IndexedDB |
 | Suggestions | On-device TF-IDF + interaction + weekday/hour rhythms (no external service) |
+| Image recognition | On-device TensorFlow.js MobileNet v2 (bundled; Apache-2.0) |
 | Build | Vite 6 |
 | Offline | `vite-plugin-pwa` / Workbox |
 | Routing | React Router `HashRouter` (no server rewrites required) |
@@ -254,11 +261,14 @@ Use **Settings → Load sample notes** on an empty board to see example content.
 ## Data, privacy, and backups
 
 - Notes are stored only in this browser profile, in the `my-workspace` IndexedDB
-  database. The only outbound request is the optional movie lookup: the title
-  you search goes to this app's `/api/movies` endpoint, which adds the
-  server-side OMDb key and forwards it to OMDb. The poster is downloaded from
-  Amazon's image host. The key is never included in the static build, local
-  storage, or any browser response.
+  database. Image recognition runs locally in the page with the bundled model;
+  photos are never uploaded for tagging. Link preview metadata is fetched from
+  the page when it allows a cross-origin read, otherwise from the
+  [Microlink](https://microlink.io) metadata API. The optional movie lookup
+  sends the title you search to this app's `/api/movies` endpoint, which adds
+  the server-side OMDb key and forwards it to OMDb; the poster is downloaded
+  from Amazon's image host. The OMDb key is never included in the static build,
+  local storage, or any browser response.
 - There is no account and no sync between devices. Use **Settings → Export** to
   move notes between browsers or keep a backup.
 - Clearing site data, using a private window, or resetting the browser profile
@@ -273,8 +283,9 @@ Use **Settings → Load sample notes** on an empty board to see example content.
 ## Offline behaviour
 
 The production build registers a Workbox service worker that precaches the app
-shell. On the first online visit the app becomes available offline; later visits
-load from the cache even when the network is down.
+shell, including the image recognition model, so automatic image tags work
+offline too. On the first online visit the app becomes available offline; later
+visits load from the cache even when the network is down.
 
 When a new deployment is detected, a snackbar offers **Reload**. The old version
 keeps working until you accept the update. The app also checks for updates when

@@ -57,6 +57,40 @@ export function replaceImageSource(
   return replaced ? JSON.stringify(parsed) : null;
 }
 
+/** Collect the unique image sources embedded in a serialized Lexical body. */
+export function collectImageSources(body: string): string[] {
+  let parsed: SerializedNode;
+  try {
+    parsed = JSON.parse(body) as SerializedNode;
+  } catch {
+    return [];
+  }
+
+  const sources: string[] = [];
+  const seen = new Set<string>();
+  const visit = (value: unknown) => {
+    if (!value || typeof value !== 'object') return;
+    if (Array.isArray(value)) {
+      for (const item of value) visit(item);
+      return;
+    }
+    const node = value as SerializedNode;
+    if (
+      node.type === 'image' &&
+      typeof node.src === 'string' &&
+      node.src &&
+      !seen.has(node.src)
+    ) {
+      seen.add(node.src);
+      sources.push(node.src);
+    }
+    for (const child of Object.values(node)) visit(child);
+  };
+
+  visit(parsed);
+  return sources;
+}
+
 const MAX_INPUT_BYTES = 25 * 1024 * 1024;
 const MAX_DIMENSION = 1600;
 const QUALITY = 0.82;

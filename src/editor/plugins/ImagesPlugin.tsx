@@ -21,33 +21,41 @@ export interface ImagePayload {
   alt: string;
 }
 
+export type InsertedImage = ImagePayload;
+
 export const INSERT_IMAGE_COMMAND = createCommand<ImagePayload>(
   'INSERT_IMAGE_COMMAND',
 );
 
 interface ImagesPluginProps {
   onError?: (message: string) => void;
+  /** Receives the embedded images once they have been inserted. */
+  onImagesInserted?: (images: InsertedImage[]) => void;
 }
 
-export default function ImagesPlugin({ onError }: ImagesPluginProps) {
+export default function ImagesPlugin({
+  onError,
+  onImagesInserted,
+}: ImagesPluginProps) {
   const [editor] = useLexicalComposerContext();
 
   useEffect(() => {
     const insertFiles = async (files: File[]) => {
       const images = files.filter((file) => file.type.startsWith('image/'));
+      const inserted: InsertedImage[] = [];
       for (const file of images) {
         try {
           const prepared = await prepareImage(file);
-          editor.dispatchCommand(INSERT_IMAGE_COMMAND, {
-            src: prepared.src,
-            alt: prepared.alt,
-          });
+          const image = { src: prepared.src, alt: prepared.alt };
+          editor.dispatchCommand(INSERT_IMAGE_COMMAND, image);
+          inserted.push(image);
         } catch (error) {
           onError?.(
             error instanceof Error ? error.message : 'Could not add that image.',
           );
         }
       }
+      if (inserted.length > 0) onImagesInserted?.(inserted);
     };
 
     return mergeRegister(
@@ -101,7 +109,7 @@ export default function ImagesPlugin({ onError }: ImagesPluginProps) {
         COMMAND_PRIORITY_LOW,
       ),
     );
-  }, [editor, onError]);
+  }, [editor, onError, onImagesInserted]);
 
   return null;
 }

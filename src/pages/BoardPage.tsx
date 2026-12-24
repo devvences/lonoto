@@ -84,6 +84,8 @@ import {
   buildTextNote,
 } from '../lib/paste';
 import { domainOf, normalizeUrl } from '../lib/url';
+import { collectImageSources } from '../lib/image';
+import { detectImageTags } from '../lib/imageClassifier';
 import {
   extractLinkUrl,
   extractLinkUrls,
@@ -389,6 +391,30 @@ export default function BoardPage() {
     }
   }, [searchParams, selectedTags, setQuery, setSearchParams]);
 
+  // Run image recognition in the background after an image note is on the
+  // board, so a slow first model load never delays creating the card. Merge
+  // with the latest stored tags to avoid clobbering edits made meanwhile.
+  const autoTagNote = useCallback(
+    async (id: string, body: string) => {
+      const sources = collectImageSources(body);
+      if (sources.length === 0) return;
+      const detected = await detectImageTags(sources);
+      if (detected.length === 0) return;
+      try {
+        const latest = await db.notes.get(id);
+        if (!latest) return;
+        const merged = normalizeTags([...latest.tags, ...detected]);
+        const added = merged.filter((tag) => !latest.tags.includes(tag));
+        if (added.length === 0) return;
+        await db.notes.update(id, { tags: merged });
+        notify(`Auto-tagged: ${added.join(', ')}.`, 'success');
+      } catch (error) {
+        console.error('Could not save automatic image tags', error);
+      }
+    },
+    [notify],
+  );
+
   // Quick capture: pasting on the board (rather than into a field) creates a
   // note. A pasted link becomes a `link` note whose previews are built right
   // away, so the card shows the page instead of just a raw URL.
@@ -453,6 +479,7 @@ export default function BoardPage() {
                 : `Note created from ${files.length} pasted images.`,
               'success',
             );
+            void autoTagNote(created.id, note.body);
             return;
           }
 
@@ -498,6 +525,7 @@ export default function BoardPage() {
     },
     [
       addLinkPreviews,
+      autoTagNote,
       highlightNote,
       notify,
       revealNewNote,
@@ -782,6 +810,7 @@ export default function BoardPage() {
         revealNewNote();
         highlightNote(created.id);
         notify('Photo note created.', 'success');
+        void autoTagNote(created.id, note.body);
       } catch (error) {
         console.error('Could not create a note from the photo', error);
         notify(
@@ -792,7 +821,7 @@ export default function BoardPage() {
         );
       }
     },
-    [highlightNote, notify, revealNewNote],
+    [autoTagNote, highlightNote, notify, revealNewNote],
   );
 
   const handleToggleTag = (tag: string) => {

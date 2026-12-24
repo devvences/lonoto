@@ -58,7 +58,14 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff2}'],
+          globPatterns: [
+            '**/*.{js,css,html,svg,png,ico,webmanifest,woff2}',
+            // Bundle the on-device image recognition model so automatic tags
+            // work offline too. The weight shards are 4 MB each and have no
+            // file extension, hence the explicit models pattern.
+            'models/**/*',
+          ],
+          maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           cleanupOutdatedCaches: true,
           // Keep the Google Fonts requests working offline once loaded.
           runtimeCaching: [

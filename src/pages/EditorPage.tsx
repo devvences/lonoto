@@ -100,6 +100,7 @@ import {
 } from '../lib/learning';
 import { NOTE_NODES } from '../editor/nodes';
 import { alarmTagHint, isAlarmTag } from '../lib/alarm';
+import { detectImageTags } from '../lib/imageClassifier';
 import {
   $createLinkPreviewNode,
   $isLinkPreviewNode,
@@ -220,8 +221,16 @@ export default function EditorPage() {
   const pendingRef = useRef<Partial<Note>>({});
   const timerRef = useRef<number | undefined>(undefined);
   const deletedRef = useRef(false);
+  const mountedRef = useRef(true);
   const editorRef = useRef<LexicalEditor | null>(null);
   const focusedChecklistRef = useRef(false);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const notify = useCallback(
     (message: string, severity: Toast['severity'] = 'info') => {
@@ -448,6 +457,25 @@ export default function EditorPage() {
       updateLocal({ body, plain });
     },
     [updateLocal],
+  );
+
+  const autoTagImages = useCallback(
+    async (images: Array<{ src: string }>) => {
+      const sources = images.map((image) => image.src).filter(Boolean);
+      if (sources.length === 0) return;
+      const targetId = noteRef.current?.id;
+      const detected = await detectImageTags(sources);
+      if (!mountedRef.current || detected.length === 0) return;
+      const current = noteRef.current;
+      if (!current || current.id !== targetId) return;
+      const merged = normalizeTags([...current.tags, ...detected]);
+      const added = merged.filter((tag) => !current.tags.includes(tag));
+      if (added.length === 0) return;
+      setTags(merged);
+      updateLocal({ tags: merged });
+      notify(`Auto-tagged: ${added.join(', ')}.`, 'success');
+    },
+    [notify, updateLocal],
   );
 
   const handleTitleChange = (value: string) => {
@@ -1274,7 +1302,10 @@ export default function EditorPage() {
                 <EditorRefPlugin onReady={handleEditorReady} />
                 <LinkPreviewLoaderPlugin />
                 <LinkPreviewEditPlugin onEdit={handleEditLinkPreview} />
-                <EditorToolbar onNotify={notify} />
+                <EditorToolbar
+                  onNotify={notify}
+                  onImagesInserted={autoTagImages}
+                />
                 <Box
                   className={`editor-shell${isRecipe ? ' is-recipe' : ''}`}
                   onPaste={handleEditorPaste}
@@ -1322,6 +1353,7 @@ export default function EditorPage() {
                   <TabIndentationPlugin />
                   <ImagesPlugin
                     onError={(message) => notify(message, 'error')}
+                    onImagesInserted={autoTagImages}
                   />
                 </Box>
               </LexicalComposer>
