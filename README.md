@@ -20,7 +20,12 @@ built on Lexical.
   previous/next controls (and arrow-key navigation) with an image counter;
   clicking an image on the board only opens the viewer, not the note editor.
 - **Quick capture** — paste text, a link, or an image anywhere on the board to
-  create a note. New cards — pasted or started with **New note** — are briefly
+  create a note, or use the camera button in the header to take a picture and
+  create a photo note right away (phones open the rear camera; desktops and
+  devices without a camera fall back to choosing an image). The same **Take
+  photo** action is offered on an empty board. Generic camera filenames such
+  as `image.jpg` become a **Photo** note. New cards — pasted, photographed, or
+  started with **New note** — are briefly
   highlighted and scrolled into view when you return to the board, so it is
   easy to find. A pasted link becomes a `link` note and its preview is
   built automatically: the page title, description, site name and banner are

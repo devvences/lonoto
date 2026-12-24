@@ -137,21 +137,35 @@ export function buildLinkNote(
   };
 }
 
-export async function buildImageNote(files: File[]): Promise<PastedNote> {
+interface ImageNoteOptions {
+  /** Name used when a camera or clipboard file has only a generic filename. */
+  fallbackAlt?: string;
+  /** Title used when the note contains several images. */
+  multipleTitle?: string;
+}
+
+export async function buildImageNote(
+  files: File[],
+  options: ImageNoteOptions = {},
+): Promise<PastedNote> {
+  const fallbackAlt = options.fallbackAlt ?? 'Pasted image';
+  const multipleTitle = options.multipleTitle ?? 'Pasted images';
   const images: CompressedImage[] = [];
   for (const file of files) {
     const prepared = await prepareImage(file);
     if (/^(image|blob|clipboard|untitled|screenshot)$/i.test(prepared.alt)) {
       prepared.alt =
-        images.length === 0 ? 'Pasted image' : `Pasted image ${images.length + 1}`;
+        images.length === 0
+          ? fallbackAlt
+          : `${fallbackAlt} ${images.length + 1}`;
     }
     images.push(prepared);
   }
 
   const title =
     images.length === 1
-      ? shortenTitle(images[0].alt) || 'Pasted image'
-      : 'Pasted images';
+      ? shortenTitle(images[0].alt) || fallbackAlt
+      : multipleTitle;
 
   const bodyJson = serializeNote(() => {
     for (const image of images) {

@@ -13,6 +13,7 @@ import {
   Zoom,
 } from '@mui/material';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
+import PhotoCameraRoundedIcon from '@mui/icons-material/PhotoCameraRounded';
 import ArrowUpwardRoundedIcon from '@mui/icons-material/ArrowUpwardRounded';
 import StickyNote2OutlinedIcon from '@mui/icons-material/StickyNote2Outlined';
 import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
@@ -180,6 +181,7 @@ export default function BoardPage() {
     severity: 'info',
   });
   const searchRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
   // A note that was just created (paste) or located from a suggestion is
   // briefly outlined and scrolled into view, so it is obvious where it is.
   const [highlightedNoteId, setHighlightedNoteId] = useState<string | null>(
@@ -374,6 +376,19 @@ export default function BoardPage() {
     return () => window.removeEventListener('lonoto:link-preview', handler);
   }, [addLinkPreviews, highlightNote, openLinkDialog]);
 
+  // Make sure a newly created note is visible even if the board was filtered
+  // or showing the Done view.
+  const revealNewNote = useCallback(() => {
+    setDoneView(false);
+    setQuery('');
+    if (selectedTags.length > 0) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('tag');
+      next.delete('match');
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, selectedTags, setQuery, setSearchParams]);
+
   // Quick capture: pasting on the board (rather than into a field) creates a
   // note. A pasted link becomes a `link` note whose previews are built right
   // away, so the card shows the page instead of just a raw URL.
@@ -426,24 +441,11 @@ export default function BoardPage() {
       event.preventDefault();
 
       void (async () => {
-        // Make sure the new note is visible even if the board was filtered or
-        // showing the Done view.
-        const reveal = () => {
-          setDoneView(false);
-          setQuery('');
-          if (selectedTags.length > 0) {
-            const next = new URLSearchParams(searchParams);
-            next.delete('tag');
-            next.delete('match');
-            setSearchParams(next, { replace: true });
-          }
-        };
-
         try {
           if (files.length > 0) {
             const note = await buildImageNote(files);
             const created = await createNote(note);
-            reveal();
+            revealNewNote();
             highlightNote(created.id);
             notify(
               files.length === 1
@@ -468,7 +470,7 @@ export default function BoardPage() {
                 { preview: false },
               ),
             );
-            reveal();
+            revealNewNote();
             highlightNote(created.id);
 
             // Link notes get their previews built automatically; a mailto or
@@ -482,7 +484,7 @@ export default function BoardPage() {
           }
 
           const created = await createNote(buildTextNote(text));
-          reveal();
+          revealNewNote();
           highlightNote(created.id);
           notify('Note created from the pasted text.', 'success');
         } catch (error) {
@@ -498,11 +500,7 @@ export default function BoardPage() {
       addLinkPreviews,
       highlightNote,
       notify,
-      searchParams,
-      selectedTags,
-      setQuery,
-      setSearchParams,
-      setDoneView,
+      revealNewNote,
     ],
   );
 
@@ -768,6 +766,34 @@ export default function BoardPage() {
       notify('Could not create a note. Is browser storage available?', 'error');
     }
   };
+
+  const handleTakePhoto = () => {
+    cameraInputRef.current?.click();
+  };
+
+  const handlePhotoFile = useCallback(
+    async (file: File) => {
+      try {
+        const note = await buildImageNote([file], {
+          fallbackAlt: 'Photo',
+          multipleTitle: 'Photos',
+        });
+        const created = await createNote(note);
+        revealNewNote();
+        highlightNote(created.id);
+        notify('Photo note created.', 'success');
+      } catch (error) {
+        console.error('Could not create a note from the photo', error);
+        notify(
+          error instanceof Error
+            ? error.message
+            : 'Could not create a note from that photo.',
+          'error',
+        );
+      }
+    },
+    [highlightNote, notify, revealNewNote],
+  );
 
   const handleToggleTag = (tag: string) => {
     const next = selectedTags.includes(tag)
@@ -1367,6 +1393,7 @@ export default function BoardPage() {
         filteredCount={filteredNotes.length}
         onOpenSettings={() => setSettingsOpen(true)}
         onNewNote={() => void handleNewNote()}
+        onNewPhotoNote={handleTakePhoto}
         searchRef={searchRef}
         online={online}
         doneView={doneView}
@@ -1374,6 +1401,19 @@ export default function BoardPage() {
         onOpenCalendar={() => navigate('/calendar')}
         reminderCount={weekReminderCount}
         onOpenReminders={() => setRemindersOpen(true)}
+      />
+
+      <input
+        ref={cameraInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        hidden
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          if (file) void handlePhotoFile(file);
+        }}
       />
 
       <Box
@@ -1526,6 +1566,13 @@ export default function BoardPage() {
                 </Button>
                 <Button
                   variant="outlined"
+                  startIcon={<PhotoCameraRoundedIcon />}
+                  onClick={handleTakePhoto}
+                >
+                  Take photo
+                </Button>
+                <Button
+                  variant="outlined"
                   startIcon={<Inventory2OutlinedIcon />}
                   onClick={handleToggleDoneView}
                 >
@@ -1564,8 +1611,8 @@ export default function BoardPage() {
                   </p>
                   <p>
                     Everything is saved in this browser and works offline. Tip:
-                    paste text, a link, or an image anywhere on the board to
-                    create a note.
+                    take a photo, or paste text, a link, or an image anywhere
+                    on the board to create a note.
                   </p>
                 </InfoHint>
               </Stack>
@@ -1576,6 +1623,13 @@ export default function BoardPage() {
                   onClick={() => void handleNewNote()}
                 >
                   Create your first note
+                </Button>
+                <Button
+                  variant="outlined"
+                  startIcon={<PhotoCameraRoundedIcon />}
+                  onClick={handleTakePhoto}
+                >
+                  Take photo
                 </Button>
                 <Button
                   variant="outlined"

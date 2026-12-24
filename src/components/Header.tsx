@@ -14,6 +14,7 @@ import {
   useTheme,
 } from '@mui/material';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
+import PhotoCameraRoundedIcon from '@mui/icons-material/PhotoCameraRounded';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import LightModeRoundedIcon from '@mui/icons-material/LightModeRounded';
 import DarkModeRoundedIcon from '@mui/icons-material/DarkModeRounded';
@@ -34,6 +35,7 @@ interface HeaderProps {
   filteredCount: number;
   onOpenSettings: () => void;
   onNewNote: () => void;
+  onNewPhotoNote: () => void;
   searchRef: RefObject<HTMLInputElement | null>;
   online: boolean;
   doneView: boolean;
@@ -50,6 +52,7 @@ export default function Header({
   filteredCount,
   onOpenSettings,
   onNewNote,
+  onNewPhotoNote,
   searchRef,
   online,
   doneView,
@@ -123,7 +126,7 @@ export default function Header({
           sx={{
             display: 'flex',
             alignItems: 'center',
-            gap: 0.25,
+            gap: { xs: 0, sm: 0.25 },
             ml: 'auto',
             order: 2,
           }}
@@ -269,13 +272,33 @@ export default function Header({
             </MenuItem>
           </Menu>
 
+          <Tooltip title="New note from photo">
+            <IconButton
+              aria-label="New note from photo"
+              onClick={onNewPhotoNote}
+              sx={{
+                ml: { xs: 0.5, sm: 1 },
+                flex: '0 0 auto',
+                width: 40,
+                height: 40,
+                borderRadius: '16px',
+                color: 'primary.main',
+                bgcolor: alpha(theme.palette.primary.main, 0.1),
+                '&:hover': {
+                  bgcolor: alpha(theme.palette.primary.main, 0.16),
+                },
+              }}
+            >
+              <PhotoCameraRoundedIcon />
+            </IconButton>
+          </Tooltip>
           <Button
             variant="contained"
             color="primary"
             startIcon={<AddRoundedIcon />}
             onClick={onNewNote}
             sx={{
-              ml: 1,
+              ml: { xs: 0.5, sm: 1 },
               display: { xs: 'none', sm: 'inline-flex' },
               px: 2.5,
               py: 1,
